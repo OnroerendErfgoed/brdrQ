@@ -450,6 +450,9 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                 max_predictions=max_predictions,
                 full_reference_strategy=self.FULL_REFERENCE_STRATEGY,
                 multi_to_best_prediction=multi_to_best_prediction,
+                # brdr >= 0.18 defaults to EPSG:3812 and does not reproject:
+                # pass the CRS of the thematic data explicitly.
+                crs=self.CRS,
             )
         except QgsProcessingException:
             raise
