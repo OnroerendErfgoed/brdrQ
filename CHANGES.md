@@ -1,3 +1,20 @@
+# v1.0.1
+
+- Upgrade to brdr release version 0.18.0
+- Installation of brdr and its dependencies: progress dialog with cancel, time limits, clear restart message, no changes to the QGIS Python environment (user site on Windows, plugin `deps` folder on macOS/Linux) [#318 #321]
+- FeatureAligner: select a partial processing area on the map
+- Autocorrectborders/AutoUpdateBorders: new parameters `GENERATE_CORRECTION_LAYER` (optional review layer) and `LOAD_OUTPUT_LAYERS` (for Model Designer workflows)
+- Thematic IDs are validated: empty or duplicate IDs stop the run with a clear message; reference features with an empty or duplicate ID are skipped with a warning
+- A thematic layer without CRS or with a geographic CRS is refused with a clear message; a local reference layer in another CRS is reprojected (bulk tools)
+- Predictions now include the maximum relevant distance; a negative relevant distance is refused
+- Work folder: a relative path is placed in the project folder (or home folder); a warning is shown when a temporary folder is used; the log shows the output folder
+- FeatureAligner: Save and Reset write geometry and brdrQ fields in one edit session; Reset can no longer empty a geometry
+- FeatureAligner: a typed relevant distance snaps to the nearest calculated step
+- The available ADPF years are looked up in the background, without blocking QGIS
+- Fixed: plugin failed to load on Python 3.11; error when a feature had no result in the correction layer; saved settings with an out-of-range option
+- Cleanup: removed unused Bulk Aligner and help dialogs, debug output, and the application-wide event filter; toolbar and translator are removed on unload
+- Docs: new Getting started and Concepts pages, rewritten home and FeatureAligner pages, installation troubleshooting (EN + NL)
+
 # v1.0.0
 
 - Upgrade to brdr release version 0.17.3

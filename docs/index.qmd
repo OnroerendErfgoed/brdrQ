@@ -4,56 +4,42 @@ format: html
 lang: en
 ---
 
-# Welcome to the brdrQ-Documentation page
+# brdrQ: align your borders to reference data in QGIS
 
 <img src="./figures/icon_base_large.png" width="50" />
 
-## Introduction
+## What does brdrQ do?
 
-**brdrQ** is a QGIS plugin designed to align geometries with reference data. It helps users correct spatial discrepancies adjusting geometries to match reference sources using [`brdr`](https://github.com/OnroerendErfgoed/brdr).
+Borders in your data rarely match the reference exactly: a protected area drawn on an old map, a project zone drawn on an aerial photo, or parcels from an older version of the reference map. The result is slivers, small gaps and overlaps, and areas that are slightly wrong.
 
-## Installation
+**brdrQ** is a QGIS plugin that moves those borders onto the borders of a reference layer (for example the GRB or cadastral parcels) *where the difference is only a drawing inaccuracy*, and keeps them where the difference is real. You decide how large a "drawing inaccuracy" may be with one parameter: the [relevant distance](concepts.qmd#relevant-distance).
 
-1. Open QGIS.
-2. Go to `Plugins` -> `Manage and Install Plugins`.
-3. Search for `brdrQ`.
-4. Click `Install Plugin`.
-5. Once installed, the plugin will appear in the plugin toolbar.
+brdrQ is built on the open-source Python library [`brdr`](https://github.com/OnroerendErfgoed/brdr). It works for polygons, lines and points, in any projected CRS in meters, with your own reference layer or with reference data that brdrQ downloads for you (Flanders, Belgium, the Netherlands and OpenStreetMap).
 
-This plugin provides tools to align geometries to reference data.
+## Start here
 
-## How to Read This Documentation
+1. **[Getting started](getting-started.qmd)**: install the plugin and align a first sample layer in about 15 minutes.
+2. **[Concepts](concepts.qmd)**: relevant distance, reference sources, open domain, predictions and the meaning of the result fields. Read this once; the tool pages build on it.
+3. Pick the tool for your task:
 
-Start with the workflow choices below if you are new to brdrQ. Each tool page then starts with a short quick-start section for normal use, followed by a parameter guide and deeper notes for advanced workflows. Use [Q & A](qa.qmd) when you mainly want to interpret output fields, states, warnings, or integration choices.
+| Tool | Use it when you want to... | How it works |
+| :--- | :--- | :--- |
+| [**Autocorrectborders**](autocorrectborders.md) (bulk) | align a whole layer in one run | Processing algorithm: makes new result layers, your input stays unchanged. |
+| [**FeatureAligner**](featurealigner.md) | look at features one by one, compare the possible results and choose one | Panel next to the map: saves the chosen result directly in your layer. |
+| [**GRB Updater**](autoupdateborders.md) (bulk, Flanders) | bring data that was aligned to an older GRB up to date with the latest GRB | Processing algorithm: only re-aligns features where the GRB has changed. |
 
-## QGIS compatibility
+## Typical ways to work
 
-`brdrQ` is currently maintained to run on both:
+* **Fully automatic**: run Autocorrectborders and use the `RESULT_` layer. Check the changes with the `DIFF_` layers.
+* **Automatic with review**: run Autocorrectborders with the `CORRECTION_` layer (default). Features that need a human decision get the status `to_review` or `to_update`; handle them in FeatureAligner.
+* **Feature by feature**: open FeatureAligner on your own layer and align the features you select.
+* **In a model or script**: the bulk tools are QGIS Processing algorithms, so you can use them in the Model Designer, in batch mode and from Python.
 
-* QGIS 3 (Qt5 / `qgis.PyQt`)
-* QGIS 4 (Qt6 / `qgis.PyQt`)
+## How-to guides
 
-Compatibility wrappers are used in the plugin code for API differences (for example Qt enums and map-layer filter enums).
+* [Align a thematic layer to a local reference layer](howto-align-local-reference.qmd)
 
-here you can find links to the different tools that are currently provided:
+## Help
 
-* [Feature aligner](featurealigner.md) - Feature-by-feature alignment with predictions
-* [Autocorrectborders (BULK)](autocorrectborders.md) - Bulk alignment of your data to a reference layer
-* [GRB Updater (BULK)](autoupdateborders.md) - Bulk alignment to latest GRB (Flanders - Belgium) based on predictions and provenance
-
-## How-To Guides
-
-Use how-to guides when you want to start from a concrete use case instead of a tool page.
-
-* [Align a thematic layer to a local reference layer](howto-align-local-reference.qmd) - practical workflow for local reference data, direct output, and optional review.
-
-
-## Workflow Choices
-
-The tools can be used separately or in combination with each other. `RESULT_` and `DIFF_` layers are the primary output of the bulk tools; `CORRECTION_` is an optional review/workflow layer.
-
-1. Direct output workflow: use [Autocorrectborders (BULK)](autocorrectborders.md) or [GRB Updater (BULK)](autoupdateborders.md), then consume the `RESULT_`/`brdrQ_RESULT_` layer and inspect the `DIFF_`/`brdrQ_DIFF_` layers in your own QA process.
-2. Review workflow: enable the optional `CORRECTION_` layer, then use [Feature aligner](featurealigner.md) to review or update features with `brdrq_state` values such as `to_review` or `to_update`.
-3. Model Designer workflow: set `LOAD_OUTPUT_LAYERS=False` on intermediate bulk steps when the next model step consumes the outputs and you do not want those layers loaded into the QGIS project.
-
-
+* [Questions & answers](qa.qmd): installation problems, error messages and frequently asked questions.
+* Found a bug or have a question? Open an issue on [GitHub](https://github.com/OnroerendErfgoed/brdrQ/issues).

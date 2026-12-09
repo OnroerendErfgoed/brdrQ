@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 /***************************************************************************
  brdrQDockWidget
@@ -115,7 +115,6 @@ class brdrQDockWidgetFeatureAligner(
 
     def __init__(self, brdrqplugin, parent=None):
         """Constructor."""
-        print("init brdrQDockWidgetFeatureAligner")
         brdrQDockWidgetAligner.__init__(self, brdrqplugin)
         super(brdrQDockWidgetFeatureAligner, self).__init__(parent)
         # Set up the user interface from Designer.
@@ -211,8 +210,10 @@ class brdrQDockWidgetFeatureAligner(
         self._qt_app = app
         if app is not None:
             try:
+                # aboutToQuit plus the main-window filter below detect QGIS
+                # closing; an application-wide event filter would route every
+                # Qt event of QGIS through Python.
                 app.aboutToQuit.connect(self._onAppAboutToQuit)
-                app.installEventFilter(self)
             except Exception:
                 pass
         if hasattr(self, "iface") and self.iface is not None:
@@ -718,7 +719,6 @@ class brdrQDockWidgetFeatureAligner(
     def _initialize(self):
         if self._initialized:
             return
-        print("_initialize")
         # connect to provide cleanup on closing of dockwidget
         self._initializeSelectFeatures()
         self.closingPlugin.connect(self.onClosePlugin)
@@ -809,19 +809,15 @@ class brdrQDockWidgetFeatureAligner(
     def on_selectfeatures_changed(self, index):
         data = self.comboBox_selectfeatures.itemData(index)
         write_setting(self.settingsDialog.prefix, "feature_selection_mode", data)
-        print("Selected data:", data)
         self.listFeatures(selection=data)
 
     def onClosePlugin(self):
         """Cleanup necessary items here when plugin dockwidget is closed"""
-        print("onClosePlugin")
-        print("** CLOSING brdrQ")
         self._prepare_for_shutdown(remove_group=not self._app_is_closing)
         if not self._app_is_closing and self.brdrqplugin is not None:
             # Closing only the dock should allow a clean reopen with a fresh instance.
             self.brdrqplugin.dockwidget_featurealigner = None
             QTimer.singleShot(0, self.deleteLater)
-        print("** disconnect dockwidget")
 
     def _prepare_for_shutdown(self, remove_group=False):
         if self._shutdown_prepared:
@@ -873,7 +869,6 @@ class brdrQDockWidgetFeatureAligner(
             app = QtWidgets.QApplication.instance()
             if app is not None:
                 app.aboutToQuit.disconnect(self._onAppAboutToQuit)
-                app.removeEventFilter(self)
         except Exception:
             pass
         try:
@@ -931,17 +926,13 @@ class brdrQDockWidgetFeatureAligner(
     def eventFilter(self, watched, event):
         if self._is_closing:
             return super().eventFilter(watched, event)
-        event_type = event.type() if event is not None else None
-        close_event = getattr(QEvent, "Close", None)
-        quit_event = getattr(QEvent, "Quit", None)
-        if watched is self._main_window and close_event is not None and event_type == close_event:
-            self._app_is_closing = True
-            self._prepare_for_shutdown(remove_group=False)
-        elif watched is self._qt_app and event_type in tuple(
-            et for et in (close_event, quit_event) if et is not None
-        ):
-            self._app_is_closing = True
-            self._prepare_for_shutdown(remove_group=False)
+        if watched is self._main_window and event is not None:
+            close_event = getattr(QEvent, "Close", None)
+            if close_event is None:
+                close_event = QEvent.Type.Close
+            if event.type() == close_event:
+                self._app_is_closing = True
+                self._prepare_for_shutdown(remove_group=False)
         return super().eventFilter(watched, event)
 
     def activate_selectTool(self):
@@ -953,7 +944,6 @@ class brdrQDockWidgetFeatureAligner(
         self.formerMapTool = self.iface.mapCanvas().mapTool()
         self.iface.mapCanvas().setMapTool(self.selectTool)
         self.selectTool.featuresIdentified.connect(self.onFeaturesIdentified)
-        print("end activate_selecttool")
 
     def activate_partialSelectTool(self):
         # print ("currentlayer:" + str (self.mMapLayerComboBox.currentLayer()))
@@ -970,7 +960,6 @@ class brdrQDockWidgetFeatureAligner(
             canvas, self.layer, self.handlePartialSelection
         )
         canvas.setMapTool(self.partialSelectTool)
-        print("end activate_partialSelecttool")
 
     def deactivateSelectTool(self):
         mapcanvas = self.iface.mapCanvas()
@@ -1008,7 +997,6 @@ class brdrQDockWidgetFeatureAligner(
             if geom.intersects(polygon_geom):
                 partial_features.append(feat)
 
-        print(f"{len(partial_features)} -> #features intersecting partial area.")
         self._set_user_feedback(
             f"Partial processing area set. {len(partial_features)} intersecting feature(s) listed."
         )
@@ -1017,7 +1005,6 @@ class brdrQDockWidgetFeatureAligner(
     def themeLayerChanged(self):
         if self._is_closing:
             return
-        print("themelayer changed")
         self._suppress_feature_activation = True
         self._clear_processing_area()
         # reset interface by clearing list, progress_bar
@@ -1036,6 +1023,16 @@ class brdrQDockWidgetFeatureAligner(
                 self._show_warning(
                     "CRS",
                     "CRS of the thematic layer is not defined. Please define a CRS to the thematic layer with units in meter",
+                )
+                self.layer = None
+                self._theme_layer_id = None
+                self.mMapLayerComboBox.setLayer(self.layer)
+                return
+            if self.layer.sourceCrs().isGeographic():
+                self._show_warning(
+                    "CRS",
+                    f"The thematic layer uses a geographic CRS ({self.crs}, units: degrees). "
+                    "Reproject it to a projected CRS with units in meter (f.e. EPSG:31370 or EPSG:3812).",
                 )
                 self.layer = None
                 self._theme_layer_id = None
@@ -1203,7 +1200,6 @@ class brdrQDockWidgetFeatureAligner(
             return
         if self._feature_activation_in_progress:
             return
-        print("onFeatureActivated")
         if selected_row is None or selected_row < 0:
             return
         id_item = self.tableFeatures.item(selected_row, 0)
@@ -1303,10 +1299,8 @@ class brdrQDockWidgetFeatureAligner(
     def _onFeatureChange(self, selected_row):
         if self._is_closing:
             return
-        print("_onFeatureChange")
         self.feature = None
         if selected_row is None or selected_row < 0:
-            print("selected_row is none")
             return
         id_item = self.tableFeatures.item(selected_row, 0)
         feature_id = None if id_item is None else id_item.data(qt_user_role())
@@ -1334,7 +1328,7 @@ class brdrQDockWidgetFeatureAligner(
         step = self.settingsDialog.small_step
         if area > self.max_area_optimization:
             if area > self.max_area_limit:
-                msg = f"Very big area, {str(area)} mÂ²: The calculation is blocked. Please use the bulk tool for this feature"
+                msg = f"Very big feature ({area:,.0f} m², limit {self.max_area_limit:,.0f} m²): the calculation is blocked. Please use Autocorrectborders (bulk) for this feature"
                 self._set_user_feedback(f"{msg}")
                 self.doubleSpinBox.setValue(0)
                 self.tablePredictions.clearContents()
@@ -1342,7 +1336,7 @@ class brdrQDockWidgetFeatureAligner(
                 return
             else:
                 big_step = self.settingsDialog.big_step
-                msg = f"Warning - Big area, {str(area)} mÂ²: the calculation will be adapted/optimized. Predictions will be based on steps of {str(big_step)} cm"
+                msg = f"Big feature ({area:,.0f} m²): to keep it fast, predictions are calculated in steps of {str(big_step)} cm"
                 self._set_user_feedback(f"{msg}")
                 step = big_step
         if max_rel_dist > 2 * self.max_rel_dist_optimization:
@@ -1438,7 +1432,6 @@ class brdrQDockWidgetFeatureAligner(
     def add_results_to_grouplayer(self):
         if self._is_closing:
             return
-        print("adding results")
         if self.aligner is None:
             return
         fcs = self.aligner_result.get_results_as_geojson(
@@ -1541,7 +1534,6 @@ class brdrQDockWidgetFeatureAligner(
     def _align(self):
         if self._is_closing:
             return None
-        print("_align")
         feat = self.feature
         selected_features = []
         if feat is not None:
@@ -1580,7 +1572,6 @@ class brdrQDockWidgetFeatureAligner(
             if original_geometry is None:
                 original_geometry = feature.geometry()
             if original_geometry is None:
-                print("feature without geometry")
                 continue
             geom_shapely = geom_qgis_to_shapely(original_geometry)
 
@@ -1627,8 +1618,8 @@ class brdrQDockWidgetFeatureAligner(
                 )
             except Exception as e:
                 self._show_warning(
-                    "CRS",
-                    f"Reference layer 'BE - GRB' does not support CRS of current thematic layer: {str(e)}",
+                    "Reference",
+                    f"The GRB reference data could not be loaded (no internet connection, service unavailable, or a CRS that is not supported for Belgium): {str(e)}",
                 )
                 return None
         elif self.reference_choice in ADPF_VERSIONS:
@@ -1641,21 +1632,28 @@ class brdrQDockWidgetFeatureAligner(
             except Exception as e:
                 self._show_warning(
                     "ADPF",
-                    f"Administratieve fiscale percelen {reference_choice_id} zijn niet beschikbaar (owv onbeschikbare data, CRS-conflict of tijdelijke onbeschikbaarheid): {str(e)}",
+                    f"Administrative fiscal parcels (ADPF) {reference_choice_id} could not be loaded (year not available, service unavailable, or a CRS that is not supported for Belgium): {str(e)}",
                 )
                 return None
         elif self.reference_choice in OSM_TYPES:
             tags = DICT_OSM_TYPES[self.reference_choice]
-            self.aligner.load_reference_data(
-                OSMLoader(osm_tags=tags, aligner=self.aligner)
-            )
+            try:
+                self.aligner.load_reference_data(
+                    OSMLoader(osm_tags=tags, aligner=self.aligner)
+                )
+            except Exception as e:
+                self._show_warning(
+                    "Reference",
+                    f"The OpenStreetMap reference data could not be loaded (no internet connection or service unavailable): {str(e)}",
+                )
+                return None
         elif self.reference_choice in BE_TYPES:
             try:
                 self.aligner.load_reference_data(BeCadastralParcelLoader(partition=1000, aligner=self.aligner))
             except Exception as e:
                 self._show_warning(
-                    "CRS",
-                    f"Reference layer 'BE - Cadastral parcels' does not support CRS of current thematic layer: {str(e)}",
+                    "Reference",
+                    f"The Belgian cadastral parcels could not be loaded (no internet connection, service unavailable, or a CRS that is not supported for Belgium): {str(e)}",
                 )
                 return None
         elif self.reference_choice in NL_TYPES:
@@ -1664,8 +1662,8 @@ class brdrQDockWidgetFeatureAligner(
                 self.aligner.load_reference_data(BRKLoader(brk_type=brk_type, partition=1000, aligner=self.aligner))
             except Exception as e:
                 self._show_warning(
-                    "CRS",
-                    f"Reference layer 'NL - BRK' does not support CRS of current thematic layer: {str(e)}",
+                    "Reference",
+                    f"The Dutch BRK reference data could not be loaded (no internet connection, service unavailable, or a CRS that is not supported for the Netherlands): {str(e)}",
                 )
                 return None
         else:
@@ -1881,7 +1879,6 @@ class brdrQDockWidgetFeatureAligner(
     def startDock(self):
         if self._is_closing:
             return
-        print("start dock")
         self._suppress_feature_activation = True
         try:
             self.clearUserInterface()
@@ -1898,12 +1895,12 @@ class brdrQDockWidgetFeatureAligner(
 
     def add_reference_label(self):
         # label for referencelayer
-        index = ENUM_REFERENCE_OPTIONS.index(self.reference_choice)
-        reflabel = "Reference Layer"
-        if index > 0:
+        if self.reference_choice != ENUM_REFERENCE_OPTIONS[0]:
             reflabel = self.reference_choice
+        elif self.reference_layer is not None:
+            reflabel = f"{PREFIX_LOCAL_LAYER}: {self.reference_layer.name()}"
         else:
-            reflabel = self.reference_layer
+            reflabel = f"{PREFIX_LOCAL_LAYER}: no reference layer chosen (see settings)"
         self.label_referencelayer.setText(f"<@ {reflabel}>")
 
 

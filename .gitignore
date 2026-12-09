@@ -183,9 +183,13 @@ plugin/brdrq/zip_build/brdrq/
 !/docs/
 /docs/*
 !/docs/howto-align-local-reference.qmd
+!/docs/getting-started.qmd
+!/docs/concepts.qmd
 !/docs/nl/
 /docs/nl/*
 !/docs/nl/howto-align-local-reference.qmd
+!/docs/nl/getting-started.qmd
+!/docs/nl/concepts.qmd
 /plugin/brdrq/test/brdrQ/
 /brdrQ/autocorrectborders
 /autocorrectborders

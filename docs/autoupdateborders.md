@@ -1,4 +1,13 @@
-﻿# Documentation of QGIS Python plugin brdrQ -  AutoUpdateBorders - GRB Updater (Flanders-specific dataset)
+---
+title: "GRB Updater"
+lang: en
+---
+
+# GRB Updater (AutoUpdateBorders): bring GRB-aligned data up to date
+
+*Flanders only.* The GRB (the large-scale reference map of Flanders) changes all the time. Data that was aligned to the GRB some years ago no longer fits the current GRB. The GRB Updater aligns that data again to the **current** GRB.
+
+New to brdrQ? Read [Concepts](concepts.qmd) first.
 
 <img src="./figures/autoupdateborders.png" width="50%" />
 
@@ -101,16 +110,16 @@ Model Designer.
 - **Impact**: Disabling this does not prevent the outputs from being created or returned to Processing. It only skips automatic loading into the QGIS project.
 
 ### Work Folder
-- **Definition**: Output folder for generated artifacts.
-- **Why use it**: Centralized run outputs/logs.
-- **Choices**: default local or explicit directory.
-- **Impact**: Improves reproducibility and auditability.
+- **Definition**: Folder for the output files and log of each run: `<work folder>/brdrqautoupdateborders/<date-time>/`.
+- **Why use it**: Every run gets its own folder, so earlier results are never overwritten.
+- **Choices**: Default `brdrQ`. A relative path is placed in the folder of your QGIS project (or your home folder when the project is not saved). Use a full path to choose another place.
+- **Impact**: When the folder cannot be written to, a temporary folder is used, with a warning. See [Output location](concepts.qmd#output-location).
 
 ### brdr_metadata field
-- **Definition**: Field containing prior `brdr_metadata`.
-- **Why use it**: Provides temporal lineage context.
-- **Choices**: empty or existing metadata field.
-- **Impact**: Can improve prediction quality.
+- **Definition**: Field with the `brdr_metadata` that brdrQ wrote when the data was aligned earlier (with `Add brdr_metadata` switched on). It contains the date of the GRB version the feature was aligned to.
+- **Why use it**: With this date, the GRB Updater only re-aligns the features near GRB changes made **since** that date. All other features are kept as they are, which is faster and avoids needless changes.
+- **Choices**: The field name (default `brdr_metadata`), or empty.
+- **Impact**: When the field is empty, missing, or a feature has no usable date, **every** feature is re-aligned to the current GRB. That still works, but takes longer and may also change features where the GRB did not change.
 
 ### Write extra logging (from brdr-log)
 - **Definition**: Extended log output.
@@ -157,25 +166,30 @@ Here is an example of how to use the script in Python:
 
 ```python
 
+import processing
+
+# The list parameters take the position (index) of the option; print the
+# lists with processing.algorithmHelp("brdrqprovider:brdrqautoupdateborders").
+# The GRB types are read from the GRB service, so check ENUM_REFERENCE there.
 output = processing.run(
     "brdrqprovider:brdrqautoupdateborders",
     {
-        "INPUT_THEMATIC": themelayername,
+        "INPUT_THEMATIC": "themelayer",
         "COMBOBOX_ID_THEME": "theme_identifier",
-        "ENUM_REFERENCE": 0,
-        "METADATA_FIELD": "",
-        "RELEVANT_DISTANCE": 5,
-        "WORK_FOLDER": "",
-        "ENUM_OD_STRATEGY": 2,
+        "ENUM_REFERENCE": 0,                  # GRB type, e.g. ADP (administrative parcels)
+        "METADATA_FIELD": "brdr_metadata",    # empty: all features are re-aligned
+        "RELEVANT_DISTANCE": 5,               # meters
+        "WORK_FOLDER": "D:/gis/brdrq_output", # use a full path in scripts
+        "ENUM_OD_STRATEGY": 3,                # 0 = EXCLUDE, 1 = AS_IS, 2 = SNAP_INNER_SIDE, 3 = SNAP_ALL_SIDE
         "ENUM_SNAP_STRATEGY": 1,
-        "ENUM_PROCESSOR": 0,
+        "ENUM_PROCESSOR": 0,                  # 0 = AlignerGeometryProcessor
         "THRESHOLD_OVERLAP_PERCENTAGE": 50,
         "REVIEW_PERCENTAGE": 10,
         "GENERATE_CORRECTION_LAYER": True,
         "LOAD_OUTPUT_LAYERS": True,
-        "PREDICTION_STRATEGY": 2,
-        "FULL_REFERENCE_STRATEGY": 2,
-        "LOG_INFO": True,
+        "PREDICTION_STRATEGY": 1,             # 0 = ALL, 1 = BEST, 2 = ORIGINAL
+        "FULL_REFERENCE_STRATEGY": 2,         # 0 = ONLY_, 1 = PREFER_, 2 = NO_FULL_REFERENCE
+        "LOG_INFO": False,
     },
 )
 

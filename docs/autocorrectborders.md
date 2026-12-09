@@ -1,4 +1,11 @@
-﻿# Documentation of QGIS Python plugin brdrQ -  Autocorrectborders
+---
+title: "Autocorrectborders"
+lang: en
+---
+
+# Autocorrectborders: align a whole layer
+
+New to brdrQ? Follow [Getting started](getting-started.qmd) for a first run, and read [Concepts](concepts.qmd) for the meaning of relevant distance, reference sources, predictions and `brdrq_state`.
 
 
 ## Video
@@ -30,28 +37,28 @@ Model Designer.
 Each parameter is documented once with the same structure: **Definition**, **Why use it**, **Choices**, and **Impact**.
 
 ### Thematic Layer
-- **Definition**: Input vector layer (polygon, line, or point) in projected CRS (meters).
+- **Definition**: Input vector layer (polygon, line, or point) in a projected CRS (meters).
 - **Why use it**: Defines the geometry that will be corrected.
-- **Choices**: Any valid layer with stable geometry and valid CRS.
-- **Impact**: Invalid CRS or mixed quality input causes unreliable alignment.
+- **Choices**: Any vector layer. When features are selected, you can choose to process only the selected features.
+- **Impact**: A layer without CRS or with a geographic CRS (degrees) is refused: reproject it first.
 
 ### Thematic ID
-- **Definition**: Unique feature identifier in the thematic layer.
-- **Why use it**: Keeps feature lineage and output traceable.
-- **Choices**: Text or numeric field with unique values.
-- **Impact**: Non-unique IDs can break one-to-one interpretation of results.
+- **Definition**: Field with a unique feature identifier in the thematic layer.
+- **Why use it**: Every result is linked to its original feature through this ID.
+- **Choices**: Text or numeric field with a unique, filled-in value for every feature.
+- **Impact**: The tool stops and lists the empty and duplicate IDs when the field is not unique. Choose another field, or make one with the field calculator (for example `$id`).
 
 ### Reference / Local reference layer / Reference ID (unique!)
-- **Definition**: Reference source selection (LOCREF or GRB on-the-fly) + reference ID field.
-- **Why use it**: Determines geometric truth for snapping/alignment.
-- **Choices**: Local reference for large/stable workflows; GRB for direct service-based reference.
-- **Impact**: Better reference quality directly improves output quality.
+- **Definition**: The reference source, and for `LOCREF` the local reference layer and its unique ID field.
+- **Why use it**: Determines what the borders are aligned to.
+- **Choices**: `LOCREF` (a layer in your project), or a source that is downloaded on the fly: GRB, ADPF, OSM, Belgian or Dutch cadastral parcels. See [Reference sources](concepts.qmd#reference-sources).
+- **Impact**: On-the-fly downloads are limited to 550 km² of thematic area; use `LOCREF` for larger areas. A local reference layer in another CRS is reprojected to the CRS of the thematic layer. Reference features with an empty or duplicate ID are skipped with a warning.
 
 ### Relevant Distance (meters)
-- **Definition**: Maximum allowed geometry shift.
-- **Why use it**: Controls how far features may move to match reference.
+- **Definition**: Maximum distance (0 or more) over which a border may move. See [Relevant distance](concepts.qmd#relevant-distance).
+- **Why use it**: Controls how far features may move to match the reference.
 - **Choices**: Low (1-2), medium (3-5), high (>10) depending on source quality.
-- **Impact**: Lower values are conservative/faster; higher values are stronger/slower and may increase review cases.
+- **Impact**: Lower values are conservative/faster; higher values are stronger/slower and may increase review cases. With `PREDICTIONS`, all distances from 0 up to and including this value are calculated, in steps of 10 cm.
 
 ### Use predictions
 - **Definition**: Controls whether brdrQ performs one quick calculation at the requested distance, or evaluates multiple candidate predictions across a distance range.
@@ -114,10 +121,10 @@ Each parameter is documented once with the same structure: **Definition**, **Why
 - **Impact**: Disabling this does not prevent the outputs from being created or returned to Processing. It only skips automatic loading into the QGIS project.
 
 ### Work Folder
-- **Definition**: Output/log storage location.
-- **Why use it**: Ensures reproducible output organization.
-- **Choices**: Empty (default local) or explicit path.
-- **Impact**: Explicit folder simplifies batch audit and traceability.
+- **Definition**: Folder for the output files and log of each run: `<work folder>/brdrqautocorrectborders/<date-time>/`.
+- **Why use it**: Every run gets its own folder, so earlier results are never overwritten.
+- **Choices**: Default `brdrQ`. A relative path is placed in the folder of your QGIS project (or your home folder when the project is not saved). Use a full path to choose another place.
+- **Impact**: When the folder cannot be written to, a temporary folder is used, with a warning. The log of every run shows the folder. See [Output location](concepts.qmd#output-location).
 
 ### Show Intermediate processing results
 - **Definition**: Adds intermediate layers for diagnostics.
@@ -215,36 +222,46 @@ There is no separate brdrQ API that FME needs to call. If an API-based integrati
 
 ## Example of Usage
 
-Here is an example of how to use the script in Python:
+You can run Autocorrectborders from the QGIS Python console or a script. Parameters you leave out get their default value.
+
+The list parameters (`ENUM_...`, `PREDICTIONS`, `..._STRATEGY`) take the **position** (index, starting at 0) of the option in the list. Print the current lists with:
 
 ```python
+processing.algorithmHelp("brdrqprovider:brdrqautocorrectborders")
+```
+
+::: {.callout-warning}
+The list of reference sources is partly read from online services (GRB collections, ADPF years, Dutch BRK collections), so the index of an on-the-fly reference can change between brdrQ versions or over time. Index `0` is always `LOCREF`. For scripts that must keep working, use `LOCREF` with a reference layer you prepared yourself, or check the index with `processing.algorithmHelp` first.
+:::
+
+```python
+import processing
 
 params = {
-                "INPUT_THEMATIC": themelayername,
-                "COMBOBOX_ID_THEME": "theme_identifier",
-                "RELEVANT_DISTANCE": 2,
-                "ENUM_REFERENCE": 1,
-                "INPUT_REFERENCE": None,
-                "COMBOBOX_ID_REFERENCE": None,
-                "WORK_FOLDER": 'brdrq',
-                "ENUM_OD_STRATEGY": 1,
-                "ENUM_SNAP_STRATEGY": 1,
-                "ENUM_PROCESSOR": 0,
-                "THRESHOLD_OVERLAP_PERCENTAGE": 50,
-                  "PREDICTIONS": 0,
-                "FULL_REFERENCE_STRATEGY": 2,
-                "PREDICTION_STRATEGY": 0,
-                "REVIEW_PERCENTAGE": 10,
-                "GENERATE_CORRECTION_LAYER": True,
-                "LOAD_OUTPUT_LAYERS": True,
-                "ADD_METADATA": True,
-                "ADD_ATTRIBUTES": True,
-                "SHOW_INTERMEDIATE_LAYERS": True,
-                "LOG_INFO": False,
-            }
+    "INPUT_THEMATIC": "themelayer",          # layer name, layer id or path
+    "COMBOBOX_ID_THEME": "theme_identifier", # unique ID field
+    "ENUM_REFERENCE": 0,                     # 0 = LOCREF (local reference layer)
+    "INPUT_REFERENCE": "referencelayer",
+    "COMBOBOX_ID_REFERENCE": "CAPAKEY",      # unique ID field of the reference
+    "RELEVANT_DISTANCE": 2,                  # meters
+    "PREDICTIONS": 0,                        # 0 = NO_PREDICTIONS, 1 = PREDICTIONS
+    "PREDICTION_STRATEGY": 1,                # 0 = ALL, 1 = BEST, 2 = ORIGINAL
+    "FULL_REFERENCE_STRATEGY": 2,            # 0 = ONLY_, 1 = PREFER_, 2 = NO_FULL_REFERENCE
+    "ENUM_PROCESSOR": 0,                     # 0 = AlignerGeometryProcessor
+    "ENUM_OD_STRATEGY": 3,                   # 0 = EXCLUDE, 1 = AS_IS, 2 = SNAP_INNER_SIDE, 3 = SNAP_ALL_SIDE
+    "ENUM_SNAP_STRATEGY": 1,                 # see processing.algorithmHelp
+    "THRESHOLD_OVERLAP_PERCENTAGE": 50,
+    "REVIEW_PERCENTAGE": 10,
+    "WORK_FOLDER": "D:/gis/brdrq_output",    # use a full path in scripts
+    "GENERATE_CORRECTION_LAYER": True,
+    "LOAD_OUTPUT_LAYERS": True,
+    "ADD_METADATA": True,
+    "ADD_ATTRIBUTES": True,
+    "SHOW_INTERMEDIATE_LAYERS": False,
+    "LOG_INFO": False,
+}
 
-processing.run('brdrqprovider:brdrqautocorrectborders', params)
-
+result = processing.run("brdrqprovider:brdrqautocorrectborders", params)
 ```
 
 ## TIPS
@@ -263,8 +280,8 @@ processing.run('brdrqprovider:brdrqautocorrectborders', params)
 
 This allows you to gain insight into the 'deviation' and which RELEVANT_DISTANCE value can best be applied.
 
-- The current version of the script assumes that both the thematic layer and reference layer are in the same projected
-  CRS with units in meter.
+- The thematic layer must be in a projected CRS with units in meter. The result is calculated in that CRS; a local
+  reference layer in another CRS is reprojected automatically.
 - Thematic boundaries consisting of 1 or a few reference polygons are processed by the script in a few seconds. If the
   thematic boundaries cover a very large area (~1000 and reference polygons), it may take several minutes for the OUTPUT
   to be calculated. It's best to let QGIS finish this processing before proceeding
@@ -285,11 +302,11 @@ This sections lists fieldnames that can be found in the output layer and explain
 
 | Attribute | Type | Description |
 | :--- | :--- | :--- |
-| **brdr_id** | Integer | Internal unique identifier for the processed feature. |
+| **brdr_id** | String | The value of the thematic ID of the processed feature. |
 | **brdr_area** | Double | The calculated area of the resulting geometry ($m^2$). |
 | **brdr_perimeter** | Double | The total length of the boundary of the resulting geometry ($m$). |
 | **brdr_shape_index** | Double | A complexity metric of the shape (e.g., compactness ratio). |
-| **brdr_stability** | Boolean | Indicates if the geometry remains stable across multiple calculation iterations. |
+| **brdr_stability** | Boolean | True when the result stays the same over a range of relevant distances (a stable prediction). |
 | **brdr_prediction_score** | Double | Confidence score (%) of the alignment prediction. |
 | **brdr_prediction_count** | Integer | Number of candidate matches found for the alignment. |
 | **brdr_evaluation** | String | Categorization of the result (e.g., `prediction_unique`, `to_check_prediction_multi`). |
@@ -300,7 +317,7 @@ This sections lists fieldnames that can be found in the output layer and explain
 | **brdr_sym_diff_area_index_perc** | Double | The symmetrical difference expressed as a percentage of the total area. |
 | **brdr_diff_area_index** | Double | The absolute area difference between input and output geometries ($m^2$). |
 | **brdr_diff_length_index** | Double | The absolute difference in boundary length ($m$). |
-| **brdr_full_actual** | Boolean | Flag indicating if the alignment covers the full extent of the actual feature. |
+| **brdr_full_actual** | Boolean | True when the result consists entirely of whole reference polygons ("full reference"). |
 | **brdr_remark** | String | Automated logs or warnings generated during the geometry processing. |
 | **brdr_metadata** | JSON/Object | Embedded SOSA/SSN metadata containing the lineage, sensors, and procedures used. |
 

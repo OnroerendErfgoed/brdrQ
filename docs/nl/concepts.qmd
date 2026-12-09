@@ -1,0 +1,144 @@
+---
+title: "Begrippen"
+format: html
+lang: nl
+---
+
+Deze pagina legt de ideeën achter alle brdrQ-tools uit. De toolpagina's verwijzen ernaar, zodat je ze maar één keer hoeft te lezen.
+
+## Thematische laag en referentielaag {#thematic-and-reference-layer}
+
+* De **thematische laag** is de data die je wil verbeteren, bijvoorbeeld beschermde zones, projectzones of percelen uit een oudere bron. De grenzen zijn met een zekere onnauwkeurigheid getekend.
+* De **referentielaag** is de data die je vertrouwt, bijvoorbeeld het GRB of de kadastrale percelen. brdrQ verschuift de grenzen van de thematische laag naar de grenzen van de referentielaag *waar dat aannemelijk is*, en laat ze ongemoeid waar dat niet zo is.
+
+Beide lagen moeten aan deze voorwaarden voldoen:
+
+| Voorwaarde | Waarom | Wat brdrQ doet als ze niet vervuld is |
+| :--- | :--- | :--- |
+| Geprojecteerd CRS met eenheden in **meter** | Alle afstanden en oppervlaktes zijn in meter. | Een laag zonder CRS of met een geografisch CRS (graden, bijvoorbeeld EPSG:4326) wordt geweigerd. Herprojecteer ze eerst via `Vector` → `Gereedschap voor databeheer` → `Laag herprojecteren`. |
+| Een veld met een **unieke ID**, ingevuld voor elk object | brdrQ koppelt elk resultaat via die ID aan het originele object. | De bulktools stoppen en tonen de lege en dubbele ID's. Bij een lokale referentielaag worden objecten met een lege of dubbele ID overgeslagen, met een waarschuwing. |
+| Geldige geometrieën | Ongeldige geometrieën geven onvoorspelbare resultaten. | brdrQ probeert ze te herstellen; bekijk het logboek. |
+
+De referentiebron wordt gedownload in het CRS van je thematische laag als de dienst dat ondersteunt (zie de tabel hieronder).
+
+## Relevante afstand {#relevant-distance}
+
+De **relevante afstand** (in meter) is de belangrijkste parameter. Het is de grootste afstand waarover brdrQ een grens mag verschuiven.
+
+* Delen van je object die **binnen** die afstand van een referentiegrens liggen, worden gezien als tekenonnauwkeurigheid en naar de referentie verschoven.
+* Verschillen die **groter** zijn dan die afstand, worden gezien als echte, bedoelde verschillen en blijven behouden.
+
+Hoe kies je ze?
+
+| Je data | Begin met |
+| :--- | :--- |
+| Zorgvuldig getekend op dezelfde of een gelijkaardige referentie | 0,5 – 2 m |
+| Getekend op een oudere referentie of op luchtfoto's | 2 – 5 m |
+| Ruw getekend, bijvoorbeeld op een papieren kaart of op kleine schaal | 5 – 10 m of meer |
+
+Een grotere afstand kan grotere onnauwkeurigheden herstellen, maar heeft ook meer kans om een grens naar de verkeerde referentiegrens te "trekken". Begin laag en verhoog ze als te veel objecten onveranderd blijven.
+
+## Referentiebronnen {#reference-sources}
+
+Je kiest de referentiebron met de parameter `Reference` (bulktools) of in de instellingen van FeatureAligner.
+
+| Optie in de lijst | Data | Dekking | Opmerkingen |
+| :--- | :--- | :--- | :--- |
+| `LOCREF` | Eender welke laag in je project | Waar je laag data heeft | Kies deze optie en vul daarna de lokale referentielaag en haar unieke ID in. Beste keuze voor grote gebieden en voor herhaalbare resultaten. |
+| `BE - GRB - ...` | GRB, de grootschalige referentiekaart van Vlaanderen: administratieve percelen (`ADP`), gebouwen (`GBG`), kunstwerken (`KNW`), wegen (`WBN`, `WGO`) en andere collecties | Vlaanderen | On-the-fly gedownload. Ondersteunde CRS: EPSG:31370 en EPSG:3812. De lijst van collecties komt van de GRB-dienst. |
+| `BE - GRB - Administratieve fiscale percelen: <jaar>` (ADPF) | De fiscale percelen van een bepaald jaar | Vlaanderen | De vijf meest recente jaren worden aangeboden. |
+| `OSM - ...` | OpenStreetMap-gebouwen, landgebruik of straten | Wereldwijd | On-the-fly gedownload. De kwaliteit verschilt per regio. |
+| `BE - Cadastral Parcels` | Belgische kadastrale percelen (FOD Financiën) | België | Ondersteunde CRS: EPSG:31370, EPSG:3812. |
+| `NL - BRK - ...` | Nederlandse kadastrale kaart (Kadaster, BRK) | Nederland | Enkel in EPSG:28992 (RD New). |
+
+On-the-fly downloads zijn beperkt tot een oppervlakte van **550 km²** (de unie van alle thematische objecten). Voor grotere gebieden download of maak je de referentiedata één keer en gebruik je ze als `LOCREF`. Dat is ook sneller als je de tool meer dan eens laat lopen.
+
+## Open domein {#open-domain}
+
+Het **open domein** is het deel van je object dat door geen enkele referentiepolygoon bedekt wordt, bijvoorbeeld een straat of een waterloop tussen percelen. De `Open domain strategy` bepaalt wat er met die delen gebeurt:
+
+| Strategie | Resultaat |
+| :--- | :--- |
+| `EXCLUDE` | Delen in het open domein worden uit het resultaat verwijderd. |
+| `AS_IS` | Delen in het open domein blijven exact zoals ze waren. |
+| `SNAP_INNER_SIDE` | Delen in het open domein blijven behouden, maar hun grenzen worden aan de binnenkant langs de referentie gelegd. |
+| `SNAP_ALL_SIDE` (standaard) | Delen in het open domein blijven behouden, en hun grenzen worden zowel aan de binnen- als de buitenkant naar de referentie verschoven. |
+
+## Processor {#processor}
+
+De **processor** is de rekenmethode:
+
+| Processor | Gebruik hem voor |
+| :--- | :--- |
+| `AlignerGeometryProcessor` (standaard) | De algemene keuze. Hij kijkt naar het geometrietype (polygoon, lijn, punt) en gebruikt de geschikte methode. Begin met deze. |
+| `NetworkGeometryProcessor` | Grenzen uitlijnen op een referentie die uit lijnen bestaat (een netwerk, bijvoorbeeld wegassen of waterlopen). Polygoongrenzen worden als lijnen uitgelijnd. |
+| `SnapGeometryProcessor` | De hoekpunten van je objecten eenvoudig naar de dichtstbijzijnde referentiegrens of -hoekpunt trekken, binnen de relevante afstand. |
+
+De **snap strategy** (`ONLY_VERTICES`, `PREFER_VERTICES`, `PREFER_ENDS_AND_ANGLES`, `NO_PREFERENCE`) bepaalt of de lijn- en puntprocessors overal op een referentiegrens mogen snappen, of liever op de hoekpunten van de referentie.
+
+Het **threshold overlap percentage** (standaard 50 %) is een terugvalregel: als brdrQ op basis van de afstanden alleen niet kan beslissen of een referentiepolygoon bij je object hoort, wordt de polygoon opgenomen als minstens dat percentage ervan door je object bedekt wordt.
+
+## Predictions en evaluatie {#predictions-and-evaluation}
+
+Voor één object kunnen verschillende relevante afstanden verschillende resultaten geven. Een **prediction** is een resultaat dat hetzelfde blijft over een bereik van afstanden. brdrQ vindt zo'n *stabiel* resultaat betrouwbaarder dan een resultaat dat bij elke centimeter verandert.
+
+* Met `Use predictions = NO_PREDICTIONS` (standaard in Autocorrectborders) berekent brdrQ slechts **één** resultaat, op de relevante afstand die je koos. Dat is snel.
+* Met `PREDICTIONS` berekent brdrQ het resultaat voor elke afstand van 0 tot en met de relevante afstand (in stappen van 10 cm), zoekt de stabiele resultaten en **evalueert** ze. Dat is trager, maar geeft betere resultaten voor moeilijke objecten.
+
+Als er meer dan één prediction gevonden wordt, bepaalt de `Prediction strategy` wat er in de uitvoer komt:
+
+| Prediction strategy | Uitvoer |
+| :--- | :--- |
+| `BEST` (standaard) | Alleen de beste prediction per object. |
+| `ALL` | Alle predictions per object (meer dan één rij per ID). Handig om te analyseren; er wordt geen `CORRECTION_`-laag gemaakt. |
+| `ORIGINAL` | De originele geometrie als er twijfel is. |
+
+De `Full reference strategy` bepaalt hoeveel gewicht brdrQ geeft aan predictions die volledig uit hele referentiepolygonen bestaan ("full reference"), wat meestal een net resultaat betekent:
+
+| Full reference strategy | Betekenis |
+| :--- | :--- |
+| `ONLY_FULL_REFERENCE` | Alleen predictions die full reference zijn. |
+| `PREFER_FULL_REFERENCE` | Eerst full-reference-predictions, andere als die er niet zijn. |
+| `NO_FULL_REFERENCE` (standaard) | Geen voorkeur. |
+
+De evaluatie wordt in het veld `brdr_evaluation` geschreven. Waarden die beginnen met `equality_` of `prediction_unique` wijzen op een betrouwbaar resultaat; waarden die beginnen met `to_check_` betekenen dat iemand ernaar moet kijken. Zonder predictions is de waarde `not_evaluated`; dat is normaal.
+
+## Resultaten en workflowstatus {#results-and-workflow-status}
+
+De bulktools maken nieuwe lagen en wijzigen je invoerlaag nooit:
+
+| Laag | Inhoud |
+| :--- | :--- |
+| `RESULT_...` | De uitgelijnde objecten. Dit is het hoofdresultaat. |
+| `DIFF_...`, `DIFF_PLUS_...`, `DIFF_MIN_...` | Wat er bijkwam (+) en wegviel (−) ten opzichte van het origineel. Gebruik dit om de wijzigingen te controleren. |
+| `CORRECTION_...` (optioneel) | Een kopie van je laag met het resultaat als geometrie en een workflowstatus per object in `brdrq_state`. Gebruik ze om het resultaat na te kijken, bijvoorbeeld met FeatureAligner. |
+
+`brdrq_state` vertelt wat er nog moet gebeuren:
+
+| `brdrq_state` | Betekenis | Wat doen |
+| :--- | :--- | :--- |
+| `not_changed` | Het resultaat is (bijna) gelijk aan het origineel. | Niets. |
+| `auto_updated` | brdrQ vond een betrouwbaar resultaat en paste het toe. | Niets, of een steekproef controleren. |
+| `to_review` | brdrQ paste een resultaat toe, maar iemand moet het bevestigen: het resultaat verschilt meer dan het review-percentage (standaard 10 %) van het origineel (symmetrisch verschil), er is meer dan één prediction voor het object, of het is een lijn- of puntresultaat. | Het object nakijken, bijvoorbeeld in FeatureAligner. |
+| `to_update` | brdrQ vond geen bruikbaar resultaat (een leeg of een onstabiel resultaat); de originele geometrie blijft behouden. | Het object manueel of in FeatureAligner uitlijnen. |
+| `manual_updated` | Een gebruiker koos en bewaarde een prediction in FeatureAligner. | Niets. |
+
+De originele geometrie wordt bewaard in het veld `brdrq_original_wkt`, zodat FeatureAligner ze altijd kan tonen en `Reset Geometry` ze kan terugzetten.
+
+## Metadata (brdr_metadata) {#metadata-brdr_metadata}
+
+Met `Add brdr_metadata` aan krijgt elk resultaat een veld `brdr_metadata` dat beschrijft hoe het gemaakt werd: welke referentie (en welke versie of datum), welke afstand en welke methode. Zo blijft het resultaat traceerbaar, en de [GRB Updater](autoupdateborders.md) gebruikt het later om alleen de objecten bij te werken waarvan de referentie intussen veranderd is.
+
+## Waar staat mijn uitvoer? {#output-location}
+
+Naast de lagen in je project schrijven de bulktools hun uitvoerbestanden en logboek naar een werkmap:
+
+```
+<werkmap>/<naam van de tool>/<datum en tijd van de run>/
+```
+
+* De standaardwerkmap is `brdrQ`. Een relatief pad zoals dat wordt in de map van je QGIS-project geplaatst, of in je thuismap als het project nog niet bewaard is.
+* Vul een volledig pad in (bijvoorbeeld `D:\gis\brdrq_output`) om een andere plaats te kiezen.
+* Kan er niet in de map geschreven worden, dan gebruikt brdrQ een tijdelijke map en toont een waarschuwing. QGIS verwijdert die tijdelijke map bij het afsluiten.
+
+Het logboek van elke run toont de exacte map.

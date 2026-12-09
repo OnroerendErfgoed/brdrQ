@@ -1,0 +1,97 @@
+---
+title: "Getting started"
+format: html
+lang: en
+---
+
+This page takes you from installation to a first aligned result in about 15 minutes.
+Read [Concepts](concepts.qmd) afterwards if you want to understand *why* the result looks the way it does.
+
+## 1. What you need
+
+| Requirement | Details |
+| :--- | :--- |
+| QGIS | 3.36 or newer (QGIS 4 is supported as well). |
+| Internet access | Needed once, at the first start, to install the Python library `brdr`. Also needed for every *on-the-fly* reference source (GRB, ADPF, OSM, Belgian and Dutch cadastral parcels). |
+| A thematic layer | The layer you want to align: polygons, lines or points. It must have a **projected CRS in meters** (for example Belgian Lambert 72 / EPSG:31370 or Lambert 2008 / EPSG:3812) and a field with a **unique, filled-in ID** for every feature. |
+| A reference layer | The data you trust and want to align to. Either a layer in your project (`LOCREF`) or one of the reference sources that brdrQ downloads for you. See [Reference sources](concepts.qmd#reference-sources). |
+
+## 2. Install the plugin
+
+1. In QGIS, open `Plugins` → `Manage and Install Plugins...`.
+2. Search for **brdrQ** and click `Install Plugin`.
+3. The first time the plugin starts, it installs the Python library [`brdr`](https://github.com/OnroerendErfgoed/brdr) (the calculation engine) and the packages it needs.
+   A progress window shows what is being installed. This can take a few minutes; you can cancel it at any time.
+4. When the installation is done, brdrQ asks you to **restart QGIS**. Until you restart, the brdrQ tools stay disabled.
+
+After the restart you find brdrQ in two places:
+
+* the **brdrQ toolbar**, and
+* the menu `Vector` → `brdrQ`.
+
+The bulk tools are also available in the Processing Toolbox under **brdrQ**, so you can use them in the Model Designer, in batch mode and from Python.
+
+::: {.callout-note collapse="true"}
+## Where are the packages installed?
+
+brdrQ never changes the Python environment of QGIS itself.
+
+* **Windows**: in your user folder for Python packages (`%APPDATA%\Python\PythonXY`). If that is not possible, in the `libs` folder of the plugin.
+* **macOS and Linux**: in the `deps` folder of the plugin.
+
+pip reuses the packages that QGIS already provides, and only installs what is missing or too old.
+:::
+
+If the installation fails (no internet, a proxy, a company PC without rights), see [Installation problems](qa.qmd#installation-problems).
+
+## 3. Choose the right tool
+
+| You want to... | Use |
+| :--- | :--- |
+| Align a whole layer in one run and get a new, aligned layer | [Autocorrectborders (bulk)](autocorrectborders.md) |
+| Look at one feature at a time, compare the possible results and choose one | [FeatureAligner](featurealigner.md) |
+| Bring a layer that was aligned to an older GRB up to date with the latest GRB (Flanders only) | [GRB Updater (bulk)](autoupdateborders.md) |
+
+A common way to work combines the first two: run **Autocorrectborders** on the whole layer, then use **FeatureAligner** for the features that still need a human decision.
+
+## 4. Your first run: Autocorrectborders
+
+This example uses a small sample layer of two polygons in Flanders, and the GRB parcels as reference (downloaded on the fly).
+
+1. Download the sample layer [themelayer_test.geojson](https://raw.githubusercontent.com/OnroerendErfgoed/brdrQ/main/plugin/brdrq/test/themelayer_test.geojson) and drag it into QGIS.
+   It is in EPSG:31370 and has a unique ID field `theme_identifier`.
+2. Click the **Autocorrectborders** button on the brdrQ toolbar.
+3. Fill in the dialog:
+
+   | Parameter | Value | Why |
+   | :--- | :--- | :--- |
+   | Thematic layer | `themelayer_test` | The layer to align. |
+   | Thematic ID | `theme_identifier` | Must be unique and filled in for every feature. |
+   | Reference | `BE - GRB - ADP: ...` (administrative parcels) | brdrQ downloads the GRB parcels around your features. |
+   | Relevant distance | `3` | How far (in meters) a border may move. 3 m is a good first try. |
+   | Other parameters | keep the defaults | |
+
+4. Click `Run`. The log shows where the output files are written (see [Where is my output?](concepts.qmd#output-location)).
+5. A new group appears in the layer panel with (among others):
+   * `RESULT_...`: your features, aligned to the reference;
+   * `DIFF_...`: what changed between the original and the result;
+   * `CORRECTION_...`: a copy of your layer with the result and a workflow status (`brdrq_state`) per feature.
+
+Your original layer is never changed by the bulk tools.
+
+## 5. Check and finish the result
+
+1. Open the attribute table of the `CORRECTION_...` layer and sort on `brdrq_state`:
+   * `auto_updated` and `not_changed` features were handled automatically;
+   * `to_review` and `to_update` features need a human decision.
+   See [Results and workflow status](concepts.qmd#results-and-workflow-status) for the meaning of every value.
+2. Open **FeatureAligner** from the toolbar, choose the `CORRECTION_...` layer and click a feature that needs review.
+3. FeatureAligner shows the possible results ("predictions") for that feature. Click through them, choose the best one and click `Save Geometry`.
+   The feature gets the status `manual_updated`.
+4. When all features are handled, use the `CORRECTION_...` layer (or `RESULT_...` if you skipped the review) in your own process.
+
+## 6. Next steps
+
+* Use **your own reference layer**: choose `LOCREF` as reference and fill in the local reference layer and its unique ID. See [Align to a local reference layer](howto-align-local-reference.qmd).
+* Get **better results for difficult features**: set `Use predictions` to `PREDICTIONS`. This is slower, but brdrQ then tries all distances up to the relevant distance and picks the most stable result. See [Predictions](concepts.qmd#predictions-and-evaluation).
+* **Automate**: all bulk tools work in the Model Designer and from Python (`processing.run(...)`); see the example at the bottom of each tool page.

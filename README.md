@@ -86,6 +86,13 @@ The plugin uses `brdr`, a python-package to align thematic borders to reference 
 
 ## Development
 
+### QGIS 3 and QGIS 4
+
+brdrQ runs on QGIS 3 (Qt5) and QGIS 4 (Qt6). Always import Qt through `qgis.PyQt`, and use the wrappers in
+`plugin/brdrq/qt_compat.py` for API differences (for example Qt enums and map-layer filter enums).
+
+### brdr
+
 A released python-package of `brdr` is automatically installed when installing the brdrQ-plugin.
 
 A non-released (development-) version of `brdr` can be installed as QGIS-Python-site-package by:

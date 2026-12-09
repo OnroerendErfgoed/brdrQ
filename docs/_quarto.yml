@@ -8,12 +8,18 @@ website:
     left:
       - text: Home
         href: index.qmd
-      - text: FeatureAligner
-        href: featurealigner.md
-      - text: Autocorrectborders (BULK)
-        href: autocorrectborders.md
-      - text: GRB Updater (BULK - Flanders specific)
-        href: autoupdateborders.md
+      - text: Getting started
+        href: getting-started.qmd
+      - text: Concepts
+        href: concepts.qmd
+      - text: Tools
+        menu:
+          - text: Autocorrectborders (bulk)
+            href: autocorrectborders.md
+          - text: FeatureAligner
+            href: featurealigner.md
+          - text: GRB Updater (bulk, Flanders)
+            href: autoupdateborders.md
       - text: How-to
         menu:
           - text: Align to local reference

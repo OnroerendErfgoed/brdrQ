@@ -4,49 +4,42 @@ format: html
 lang: nl
 ---
 
-# Welkom op de brdrQ-documentatiepagina
+# brdrQ: lijn je grenzen uit op referentiedata in QGIS
 
 <img src="../figures/icon_base_large.png" width="50" />
 
-## Introductie
+## Wat doet brdrQ?
 
-**brdrQ** is een QGIS-plugin om geometrieen uit te lijnen met referentiegegevens. Ze helpt om ruimtelijke afwijkingen te corrigeren via [`brdr`](https://github.com/OnroerendErfgoed/brdr).
+Grenzen in je data vallen zelden exact samen met de referentie: een beschermde zone getekend op een oude kaart, een projectzone getekend op een luchtfoto, of percelen uit een oudere versie van de referentiekaart. Het gevolg zijn snippers, kleine gaten en overlappingen, en oppervlaktes die net niet kloppen.
 
-## Installatie
+**brdrQ** is een QGIS-plugin die die grenzen naar de grenzen van een referentielaag (bijvoorbeeld het GRB of de kadastrale percelen) verschuift *waar het verschil alleen een tekenonnauwkeurigheid is*, en ze behoudt waar het verschil echt is. Hoe groot een "tekenonnauwkeurigheid" mag zijn, bepaal je met één parameter: de [relevante afstand](concepts.qmd#relevant-distance).
 
-1. Open QGIS.
-2. Ga naar `Plugins` -> `Manage and Install Plugins`.
-3. Zoek naar `brdrQ`.
-4. Klik op `Install Plugin`.
-5. Na installatie verschijnt de plugin in de plugin-toolbar.
+brdrQ is gebouwd op de open-source Python-bibliotheek [`brdr`](https://github.com/OnroerendErfgoed/brdr). Het werkt voor polygonen, lijnen en punten, in elk geprojecteerd CRS in meter, met je eigen referentielaag of met referentiedata die brdrQ voor je downloadt (Vlaanderen, België, Nederland en OpenStreetMap).
 
-## Hoe lees je deze documentatie?
+## Begin hier
 
-Start met de workflowkeuzes hieronder als je brdrQ nog niet goed kent. Elke toolpagina begint met een korte snel-start voor normaal gebruik, gevolgd door een parametergids en diepgaandere uitleg voor geavanceerde workflows. Gebruik [Vragen & Antwoorden](qa.qmd) wanneer je vooral outputvelden, statussen, waarschuwingen of integratiekeuzes wil interpreteren.
+1. **[Aan de slag](getting-started.qmd)**: installeer de plugin en lijn in ongeveer 15 minuten een eerste voorbeeldlaag uit.
+2. **[Begrippen](concepts.qmd)**: relevante afstand, referentiebronnen, open domein, predictions en de betekenis van de resultaatvelden. Lees dit één keer; de toolpagina's bouwen erop verder.
+3. Kies de tool voor je taak:
 
-## QGIS-compatibiliteit
+| Tool | Gebruik hem als je wil... | Hoe hij werkt |
+| :--- | :--- | :--- |
+| [**Autocorrectborders**](autocorrectborders.md) (bulk) | een hele laag in één run uitlijnen | Processing-algoritme: maakt nieuwe resultaatlagen, je invoer blijft ongewijzigd. |
+| [**FeatureAligner**](featurealigner.md) | objecten één voor één bekijken, de mogelijke resultaten vergelijken en er een kiezen | Paneel naast de kaart: bewaart het gekozen resultaat rechtstreeks in je laag. |
+| [**GRB Updater**](autoupdateborders.md) (bulk, Vlaanderen) | data die op een oudere GRB werd uitgelijnd bijwerken naar de actuele GRB | Processing-algoritme: lijnt alleen objecten opnieuw uit waar het GRB veranderd is. |
 
-`brdrQ` wordt onderhouden voor:
+## Gebruikelijke werkwijzen
 
-* QGIS 3 (Qt5 / `qgis.PyQt`)
-* QGIS 4 (Qt6 / `qgis.PyQt`)
+* **Volledig automatisch**: laat Autocorrectborders lopen en gebruik de laag `RESULT_`. Controleer de wijzigingen met de `DIFF_`-lagen.
+* **Automatisch met controle**: laat Autocorrectborders lopen met de `CORRECTION_`-laag (standaard). Objecten die een menselijke beslissing nodig hebben, krijgen de status `to_review` of `to_update`; handel ze af in FeatureAligner.
+* **Object per object**: open FeatureAligner op je eigen laag en lijn de objecten uit die je selecteert.
+* **In een model of script**: de bulktools zijn QGIS Processing-algoritmes, dus je kan ze gebruiken in de Model Designer, in batchmodus en vanuit Python.
 
-Hier vind je links naar de beschikbare tools:
+## Handleidingen
 
-* [Feature aligner](featurealigner.md) - Uitlijning per feature met voorspellingen
-* [Autocorrectborders (BULK)](autocorrectborders.md) - Bulkuitlijning van je data naar een referentielaag
-* [GRB Updater (BULK)](autoupdateborders.md) - Bulkuitlijning naar de nieuwste GRB (Vlaanderen, Belgie)
+* [Een thematische laag uitlijnen op een lokale referentielaag](howto-align-local-reference.qmd)
 
-## How-to gidsen
+## Hulp
 
-Gebruik how-to gidsen wanneer je wil vertrekken vanuit een concrete use case in plaats van vanuit een toolpagina.
-
-* [Thematische laag uitlijnen op een lokale referentielaag](howto-align-local-reference.qmd) - praktisch stappenplan voor lokale referentiedata, directe output en optionele review.
-
-## Workflowkeuzes
-
-De tools kunnen apart of gecombineerd gebruikt worden. `RESULT_`- en `DIFF_`-lagen zijn de primaire output van de bulktools; `CORRECTION_` is een optionele review-/workflowlaag.
-
-1. Directe outputworkflow: gebruik [Autocorrectborders (BULK)](autocorrectborders.md) of [GRB Updater (BULK)](autoupdateborders.md), verwerk daarna de `RESULT_`/`brdrQ_RESULT_`-laag en controleer de `DIFF_`/`brdrQ_DIFF_`-lagen in je eigen QA-proces.
-2. Reviewworkflow: zet de optionele `CORRECTION_`-laag aan en gebruik [Feature aligner](featurealigner.md) om features met `brdrq_state` zoals `to_review` of `to_update` te herbekijken of bij te sturen.
-3. Model Designer-workflow: zet `LOAD_OUTPUT_LAYERS=False` op bulkstappen die alleen tussenstap zijn, zodat de volgende modelstap de outputs kan gebruiken zonder die lagen in het QGIS-project te laden.
+* [Vragen & antwoorden](qa.qmd): installatieproblemen, foutmeldingen en veelgestelde vragen.
+* Een fout gevonden of een vraag? Open een issue op [GitHub](https://github.com/OnroerendErfgoed/brdrQ/issues).

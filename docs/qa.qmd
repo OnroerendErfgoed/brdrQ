@@ -64,17 +64,56 @@ A: For FME or other ETL software, the recommended approach is to call the Python
 The bulk functionality can be reproduced with direct `brdr` calls and the same conceptual parameters, such as thematic geometry, reference geometry, relevant distance, and prediction/evaluation strategy. There is no separate brdrQ API that FME needs to call.
 
 
-# Warnings/Errors
+# Warnings and errors
 
-## Installation error
-A: brdrQ needs brdr to do the processing. The right version of brdr will be installed automatically when installing brdrQ. In some cases this automatic install of brdr can fail. 
-A solution is to install the specific version of brdr manually into your QGIS environment:
+## Installation problems {#installation-problems}
 
+At its first start (and after an update that needs a newer `brdr`), brdrQ installs the Python library `brdr` and the packages it needs with `pip`. A progress window shows what is happening.
 
-``` python
-pip install --user brdr==x.x.x
-```
-(where x.x.x is the specific version of brdr that is used by your brdrQ)
+**"brdrQ dependency updated" / restart QGIS.** This is not an error: the packages were installed, but QGIS still has older versions loaded. Close and reopen QGIS. The brdrQ tools stay disabled until you do.
 
-## CRS error
-A: Please check if the CRS is set on the thematic layer and reference layer, and they use the same projected CRS (in units: meter)
+**The installation fails or stops.** The most common causes:
+
+* *No internet, or a proxy.* pip needs access to `https://pypi.org`. Behind a company proxy, set the environment variable `HTTPS_PROXY` (for example `http://proxy.example.com:8080`) in `Settings` → `Options` → `System` → `Environment`, restart QGIS and try again.
+* *Cancelled or stalled.* pip is stopped after 10 minutes without progress or 30 minutes in total. Restart QGIS to try again.
+* *No rights to write.* brdrQ installs into your own user folder, not into the QGIS program folder, so no administrator rights are needed. Some managed PCs block this; ask your IT department.
+
+**Manual installation.** When the automatic installation keeps failing, install `brdr` yourself with the Python of QGIS. Use the exact version your brdrQ needs: it is shown in the error message and in `About brdrQ` (brdrQ 1.0.1 uses brdr 0.18.0).
+
+* Windows: open the **OSGeo4W Shell** (in the QGIS folder of the Start menu) and run:
+
+  ```
+  python -m pip install --user brdr==0.18.0
+  ```
+
+* macOS and Linux: run the same command with the Python that QGIS uses.
+
+Then restart QGIS.
+
+**"Python still loads brdr x.y.z from ..."** An older copy of `brdr` is found before the new one. Delete the folder named in the message (or run `python -m pip uninstall brdr` in the OSGeo4W Shell) and restart QGIS.
+
+## CRS errors
+
+brdrQ calculates in meters. The thematic layer must have a CRS, and it must be a **projected** CRS in meters (for example EPSG:31370 or EPSG:3812 in Belgium, EPSG:28992 in the Netherlands). A layer in degrees (for example EPSG:4326) is refused. Reproject it with `Vector` → `Data Management Tools` → `Reproject Layer` and use the new layer.
+
+* The bulk tools reproject a local reference layer to the CRS of the thematic layer.
+* FeatureAligner needs the local reference layer in the same CRS as the thematic layer.
+* The on-the-fly reference sources only support some CRSs; see [Reference sources](concepts.qmd#reference-sources).
+
+## "Thematic ID ... is empty or not unique"
+
+Every feature needs a unique, filled-in value in the thematic ID field. The message lists the problem values. Choose another field, or add one with the field calculator (for example with the expression `$id`), and run again.
+
+For a local reference layer, features with an empty or duplicate reference ID are skipped, with a warning in the log.
+
+## "The area of all unioned thematic geometries is bigger than threshold"
+
+On-the-fly reference downloads are limited to 550 km² of thematic area. Download or prepare the reference data for your area once, load it in QGIS and use it with `LOCREF`. This is also much faster when you run the tool more than once.
+
+## The reference could not be loaded
+
+On-the-fly sources depend on online services (GRB, ADPF, OSM, Belgian and Dutch cadastre). When a service is down or slow, the tool stops with a message. Try again later, or use a local reference layer.
+
+## "Work folder ... is not writable"
+
+brdrQ could not write to the work folder and used a temporary folder instead; QGIS removes it when it closes. Choose a folder you can write to in the `Work folder` parameter. See [Output location](concepts.qmd#output-location).

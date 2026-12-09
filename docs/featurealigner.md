@@ -3,90 +3,80 @@ title: "FeatureAligner"
 lang: en
 ---
 
-# Documentation of QGIS Python plugin brdrQ: FeatureAligner
+# FeatureAligner: align features one by one
+
+FeatureAligner is a panel next to the map. You pick a feature, brdrQ calculates the possible results ("predictions") for it, and you choose the one you want to keep. Use it to:
+
+* align a few features by hand, with full control over the result;
+* handle the features that [Autocorrectborders](autocorrectborders.md) marked as `to_review` or `to_update` in its `CORRECTION_` layer.
+
+New to brdrQ? Read [Concepts](concepts.qmd) first, especially [relevant distance](concepts.qmd#relevant-distance) and [predictions](concepts.qmd#predictions-and-evaluation).
+
+::: {.callout-warning}
+`Save Geometry` writes the chosen geometry **directly to your layer and saves it**. There is no separate "save edits" step and no undo. Work on a copy (for example the `CORRECTION_` layer of Autocorrectborders) if you want to keep the original data.
+:::
 
 ## Video
 
 {{< video src="./figures/brdrQ_featurealigner.mp4" muted width="600" height="400" title="BrdrQ FeatureAligner Demo" >}}
 
-## Instructions
+## Step by step
 
 <img src="./figures/featurealigner.png" width="50%" />
 
-## Quick Start
+1. Click **FeatureAligner** on the brdrQ toolbar (or `Vector` → `brdrQ`). The panel opens on the right.
+2. Click **Settings** and choose the reference and the [alignment settings](#settings). Close the settings window.
+3. Choose your **layer** in the upper list. It must have a projected CRS in meters and must **not** be in edit mode.
+4. Choose the **feature(s)** to work on, in one of these ways:
+   * pick a feature from the **Features** list (use the filter box to search);
+   * click `Select feature(s) on map` and click one or more features on the map;
+   * click `Select partial area on map` and draw a polygon (double-click or `Enter` to finish): all features that touch the polygon are listed, and the calculation is limited to that area. Click the button again to remove the partial area.
+5. Click a feature in the list. brdrQ zooms to it, loads the reference around it and calculates the predictions. They appear in the **Prediction(s)** list, with the relevant distance of each prediction.
+6. Look at the predictions on the map: click them in the list, or move the slider or the distance box to see the result for any distance.
+   * `Visualize` shows the predictions side by side;
+   * `Plot` shows a graph of the change (m²) against the relevant distance. Flat parts of the graph are the stable results, the predictions.
+7. When you see the result you want, click **`Save Geometry`**. The geometry is written to your layer. If the layer has a `brdrq_state` field, it becomes `manual_updated`.
+8. Changed your mind? Click **`Reset Geometry`** to put the original geometry back. If the layer has a `brdrq_state` field, it becomes `to_update`.
 
-0. Choose the alignment settings, such as reference layer and strategies.
-1. Select the thematic layer you want to align.
-2. Select a feature from the list or via `Select feature(s) on map`.
-3. View the prediction(s) for this feature.
-4. Choose the prediction that best matches your interpretation.
-5. Use `Save Geometry` only when you want to write the selected prediction to the selected layer.
+The **Log** box at the bottom shows what brdrQ is doing and why something did not work.
 
-Additionally, you can:
+## Settings
 
-* Switch between multiple predictions via list, slider, or spinbox.
-* Plot the predictions as relevant distance (m) versus change (m^2).
-* Visualize predicted relevant distances side by side.
-* Use `Reset Geometry` to reset the geometry within the current feature session.
+<img src="./figures/featurealigner_settings.png" width="50%" />
 
-FeatureAligner can be used on any editable thematic layer when you want to inspect predictions feature by feature. When it is used on a `CORRECTION_` layer from Autocorrectborders, it also updates the brdrQ workflow status:
+| Setting | What it does |
+| :--- | :--- |
+| Reference layer | The reference source: `LOCREF` for a layer in your project (then fill in the local reference layer and its unique ID), or a source that is downloaded on the fly. See [Reference sources](concepts.qmd#reference-sources). |
+| Maximal relevant distance (m) | The largest distance for which predictions are calculated. See [Relevant distance](concepts.qmd#relevant-distance). |
+| Processing - algorithm | The [processor](concepts.qmd#processor). Keep `AlignerGeometryProcessor` unless you have a reason to change it. |
+| OpenDomain Strategy | What happens with parts of the feature outside the reference. See [Open domain](concepts.qmd#open-domain). |
+| Snap Strategy (for lines/points) | Whether lines and points may snap anywhere on the reference, or should prefer reference vertices. |
+| FullReference Strategy | Whether predictions that consist of whole reference polygons get priority. See [Predictions](concepts.qmd#predictions-and-evaluation). |
+| Threshold value (%) | Fallback rule for reference polygons that cannot be decided on distance alone (default 50 %). |
+| Add brdr_metadata? | Also write `brdr_metadata` when you save a geometry, if the layer has that field. See [Metadata](concepts.qmd#metadata-brdr_metadata). |
 
-* `Save Geometry` sets `brdrq_state` to `manual_updated`, because a user explicitly selected and saved a predicted geometry.
-* `Reset Geometry` sets `brdrq_state` back to `to_update`, because the feature needs manual handling or review again.
+The settings are remembered in your QGIS project and in your QGIS user profile, so they are filled in again the next time.
 
-## Parameter Guide
+## Limits
 
-### Reference Layer
-- **Definition**: Target dataset used as geometric truth.
-- **Why use it**: Determines what `aligned` means in your project.
-- **Choices**: Local/project reference or on-the-fly sources.
-- **Impact**: Reference quality controls final alignment quality.
+FeatureAligner calculates every distance step for one feature while you wait, so it has some limits to stay fast:
 
-### Open Domain Strategy
-- **Definition**: Handling rule for geometry parts outside reference coverage.
-- **Why use it**: Reflects policy on non-covered area retention.
-- **Choices**: `EXCLUDE`, `ASIS`, `SNAP_INNER_SIDE`, `SNAP_ALL_SIDE`.
-- **Impact**: Changes whether external areas are removed, kept, or reshaped.
+| Situation | What happens |
+| :--- | :--- |
+| Feature larger than 0.1 km² (100 000 m²) | Predictions are calculated in steps of 50 cm instead of 10 cm. |
+| Maximal relevant distance above 7.5 m | Steps of 20 cm; above 15 m, steps of 50 cm. |
+| Feature larger than 1 km² (1 000 000 m²) | No calculation. Use [Autocorrectborders](autocorrectborders.md) for this feature. |
+| Layer in edit mode | Save and Reset are refused. Stop editing first (saving or discarding your own edits). |
+| Layer without CRS, or with a geographic CRS (degrees) | The layer is refused. Reproject it to a projected CRS in meters. |
+| Local reference layer in another CRS than the thematic layer | The reference is refused. Put both layers in the same CRS. |
 
-### Processor
-- **Definition**: Algorithm backend selector.
-- **Why use it**: Optimizes runtime by geometry type.
-- **Choices**: `AlignerGeometryProcessor`, `NetworkGeometryProcessor`, `SnapGeometryProcessor`.
-- **Impact**: Better defaults improve speed and consistency.
+## Reset: what is the "original" geometry?
 
-### Threshold Overlap Percentage (%)
-- **Definition**: Fallback threshold in uncertain relevance cases.
-- **Why use it**: Prevents unstable candidate acceptance.
-- **Choices**: `0-100`, often around `50`.
-- **Impact**: Higher values make relevance decisions stricter.
+* If the layer has a `brdrq_original_wkt` field (every `CORRECTION_` layer has one), brdrQ stores the original geometry there the first time you save. Reset always goes back to that geometry, also in a later QGIS session.
+* Without that field, Reset uses the geometry as it was when brdrQ calculated the predictions. That only works while the feature is still loaded in FeatureAligner. Add a text field `brdrq_original_wkt` to your layer if you want a reset that always works.
 
-### Maximal Relevant Distance (m)
-- **Definition**: Maximum distance searched for predictions.
-- **Why use it**: Controls how far a geometry may move.
-- **Choices**: low (`1-2`), medium (`3-5`), high (`>10`) according to data quality.
-- **Impact**: Larger values increase candidate range and ambiguity.
+## Tips
 
-### Add brdr_metadata?
-- **Definition**: Adds `brdr_metadata` to results.
-- **Why use it**: Preserves lineage for downstream updates and audits.
-- **Choices**: enabled or disabled.
-- **Impact**: Better traceability with small storage overhead.
-
-### Full Reference Strategy
-- **Definition**: Preference for candidates with full reference overlap.
-- **Why use it**: Raises confidence in selected predictions.
-- **Choices**: `ONLY_FULL_REFERENCE`, `PREFER_FULL_REFERENCE`, `NO_FULL_REFERENCE`.
-- **Impact**: Stricter modes improve certainty but may reduce alternatives.
-
-### Snap Strategy
-- **Definition**: Snap strictness to reference vertices, mainly for line/point workflows.
-- **Why use it**: Controls structural precision at vertices and endpoints.
-- **Choices**: `NO_PREFERENCE`, `PREFER_VERTICES`, `PREFER_ENDS_AND_ANGLES`, `ONLY_VERTICES`.
-- **Impact**: Stricter snapping improves topological control but can reduce feasible matches.
-
-## Recommended Presets
-
-- **Conservative editing**: low distance + `PREFER_FULL_REFERENCE`.
-- **Balanced daily use**: medium distance + `AlignerGeometryProcessor` + `PREFER_VERTICES`.
-- **Strong recovery for rough data**: higher distance + permissive full-reference mode.
-- **Strict network snapping**: `ONLY_VERTICES` + low distance.
+* Start with a small maximal relevant distance (for example 3 m); increase it only when the right result is not among the predictions.
+* The first prediction (0 m) is the original geometry. When you see only that one, the reference is too far away or the relevant distance is too small.
+* For many features at once, use [Autocorrectborders](autocorrectborders.md) first and come back to FeatureAligner only for the features with `to_review` or `to_update`.

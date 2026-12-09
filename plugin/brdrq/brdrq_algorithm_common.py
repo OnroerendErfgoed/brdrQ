@@ -74,6 +74,67 @@ class _FileLogFeedback:
                 fh.write(line)
 
 
+def is_null_value(value):
+    """True for None and for QGIS NULL attribute values (QVariant NULL)."""
+    if value is None:
+        return True
+    is_null = getattr(value, "isNull", None)
+    if callable(is_null):
+        try:
+            return bool(is_null())
+        except TypeError:
+            return False
+    return False
+
+
+class IdChecker:
+    """Collects empty and duplicate identifiers while features are read."""
+
+    def __init__(self, fieldname, max_examples=10):
+        self.fieldname = fieldname
+        self.max_examples = max_examples
+        self._seen = set()
+        self.duplicates = []
+        self.null_count = 0
+
+    def add(self, value):
+        """Register an id; returns False when the id is empty or already seen."""
+        if is_null_value(value) or str(value).strip() == "":
+            self.null_count += 1
+            return False
+        if value in self._seen:
+            if value not in self.duplicates:
+                self.duplicates.append(value)
+            return False
+        self._seen.add(value)
+        return True
+
+    def problems(self):
+        messages = []
+        if self.null_count:
+            messages.append(f"{self.null_count} feature(s) have an empty value")
+        if self.duplicates:
+            examples = ", ".join(str(v) for v in self.duplicates[: self.max_examples])
+            if len(self.duplicates) > self.max_examples:
+                examples += ", ..."
+            messages.append(
+                f"{len(self.duplicates)} value(s) are used more than once ({examples})"
+            )
+        return messages
+
+    def raise_if_invalid(self, layer_description="thematic layer"):
+        from qgis.core import QgsProcessingException
+
+        messages = self.problems()
+        if messages:
+            raise QgsProcessingException(
+                f"The ID field '{self.fieldname}' of the {layer_description} must "
+                f"contain a unique, non-empty value for every feature: "
+                + "; ".join(messages)
+                + ". Choose another ID field (for example the fid) or fix the data."
+            )
+
+
 def get_log_feedback(show_log_info, feedback, workfolder=None):
     if not show_log_info:
         return None
@@ -120,6 +181,24 @@ def build_aligner(
     )
 
 
+def prediction_distances(max_distance, step_cm=10):
+    """Relevant distances (m) from 0 up to and including max_distance."""
+    max_cm = int(round(float(max_distance) * 100))
+    distances = [cm / 100 for cm in range(0, max_cm + 1, step_cm)]
+    if not distances or distances[-1] < max_cm / 100:
+        distances.append(max_cm / 100)
+    return distances
+
+
+def validate_relevant_distance(relevant_distance):
+    from qgis.core import QgsProcessingException
+
+    if relevant_distance is None or float(relevant_distance) < 0:
+        raise QgsProcessingException(
+            "Please provide a RELEVANT DISTANCE of 0 meter or more."
+        )
+
+
 def get_prediction_strategy_options(prediction_strategy):
     if prediction_strategy == PredictionStrategy.BEST:
         return 1, True
@@ -153,54 +232,86 @@ def resolve_thematic_layer_and_crs(
     return layer_thematic, crs
 
 
-def initialize_default_attributes(instance, mapping):
+class SettingSpec:
     """
-    mapping: iterable of tuples (attribute_name, key_in_params_default_dict)
+    One algorithm setting, described once:
+    attr: attribute on the algorithm instance (e.g. 'default_relevant_distance')
+    param: processing parameter name (e.g. 'RELEVANT_DISTANCE')
+    key: key under which the value is saved in the project/QGIS settings
+    default: built-in default value
+    cast: optional function applied to a saved value when it is read
+    global_only: saved only in the QGIS user settings, not in the project
     """
-    for attr_name, default_key in mapping:
-        setattr(instance, attr_name, instance.params_default_dict[default_key])
+
+    __slots__ = ("attr", "param", "key", "default", "cast", "global_only")
+
+    def __init__(self, attr, param, key, default, cast=None, global_only=False):
+        self.attr = attr
+        self.param = param
+        self.key = key
+        self.default = default
+        self.cast = cast
+        self.global_only = global_only
 
 
-def apply_saved_settings(instance, prefix, settings_spec, read_setting_fn):
-    """
-    settings_spec: iterable of tuples
-      (attribute_name, setting_key[, cast_fn[, scope]])
-    """
-    for spec in settings_spec:
-        attr_name = spec[0]
-        setting_key = spec[1]
-        cast_fn = spec[2] if len(spec) > 2 else None
-        scope = spec[3] if len(spec) > 3 else "auto"
-
+def load_settings(instance, prefix, specs, read_setting_fn):
+    """Set built-in defaults, then overwrite them with saved settings."""
+    instance.params_default_dict = {spec.param: spec.default for spec in specs}
+    for spec in specs:
         value = read_setting_fn(
             prefix,
-            setting_key,
-            getattr(instance, attr_name),
-            scope=scope,
+            spec.key,
+            spec.default,
+            scope="global" if spec.global_only else "auto",
         )
-        if cast_fn is not None:
-            value = cast_fn(value)
-        setattr(instance, attr_name, value)
+        if spec.cast is not None and value is not None:
+            try:
+                value = spec.cast(value)
+            except (TypeError, ValueError):
+                value = spec.default
+        setattr(instance, spec.attr, value)
 
 
-def write_saved_settings(instance, prefix, settings_spec, write_setting_fn):
-    """
-    settings_spec: iterable of tuples
-      (attribute_name, setting_key[, scope])
-    """
-    for spec in settings_spec:
-        attr_name = spec[0]
-        setting_key = spec[1]
-        scope = spec[2] if len(spec) > 2 else "both"
-        write_setting_fn(prefix, setting_key, getattr(instance, attr_name), scope=scope)
+def save_settings(instance, prefix, specs, write_setting_fn):
+    for spec in specs:
+        write_setting_fn(
+            prefix,
+            spec.key,
+            getattr(instance, spec.attr),
+            scope="global" if spec.global_only else "both",
+        )
 
 
-def assign_parameter_values(instance, parameters, param_to_attr_map):
+def assign_parameters(instance, parameters, specs):
+    """Copy the values of a run's parameters onto the instance attributes."""
+    for spec in specs:
+        if spec.param in parameters:
+            setattr(instance, spec.attr, parameters[spec.param])
+
+
+
+
+
+
+def sanitize_enum_defaults(instance, enum_spec):
     """
-    param_to_attr_map: iterable of tuples (attribute_name, parameter_key)
+    Reset saved enum indices that no longer fit their option list (e.g. after
+    an update that changed the options) to the built-in default.
+    enum_spec: iterable of tuples (attribute_name, default_key, options)
     """
-    for attr_name, parameter_key in param_to_attr_map:
-        setattr(instance, attr_name, parameters[parameter_key])
+    for attr_name, default_key, options in enum_spec:
+        value = getattr(instance, attr_name)
+        try:
+            index = int(value)
+        except (TypeError, ValueError):
+            index = -1
+        if not 0 <= index < len(options):
+            index = instance.params_default_dict[default_key]
+        setattr(instance, attr_name, index)
+
+
+
+
 
 
 def _add_parameter(algorithm, parameter, advanced=False):

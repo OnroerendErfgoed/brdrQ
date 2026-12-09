@@ -27,12 +27,8 @@ CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFT
 THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ***************************************************************************
 """
-import inspect
-import os
-import sys
 from datetime import datetime
 
-import numpy as np
 from brdr.be.be import BeCadastralParcelLoader
 from brdr.be.grb.enums import GRBType
 from brdr.be.grb.loader import GRBFiscalParcelLoader, GRBActualLoader
@@ -63,6 +59,11 @@ from qgis.core import QgsProject
 from qgis.core import QgsStyle
 
 from .brdrq_algorithm_common import (
+    SettingSpec,
+    assign_parameters,
+    load_settings,
+    save_settings,
+    IdChecker,
     add_boolean_parameter,
     add_enum_parameter,
     add_feature_source_parameter,
@@ -70,16 +71,15 @@ from .brdrq_algorithm_common import (
     add_file_parameter,
     add_number_parameter,
     add_standard_result_outputs,
-    apply_saved_settings,
-    assign_parameter_values,
     build_aligner,
     build_processor,
     get_log_feedback,
     get_prediction_strategy_options,
-    initialize_default_attributes,
+    prediction_distances,
+    validate_relevant_distance,
     processing_output_value,
     resolve_thematic_layer_and_crs,
-    write_saved_settings,
+    sanitize_enum_defaults,
 )
 from .brdrq_utils import (
     ENUM_REFERENCE_OPTIONS,
@@ -113,9 +113,6 @@ from .brdrq_utils import (
     BE_TYPES,
 )
 
-cmd_folder = os.path.split(inspect.getfile(inspect.currentframe()))[0]
-if cmd_folder not in sys.path:
-    sys.path.insert(0, cmd_folder)
 
 
 class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
@@ -198,6 +195,32 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
     CORR_DISTANCE = 0.01  # default CORR_DISTANCE for the aligner
     CRS = "EPSG:31370"  # default CRS for the aligner,updated by CRS of thematic inputlayer
     MAX_AREA_FOR_DOWNLOADING_REFERENCE = 550000000  # maximum area of the unioned Thematic input to use on-the fly downloading reference layers. (Default number based on the biggest municipality BBOX of Flanders)
+
+    # Every setting of this algorithm, described once: attribute, processing
+    # parameter, saved-settings key, built-in default (see SettingSpec).
+    SETTINGS = (
+        SettingSpec("default_theme_layer", "INPUT_THEMATIC", "theme_layer", "themelayer"),
+        SettingSpec("default_theme_layer_id", "COMBOBOX_ID_THEME", "default_theme_layer_id", "id"),
+        SettingSpec("default_reference", "ENUM_REFERENCE", "default_reference", 0),
+        SettingSpec("default_reference_layer", "INPUT_REFERENCE", "default_reference_layer", None),
+        SettingSpec("default_reference_layer_id", "COMBOBOX_ID_REFERENCE", "default_reference_layer_id", None),
+        SettingSpec("default_relevant_distance", "RELEVANT_DISTANCE", "relevant_distance", 3, cast=float),
+        SettingSpec("default_predictions", "PREDICTIONS", "default_predictions", 0),
+        SettingSpec("default_prediction_strategy", "PREDICTION_STRATEGY", "default_prediction_strategy", 1),
+        SettingSpec("default_full_reference_strategy", "FULL_REFERENCE_STRATEGY", "default_full_reference_strategy", 2),
+        SettingSpec("default_processor", "ENUM_PROCESSOR", "default_processor", 0),
+        SettingSpec("default_od_strategy", "ENUM_OD_STRATEGY", "default_od_strategy", 3),
+        SettingSpec("default_snap_strategy", "ENUM_SNAP_STRATEGY", "default_snap_strategy", 1),
+        SettingSpec("default_threshold_overlap_percentage", "THRESHOLD_OVERLAP_PERCENTAGE", "default_threshold_overlap_percentage", 50),
+        SettingSpec("default_workfolder", "WORK_FOLDER", "default_workfolder", "brdrQ", global_only=True),
+        SettingSpec("default_review_percentage", "REVIEW_PERCENTAGE", "default_review_percentage", 10),
+        SettingSpec("default_generate_correction_layer", "GENERATE_CORRECTION_LAYER", "default_generate_correction_layer", True),
+        SettingSpec("default_load_output_layers", "LOAD_OUTPUT_LAYERS", "default_load_output_layers", True),
+        SettingSpec("default_add_metadata", "ADD_METADATA", "default_add_metadata", False),
+        SettingSpec("default_add_attributes", "ADD_ATTRIBUTES", "default_add_attributes", False),
+        SettingSpec("default_intermediate_layers", "SHOW_INTERMEDIATE_LAYERS", "default_intermediate_layers", False),
+        SettingSpec("default_extra_logging", "LOG_INFO", "default_extra_logging", False),
+    )
 
     def flags(self):
         return super().flags() | QgsProcessingAlgorithm.FlagNoThreading
@@ -303,8 +326,6 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         refresh_reference_options(use_remote=True)
         # Read settings saved to project/profile
         self.read_default_settings()
-        if self.default_reference >= len(ENUM_REFERENCE_OPTIONS):
-            self.default_reference = 0
 
         # standard parameters
         add_feature_source_parameter(
@@ -351,6 +372,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             description='<br><b>RELEVANT DISTANCE (units: meter)</b><br><i style="color: gray;">This distance in meters determines what the max amount of change will be allowed when aligning your data</i><br><br>Relevant distance (m)',
             number_type=QgsProcessingParameterNumber.Double,
             default_value=self.default_relevant_distance,
+            min_value=0,
         )
         add_standard_result_outputs(
             algorithm=self,
@@ -486,13 +508,12 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         """
         Here is where the processing itself takes place.
         """
-        print(str(parameters))
-        print(str(context))
         feedback_steps = 6
         feedback = QgsProcessingMultiStepFeedback(feedback_steps, feedback)
         feedback.pushInfo("START")
         feedback.setCurrentStep(1)
         self.prepare_parameters(parameters, context)
+        feedback.pushInfo(f"Output files are written to: {self.WORKFOLDER}")
         if not self.LOAD_OUTPUT_LAYERS:
             feedback.pushInfo(
                 "Output layers are returned to the Processing model but not loaded in the QGIS project."
@@ -501,7 +522,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             self.LAYER_THEMATIC, self.RELEVANT_DISTANCE, context, feedback
         )
         if thematic is None:
-            raise QgsProcessingException(self.invalidSourceError(parameters, self.test))
+            raise QgsProcessingException(self.invalidSourceError(parameters, self.INPUT_THEMATIC))
         if (
             self.PROCESSOR == Processor.DieussaertGeometryProcessor and
             thematic.geometryType() != Qgis.GeometryType.Polygon
@@ -513,12 +534,15 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         # Load thematic into a shapely_dict:
         dict_thematic = {}
         dict_thematic_properties = {}
+        id_checker = IdChecker(self.ID_THEME_BRDRQ_FIELDNAME)
         features = thematic.getFeatures()
         for current, feature in enumerate(features):
             feature_geom = feature.geometry()
             if feedback.isCanceled():
                 return {}
             id_theme = feature.attribute(self.ID_THEME_BRDRQ_FIELDNAME)
+            if not id_checker.add(id_theme):
+                continue
             dict_thematic[id_theme] = geom_qgis_to_shapely(feature_geom)
             if self.ATTRIBUTES:
                 # dict_thematic_properties[id_theme] = feature.__geo_interface__["properties"]
@@ -532,8 +556,9 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                     else:
                         attributes_dict[key] = value
                 dict_thematic_properties[id_theme] = attributes_dict
-        # minx, miny, maxx, maxy = GeometryCollection(list(dict_thematic.values())).bounds
-        # area = (maxx - minx) * (maxy - miny)
+        # Duplicate or empty ids would silently drop features and mix up
+        # geometries in the CORRECTION layer.
+        id_checker.raise_if_invalid("thematic layer")
         area = safe_unary_union(list(dict_thematic.values())).area
         feedback.pushInfo("Unioned Area of thematic zone: " + str(area))
 
@@ -569,12 +594,20 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
 
             # Load reference into a shapely_dict:
             dict_reference = {}
+            reference_id_checker = IdChecker(self.ID_REFERENCE_BRDRQ_FIELDNAME)
             features = reference.getFeatures()
             for current, feature in enumerate(features):
                 if feedback.isCanceled():
                     return {}
                 id_reference = feature.attribute(self.ID_REFERENCE_BRDRQ_FIELDNAME)
+                if not reference_id_checker.add(id_reference):
+                    continue
                 dict_reference[id_reference] = geom_qgis_to_shapely(feature.geometry())
+            for problem in reference_id_checker.problems():
+                feedback.pushWarning(
+                    f"Reference ID '{self.ID_REFERENCE_BRDRQ_FIELDNAME}': {problem}. "
+                    "These reference features are skipped; choose a unique reference ID."
+                )
         feedback.pushInfo("2) PREPROCESSING - Reference layer fixed")
         feedback.setCurrentStep(3)
         if feedback.isCanceled():
@@ -624,7 +657,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                     )
                 except Exception as e:
                     raise QgsProcessingException(
-                        f"Administratieve fiscale percelen {year} zijn niet beschikbaar of konden niet geladen worden: {str(e)}"
+                        f"Administrative fiscal parcels (ADPF) {year} are not available or could not be loaded: {str(e)}"
                     )
             elif self.SELECTED_REFERENCE in OSM_TYPES:
                 tags = DICT_OSM_TYPES[self.SELECTED_REFERENCE]
@@ -656,8 +689,6 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                 " - Predictions: " +
                 str(self.PREDICTIONS)
             )
-            if self.RELEVANT_DISTANCE < 0:
-                raise QgsProcessingException("Please provide a RELEVANT DISTANCE >=0")
             if not self.PREDICTIONS:
                 relevant_distances = [self.RELEVANT_DISTANCE]
                 aligner_result = aligner.predict(
@@ -670,9 +701,8 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                     add_original_attributes=self.ATTRIBUTES,
                 )
             else:
-                relevant_distances = (
-                    np.arange(0, self.RELEVANT_DISTANCE * 100, 10, dtype=int) / 100
-                )
+                # 0 up to and including the requested relevant distance.
+                relevant_distances = prediction_distances(self.RELEVANT_DISTANCE)
 
                 max_predictions, multi_to_best_prediction = (
                     get_prediction_strategy_options(self.PREDICTION_STRATEGY)
@@ -708,7 +738,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
 
         # MAKE TEMPORARY LAYERS
         if self.SELECTED_REFERENCE != 0:
-            reference_geojson = aligner.reference_data.to_geojson()
+            reference_geojson = aligner.reference_data.to_geojson_dict()
             featurecollection_to_layer(
                 self.LAYER_REFERENCE_NAME,
                 reference_geojson,
@@ -903,90 +933,44 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             raise QgsProcessingException(
                 self.invalidSourceError(parameters, self.INPUT_REFERENCE)
             )
+        reference_crs = reference.crs().authid()
+        if self.CRS and reference_crs and reference_crs != self.CRS:
+            # brdr calculates in the CRS of the thematic layer: a reference in
+            # another CRS would silently give wrong results.
+            feedback.pushInfo(
+                f"Reference layer is reprojected from {reference_crs} to {self.CRS}"
+            )
+            outputs[self.INPUT_REFERENCE + "_reprojected"] = processing.run(
+                "native:reprojectlayer",
+                {
+                    "INPUT": reference,
+                    "TARGET_CRS": self.CRS,
+                    "OUTPUT": "TEMPORARY_OUTPUT",
+                },
+                context=context,
+                feedback=feedback,
+                is_child_algorithm=True,
+            )
+            reference = context.getMapLayer(
+                outputs[self.INPUT_REFERENCE + "_reprojected"]["OUTPUT"]
+            )
         return reference
 
     def read_default_settings(self):
-        # print ('read_settings')
-        prefix = self.name()
-
-        # Initial default settings
-        self.params_default_dict = {
-            self.INPUT_THEMATIC: "themelayer",
-            "COMBOBOX_ID_THEME": "id",
-            "ENUM_REFERENCE": 0,
-            self.INPUT_REFERENCE: None,
-            "COMBOBOX_ID_REFERENCE": None,
-            "RELEVANT_DISTANCE": 3,
-            "PREDICTIONS": 0,
-            "PREDICTION_STRATEGY": 1,
-            "FULL_REFERENCE_STRATEGY": 2,
-            "ENUM_PROCESSOR": 0,
-            "ENUM_OD_STRATEGY": 3,
-            "ENUM_SNAP_STRATEGY": 1,
-            "THRESHOLD_OVERLAP_PERCENTAGE": 50,
-            "WORK_FOLDER": "brdrQ",
-            "REVIEW_PERCENTAGE": 10,
-            "GENERATE_CORRECTION_LAYER": True,
-            "LOAD_OUTPUT_LAYERS": True,
-            "ADD_METADATA": False,
-            "ADD_ATTRIBUTES": False,
-            "SHOW_INTERMEDIATE_LAYERS": False,
-            "LOG_INFO": False,
-        }
-        initialize_default_attributes(
+        """Built-in defaults, overwritten by the settings saved in the
+        project or QGIS profile."""
+        load_settings(self, self.name(), self.SETTINGS, read_setting)
+        sanitize_enum_defaults(
             self,
             [
-                ("default_theme_layer", self.INPUT_THEMATIC),
-                ("default_theme_layer_id", "COMBOBOX_ID_THEME"),
-                ("default_reference", "ENUM_REFERENCE"),
-                ("default_reference_layer", self.INPUT_REFERENCE),
-                ("default_reference_layer_id", "COMBOBOX_ID_REFERENCE"),
-                ("default_relevant_distance", "RELEVANT_DISTANCE"),
-                ("default_predictions", "PREDICTIONS"),
-                ("default_prediction_strategy", "PREDICTION_STRATEGY"),
-                ("default_full_reference_strategy", "FULL_REFERENCE_STRATEGY"),
-                ("default_processor", "ENUM_PROCESSOR"),
-                ("default_od_strategy", "ENUM_OD_STRATEGY"),
-                ("default_snap_strategy", "ENUM_SNAP_STRATEGY"),
-                ("default_threshold_overlap_percentage", "THRESHOLD_OVERLAP_PERCENTAGE"),
-                ("default_workfolder", "WORK_FOLDER"),
-                ("default_review_percentage", "REVIEW_PERCENTAGE"),
-                ("default_generate_correction_layer", "GENERATE_CORRECTION_LAYER"),
-                ("default_load_output_layers", "LOAD_OUTPUT_LAYERS"),
-                ("default_add_metadata", "ADD_METADATA"),
-                ("default_add_attributes", "ADD_ATTRIBUTES"),
-                ("default_intermediate_layers", "SHOW_INTERMEDIATE_LAYERS"),
-                ("default_extra_logging", "LOG_INFO"),
+                ("default_reference", "ENUM_REFERENCE", ENUM_REFERENCE_OPTIONS),
+                ("default_predictions", "PREDICTIONS", ["NO_PREDICTIONS", "PREDICTIONS"]),
+                ("default_prediction_strategy", "PREDICTION_STRATEGY", ENUM_PREDICTION_STRATEGY_OPTIONS),
+                ("default_full_reference_strategy", "FULL_REFERENCE_STRATEGY", ENUM_FULL_REFERENCE_STRATEGY_OPTIONS),
+                ("default_processor", "ENUM_PROCESSOR", ENUM_PROCESSOR_OPTIONS),
+                ("default_od_strategy", "ENUM_OD_STRATEGY", ENUM_OD_STRATEGY_OPTIONS),
+                ("default_snap_strategy", "ENUM_SNAP_STRATEGY", ENUM_SNAP_STRATEGY_OPTIONS),
             ],
-        )
-
-        # READ FROM SAVED SETTINGS (QSettings))
-        apply_saved_settings(
-            self,
-            prefix,
-            [
-                ("default_theme_layer", "theme_layer"),
-                ("default_theme_layer_id", "default_theme_layer_id"),
-                ("default_reference", "default_reference"),
-                ("default_reference_layer", "default_reference_layer"),
-                ("default_reference_layer_id", "default_reference_layer_id"),
-                ("default_relevant_distance", "relevant_distance", float),
-                ("default_predictions", "default_predictions"),
-                ("default_prediction_strategy", "default_prediction_strategy"),
-                ("default_full_reference_strategy", "default_full_reference_strategy"),
-                ("default_od_strategy", "default_od_strategy"),
-                ("default_snap_strategy", "default_snap_strategy"),
-                ("default_threshold_overlap_percentage", "default_threshold_overlap_percentage"),
-                ("default_workfolder", "default_workfolder", None, "global"),
-                ("default_review_percentage", "default_review_percentage"),
-                ("default_generate_correction_layer", "default_generate_correction_layer"),
-                ("default_load_output_layers", "default_load_output_layers"),
-                ("default_add_metadata", "default_add_metadata"),
-                ("default_add_attributes", "default_add_attributes"),
-                ("default_intermediate_layers", "default_intermediate_layers"),
-                ("default_extra_logging", "default_extra_logging"),
-            ],
-            read_setting,
         )
 
         # Validate defaults
@@ -998,76 +982,15 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             ]
 
     def write_settings(self):
-        # print ('write_settings')
-        prefix = self.name()
-
-        write_saved_settings(
-            self,
-            prefix,
-            [
-                ("default_theme_layer", "theme_layer"),
-                ("default_theme_layer_id", "default_theme_layer_id"),
-                ("default_reference", "default_reference"),
-                ("default_reference_layer", "default_reference_layer"),
-                ("default_reference_layer_id", "default_reference_layer_id"),
-                ("default_relevant_distance", "relevant_distance"),
-                ("default_predictions", "default_predictions"),
-                ("default_prediction_strategy", "default_prediction_strategy"),
-                ("default_full_reference_strategy", "default_full_reference_strategy"),
-                ("default_processor", "default_processor"),
-                ("default_od_strategy", "default_od_strategy"),
-                ("default_snap_strategy", "default_snap_strategy"),
-                ("default_threshold_overlap_percentage", "default_threshold_overlap_percentage"),
-                ("default_workfolder", "default_workfolder", "global"),
-                ("default_review_percentage", "default_review_percentage"),
-                ("default_generate_correction_layer", "default_generate_correction_layer"),
-                ("default_load_output_layers", "default_load_output_layers"),
-                ("default_add_metadata", "default_add_metadata"),
-                ("default_add_attributes", "default_add_attributes"),
-                ("default_intermediate_layers", "default_intermediate_layers"),
-                ("default_extra_logging", "default_extra_logging"),
-            ],
-            write_setting,
-        )
+        save_settings(self, self.name(), self.SETTINGS, write_setting)
 
     def prepare_parameters(self, parameters, context):
         if "LOG_INFO" not in parameters and "SHOW_LOG_INFO" in parameters:
+            # backwards compatibility with the former parameter name
             parameters["LOG_INFO"] = parameters["SHOW_LOG_INFO"]
-        if "GENERATE_CORRECTION_LAYER" not in parameters:
-            parameters["GENERATE_CORRECTION_LAYER"] = (
-                self.default_generate_correction_layer
-            )
-        if "LOAD_OUTPUT_LAYERS" not in parameters:
-            parameters["LOAD_OUTPUT_LAYERS"] = self.default_load_output_layers
 
-        # PARAMETER PREPARATION
-        assign_parameter_values(
-            self,
-            parameters,
-            [
-                ("default_theme_layer", self.INPUT_THEMATIC),
-                ("default_theme_layer_id", "COMBOBOX_ID_THEME"),
-                ("default_reference", "ENUM_REFERENCE"),
-                ("default_reference_layer", self.INPUT_REFERENCE),
-                ("default_reference_layer_id", "COMBOBOX_ID_REFERENCE"),
-                ("default_relevant_distance", "RELEVANT_DISTANCE"),
-                ("default_predictions", "PREDICTIONS"),
-                ("default_prediction_strategy", "PREDICTION_STRATEGY"),
-                ("default_full_reference_strategy", "FULL_REFERENCE_STRATEGY"),
-                ("default_processor", "ENUM_PROCESSOR"),
-                ("default_od_strategy", "ENUM_OD_STRATEGY"),
-                ("default_snap_strategy", "ENUM_SNAP_STRATEGY"),
-                ("default_threshold_overlap_percentage", "THRESHOLD_OVERLAP_PERCENTAGE"),
-                ("default_workfolder", "WORK_FOLDER"),
-                ("default_review_percentage", "REVIEW_PERCENTAGE"),
-                ("default_generate_correction_layer", "GENERATE_CORRECTION_LAYER"),
-                ("default_load_output_layers", "LOAD_OUTPUT_LAYERS"),
-                ("default_add_metadata", "ADD_METADATA"),
-                ("default_add_attributes", "ADD_ATTRIBUTES"),
-                ("default_intermediate_layers", "SHOW_INTERMEDIATE_LAYERS"),
-                ("default_extra_logging", "LOG_INFO"),
-            ],
-        )
+        # PARAMETER PREPARATION (missing parameters keep their default)
+        assign_parameters(self, parameters, self.SETTINGS)
 
         # Reset run-specific names so repeated runs on the same instance do not
         # keep appending suffixes.
@@ -1090,6 +1013,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         self.WORKFOLDER = get_workfolder(wrkfldr, name=self.name(), temporary=False)
 
         self.RELEVANT_DISTANCE = self.default_relevant_distance
+        validate_relevant_distance(self.RELEVANT_DISTANCE)
 
         self.LAYER_THEMATIC, self.CRS = resolve_thematic_layer_and_crs(
             algorithm=self,
@@ -1129,7 +1053,6 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
 
         # REFERENCE
         ref = ENUM_REFERENCE_OPTIONS[self.default_reference]
-        print(self.default_reference_layer)
 
         if self.default_reference_layer is None or self.default_reference_layer == -1:
             self.LAYER_REFERENCE = None

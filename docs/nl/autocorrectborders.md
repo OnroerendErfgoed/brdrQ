@@ -1,9 +1,11 @@
-﻿---
+---
 title: "Autocorrectborders (BULK)"
 lang: nl
 ---
 
-# Documentatie van QGIS Python-plugin brdrQ - Autocorrectborders
+# Autocorrectborders: een hele laag uitlijnen
+
+Nieuw met brdrQ? Volg [Aan de slag](getting-started.qmd) voor een eerste run, en lees [Begrippen](concepts.qmd) voor de betekenis van relevante afstand, referentiebronnen, predictions en `brdrq_state`.
 
 ## Video
 
@@ -31,28 +33,28 @@ Model Designer.
 Elke parameter wordt eenduidig uitgelegd met: **Definitie**, **Waarom gebruiken**, **Mogelijke keuzes**, en **Gevolg**.
 
 ### Thematic Layer
-- **Definitie**: Invoer-vectorlaag (polygoon, lijn of punt) in geprojecteerde CRS (meter).
+- **Definitie**: Invoer-vectorlaag (polygoon, lijn of punt) in een geprojecteerd CRS (meter).
 - **Waarom gebruiken**: Bepaalt welke geometrie gecorrigeerd wordt.
-- **Mogelijke keuzes**: Elke geldige laag met stabiele geometrie en geldige CRS.
-- **Gevolg**: Ongeldige CRS of gemengde inputkwaliteit geeft onbetrouwbare uitlijning.
+- **Mogelijke keuzes**: Elke vectorlaag. Als er objecten geselecteerd zijn, kan je ervoor kiezen alleen de selectie te verwerken.
+- **Gevolg**: Een laag zonder CRS of met een geografisch CRS (graden) wordt geweigerd: herprojecteer ze eerst.
 
 ### Thematic ID
-- **Definitie**: Unieke identifier van een feature in de thematische laag.
-- **Waarom gebruiken**: Houdt herkomst en resultaten eenduidig traceerbaar.
-- **Mogelijke keuzes**: Tekst- of numeriek veld met unieke waarden.
-- **Gevolg**: Niet-unieke IDs maken interpretatie en review foutgevoeliger.
+- **Definitie**: Veld met een unieke identificatie van elk object in de thematische laag.
+- **Waarom gebruiken**: Elk resultaat wordt via deze ID aan zijn origineel object gekoppeld.
+- **Mogelijke keuzes**: Tekst- of numeriek veld met een unieke, ingevulde waarde voor elk object.
+- **Gevolg**: Is het veld niet uniek, dan stopt de tool en toont ze de lege en dubbele ID's. Kies een ander veld, of maak er een met de veldberekening (bijvoorbeeld `$id`).
 
 ### Reference / Local reference layer / Reference ID (unique!)
-- **Definitie**: Keuze van referentiebron (LOCREF of GRB on-the-fly) plus bijhorend referentie-ID-veld.
-- **Waarom gebruiken**: Bepaalt de geometrische waarheid voor uitlijning.
-- **Mogelijke keuzes**: Lokale referentie voor gecontroleerde workflows; GRB voor service-gebaseerde referentie.
-- **Gevolg**: Betere referentie = betere outputkwaliteit.
+- **Definitie**: De referentiebron, en voor `LOCREF` de lokale referentielaag en haar unieke ID-veld.
+- **Waarom gebruiken**: Bepaalt waarop de grenzen uitgelijnd worden.
+- **Mogelijke keuzes**: `LOCREF` (een laag in je project), of een bron die on-the-fly gedownload wordt: GRB, ADPF, OSM, Belgische of Nederlandse kadastrale percelen. Zie [Referentiebronnen](concepts.qmd#reference-sources).
+- **Gevolg**: On-the-fly downloads zijn beperkt tot 550 km² thematische oppervlakte; gebruik `LOCREF` voor grotere gebieden. Een lokale referentielaag in een ander CRS wordt naar het CRS van de thematische laag geherprojecteerd. Referentieobjecten met een lege of dubbele ID worden overgeslagen, met een waarschuwing.
 
 ### Relevant Distance (meters)
-- **Definitie**: Maximale toegelaten geometrische verschuiving.
-- **Waarom gebruiken**: Stuurt hoe ver features mogen verschuiven richting referentie.
-- **Mogelijke keuzes**: Laag (`1-2`), midden (`3-5`), hoog (`>10`) afhankelijk van bronkwaliteit.
-- **Gevolg**: Lage waarden zijn voorzichtiger/sneller; hoge waarden zijn krachtiger/trager en verhogen vaak review.
+- **Definitie**: Maximale afstand (0 of meer) waarover een grens mag verschuiven. Zie [Relevante afstand](concepts.qmd#relevant-distance).
+- **Waarom gebruiken**: Stuurt hoe ver objecten mogen verschuiven richting referentie.
+- **Mogelijke keuzes**: Laag (`1-2`), midden (`3-5`), hoog (`>10`) afhankelijk van de bronkwaliteit.
+- **Gevolg**: Lage waarden zijn voorzichtiger/sneller; hoge waarden zijn krachtiger/trager en geven vaak meer review. Met `PREDICTIONS` worden alle afstanden van 0 tot en met deze waarde berekend, in stappen van 10 cm.
 
 ### Use predictions
 - **Definitie**: Bepaalt of brdrQ een snelle berekening op een afstand uitvoert, of meerdere kandidaatvoorspellingen over een afstandsbereik laat evalueren.
@@ -115,10 +117,10 @@ Elke parameter wordt eenduidig uitgelegd met: **Definitie**, **Waarom gebruiken*
 - **Gevolg**: Uitzetten verhindert niet dat outputs gemaakt of aan Processing teruggegeven worden. Het slaat alleen het automatisch laden in het QGIS-project over.
 
 ### Work Folder
-- **Definitie**: Locatie voor output en logbestanden.
-- **Waarom gebruiken**: Zorgt voor reproduceerbare outputorganisatie.
-- **Mogelijke keuzes**: Leeg (standaard lokaal) of expliciet pad.
-- **Gevolg**: Expliciet pad vereenvoudigt batch-audit en traceerbaarheid.
+- **Definitie**: Map voor de uitvoerbestanden en het logboek van elke run: `<werkmap>/brdrqautocorrectborders/<datum-tijd>/`.
+- **Waarom gebruiken**: Elke run krijgt een eigen map, zodat eerdere resultaten nooit overschreven worden.
+- **Mogelijke keuzes**: Standaard `brdrQ`. Een relatief pad wordt in de map van je QGIS-project geplaatst (of in je thuismap als het project niet bewaard is). Gebruik een volledig pad om een andere plaats te kiezen.
+- **Gevolg**: Kan er niet in de map geschreven worden, dan wordt een tijdelijke map gebruikt, met een waarschuwing. Het logboek van elke run toont de map. Zie [Waar staat mijn uitvoer?](concepts.qmd#output-location).
 
 ### Show Intermediate processing results
 - **Definitie**: Voegt tussenlagen toe voor diagnose.
@@ -215,35 +217,46 @@ Dat vermijdt een onnodige afhankelijkheid van QGIS en brdrQ in een geautomatisee
 Er is geen aparte brdrQ-API die je vanuit FME moet aanspreken. Als je een API-gebaseerde integratie nodig hebt, bouw je die best als een lichte service rond `brdr` zelf.
 
 ## Voorbeeldgebruik
+Je kan Autocorrectborders uitvoeren vanuit de Python-console van QGIS of vanuit een script. Parameters die je weglaat, krijgen hun standaardwaarde.
 
-Voorbeeld van gebruik in Python:
+De keuzelijst-parameters (`ENUM_...`, `PREDICTIONS`, `..._STRATEGY`) verwachten de **positie** (index, vanaf 0) van de optie in de lijst. Toon de actuele lijsten met:
 
 ```python
+processing.algorithmHelp("brdrqprovider:brdrqautocorrectborders")
+```
+
+::: {.callout-warning}
+De lijst van referentiebronnen wordt deels uit online diensten gelezen (GRB-collecties, ADPF-jaren, Nederlandse BRK-collecties). De index van een on-the-fly referentie kan dus wijzigen tussen brdrQ-versies of na verloop van tijd. Index `0` is altijd `LOCREF`. Voor scripts die moeten blijven werken, gebruik je `LOCREF` met een referentielaag die je zelf voorbereidde, of controleer je de index eerst met `processing.algorithmHelp`.
+:::
+
+```python
+import processing
+
 params = {
-    "INPUT_THEMATIC": themelayername,
-    "COMBOBOX_ID_THEME": "theme_identifier",
-    "RELEVANT_DISTANCE": 2,
-    "ENUM_REFERENCE": 1,
-    "INPUT_REFERENCE": None,
-    "COMBOBOX_ID_REFERENCE": None,
-    "WORK_FOLDER": 'brdrq',
-    "ENUM_OD_STRATEGY": 1,
-    "ENUM_SNAP_STRATEGY": 1,
-    "ENUM_PROCESSOR": 0,
+    "INPUT_THEMATIC": "themelayer",          # laagnaam, laag-id of pad
+    "COMBOBOX_ID_THEME": "theme_identifier", # uniek ID-veld
+    "ENUM_REFERENCE": 0,                     # 0 = LOCREF (lokale referentielaag)
+    "INPUT_REFERENCE": "referencelayer",
+    "COMBOBOX_ID_REFERENCE": "CAPAKEY",      # uniek ID-veld van de referentie
+    "RELEVANT_DISTANCE": 2,                  # meter
+    "PREDICTIONS": 0,                        # 0 = NO_PREDICTIONS, 1 = PREDICTIONS
+    "PREDICTION_STRATEGY": 1,                # 0 = ALL, 1 = BEST, 2 = ORIGINAL
+    "FULL_REFERENCE_STRATEGY": 2,            # 0 = ONLY_, 1 = PREFER_, 2 = NO_FULL_REFERENCE
+    "ENUM_PROCESSOR": 0,                     # 0 = AlignerGeometryProcessor
+    "ENUM_OD_STRATEGY": 3,                   # 0 = EXCLUDE, 1 = AS_IS, 2 = SNAP_INNER_SIDE, 3 = SNAP_ALL_SIDE
+    "ENUM_SNAP_STRATEGY": 1,                 # zie processing.algorithmHelp
     "THRESHOLD_OVERLAP_PERCENTAGE": 50,
-    "PREDICTIONS": 0,
-    "FULL_REFERENCE_STRATEGY": 2,
-    "PREDICTION_STRATEGY": 0,
     "REVIEW_PERCENTAGE": 10,
+    "WORK_FOLDER": "D:/gis/brdrq_output",    # gebruik een volledig pad in scripts
     "GENERATE_CORRECTION_LAYER": True,
     "LOAD_OUTPUT_LAYERS": True,
     "ADD_METADATA": True,
     "ADD_ATTRIBUTES": True,
-    "SHOW_INTERMEDIATE_LAYERS": True,
+    "SHOW_INTERMEDIATE_LAYERS": False,
     "LOG_INFO": False,
 }
 
-processing.run('brdrqprovider:brdrqautocorrectborders', params)
+result = processing.run("brdrqprovider:brdrqautocorrectborders", params)
 ```
 
 ## Tips
@@ -258,7 +271,7 @@ processing.run('brdrqprovider:brdrqautocorrectborders', params)
 
 Dit helpt om een passende `RELEVANT_DISTANCE` te kiezen.
 
-- De huidige versie van het script gaat ervan uit dat thematische laag en referentielaag in dezelfde geprojecteerde CRS staan met meter als eenheid.
+- De thematische laag moet in een geprojecteerd CRS met meter als eenheid staan. Het resultaat wordt in dat CRS berekend; een lokale referentielaag in een ander CRS wordt automatisch geherprojecteerd.
 - Thematische grenzen met 1 of enkele referentiepolygonen worden meestal in seconden verwerkt. Voor zeer grote gebieden (~1000+ referentiepolygonen) kan de berekening minuten duren.
 - In de praktijk zijn grote afbakeningen soms ruwer getekend, waardoor een hogere `RELEVANT_DISTANCE` nodig is (bv. >10 m):
   - `OD-strategy EXCLUDE`: volledig open domein uitsluiten
@@ -272,11 +285,11 @@ Deze sectie geeft veldnamen van de outputlaag en hun betekenis.
 
 | Attribuut | Type | Beschrijving |
 | :--- | :--- | :--- |
-| **brdr_id** | Integer | Interne unieke identificatie van de verwerkte feature. |
+| **brdr_id** | String | De waarde van de thematische ID van het verwerkte object. |
 | **brdr_area** | Double | Berekende oppervlakte van de resulterende geometrie ($m^2$). |
 | **brdr_perimeter** | Double | Totale grenslengte van de resulterende geometrie ($m$). |
 | **brdr_shape_index** | Double | Complexiteitsmaat van de vorm (bv. compactheidsratio). |
-| **brdr_stability** | Boolean | Geeft aan of geometrie stabiel blijft over meerdere berekeningen. |
+| **brdr_stability** | Boolean | True als het resultaat gelijk blijft over een bereik van relevante afstanden (een stabiele prediction). |
 | **brdr_prediction_score** | Double | Betrouwbaarheidsscore (%) van de uitlijningsvoorspelling. |
 | **brdr_prediction_count** | Integer | Aantal kandidaatmatches gevonden voor de uitlijning. |
 | **brdr_evaluation** | String | Categorie van het resultaat (bv. `prediction_unique`, `to_check_prediction_multi`). |
@@ -287,7 +300,7 @@ Deze sectie geeft veldnamen van de outputlaag en hun betekenis.
 | **brdr_sym_diff_area_index_perc** | Double | Symmetrisch verschil uitgedrukt als percentage van totale oppervlakte. |
 | **brdr_diff_area_index** | Double | Absolute oppervlakteverschil tussen input- en outputgeometrieen ($m^2$). |
 | **brdr_diff_length_index** | Double | Absoluut verschil in grenslengte ($m$). |
-| **brdr_full_actual** | Boolean | Vlag die aangeeft of uitlijning de volledige actuele feature dekt. |
+| **brdr_full_actual** | Boolean | True als het resultaat volledig uit hele referentiepolygonen bestaat ("full reference"). |
 | **brdr_remark** | String | Automatische logs of waarschuwingen uit geometrieverwerking. |
 | **brdr_metadata** | JSON/Object | Ingesloten SOSA/SSN-metadata met lineage, sensoren en procedures. |
 

@@ -1,9 +1,13 @@
-﻿---
+---
 title: "GRB Updater (BULK)"
 lang: nl
 ---
 
-# Documentatie van QGIS Python-plugin brdrQ - AutoUpdateBorders - GRB Updater (Vlaanderen-specifieke dataset)
+# GRB Updater (AutoUpdateBorders): GRB-uitgelijnde data bijwerken
+
+*Enkel Vlaanderen.* Het GRB (de grootschalige referentiekaart van Vlaanderen) verandert voortdurend. Data die enkele jaren geleden op het GRB werd uitgelijnd, past niet meer op het actuele GRB. De GRB Updater lijnt die data opnieuw uit op het **actuele** GRB.
+
+Nieuw met brdrQ? Lees eerst [Begrippen](concepts.qmd).
 
 <img src="../figures/autoupdateborders.png" width="50%" />
 
@@ -103,16 +107,16 @@ Model Designer.
 - **Gevolg**: Uitzetten verhindert niet dat outputs gemaakt of aan Processing teruggegeven worden. Het slaat alleen het automatisch laden in het QGIS-project over.
 
 ### Work Folder
-- **Definitie**: Uitvoermap voor gegenereerde resultaten en logs.
-- **Waarom gebruiken**: Centraliseert output per run.
-- **Mogelijke keuzes**: Leeg (standaard lokale map) of expliciet pad.
-- **Gevolg**: Verbetert reproduceerbaarheid en auditbaarheid.
+- **Definitie**: Map voor de uitvoerbestanden en het logboek van elke run: `<werkmap>/brdrqautoupdateborders/<datum-tijd>/`.
+- **Waarom gebruiken**: Elke run krijgt een eigen map, zodat eerdere resultaten nooit overschreven worden.
+- **Mogelijke keuzes**: Standaard `brdrQ`. Een relatief pad wordt in de map van je QGIS-project geplaatst (of in je thuismap als het project niet bewaard is). Gebruik een volledig pad om een andere plaats te kiezen.
+- **Gevolg**: Kan er niet in de map geschreven worden, dan wordt een tijdelijke map gebruikt, met een waarschuwing. Het logboek van elke run toont de map. Zie [Waar staat mijn uitvoer?](concepts.qmd#output-location).
 
 ### brdr_metadata-veld
-- **Definitie**: Veld met bestaande `brdr_metadata` uit eerdere runs.
-- **Waarom gebruiken**: Hergebruikt historiek en herkomstinformatie voor betere context.
-- **Mogelijke keuzes**: Leeg of bestaand metadata-veld.
-- **Gevolg**: Kan voorspellingskwaliteit en verklaarbaarheid verbeteren.
+- **Definitie**: Veld met de `brdr_metadata` die brdrQ wegschreef toen de data eerder werd uitgelijnd (met `Add brdr_metadata` aan). Het bevat de datum van de GRB-versie waarop het object werd uitgelijnd.
+- **Waarom gebruiken**: Met die datum lijnt de GRB Updater alleen de objecten opnieuw uit die in de buurt liggen van GRB-wijzigingen **sinds** die datum. Alle andere objecten blijven zoals ze zijn; dat is sneller en vermijdt onnodige wijzigingen.
+- **Mogelijke keuzes**: De veldnaam (standaard `brdr_metadata`), of leeg.
+- **Gevolg**: Is het veld leeg of ontbreekt het, of heeft een object geen bruikbare datum, dan wordt **elk** object opnieuw uitgelijnd op het actuele GRB. Dat werkt ook, maar duurt langer en kan ook objecten wijzigen waar het GRB niet veranderde.
 
 ### Write extra logging (from brdr-log)
 - **Definitie**: Uitgebreide logging van het algoritme.
@@ -158,28 +162,30 @@ Voor review in QGIS zet je de `CORRECTION_`-laag aan en gebruik je `brdrq_state`
 Voorbeeld in Python:
 
 ```python
+import processing
+
+# De keuzelijst-parameters verwachten de positie (index) van de optie; toon de
+# lijsten met processing.algorithmHelp("brdrqprovider:brdrqautoupdateborders").
+# De GRB-types worden uit de GRB-dienst gelezen: controleer ENUM_REFERENCE daar.
 output = processing.run(
     "brdrqprovider:brdrqautoupdateborders",
     {
-        "INPUT_THEMATIC": themelayername,
+        "INPUT_THEMATIC": "themelayer",
         "COMBOBOX_ID_THEME": "theme_identifier",
-        "ENUM_REFERENCE": 0,
-        "METADATA_FIELD": "",
-        "RELEVANT_DISTANCE": 5,
-        "WORK_FOLDER": "",
-        "ENUM_OD_STRATEGY": 2,
+        "ENUM_REFERENCE": 0,                  # GRB-type, bv. ADP (administratieve percelen)
+        "METADATA_FIELD": "brdr_metadata",    # leeg: alle objecten worden opnieuw uitgelijnd
+        "RELEVANT_DISTANCE": 5,               # meter
+        "WORK_FOLDER": "D:/gis/brdrq_output", # gebruik een volledig pad in scripts
+        "ENUM_OD_STRATEGY": 3,                # 0 = EXCLUDE, 1 = AS_IS, 2 = SNAP_INNER_SIDE, 3 = SNAP_ALL_SIDE
         "ENUM_SNAP_STRATEGY": 1,
-        "ENUM_PROCESSOR": 0,
+        "ENUM_PROCESSOR": 0,                  # 0 = AlignerGeometryProcessor
         "THRESHOLD_OVERLAP_PERCENTAGE": 50,
         "REVIEW_PERCENTAGE": 10,
         "GENERATE_CORRECTION_LAYER": True,
         "LOAD_OUTPUT_LAYERS": True,
-        "PREDICTION_STRATEGY": 2,
-        "FULL_REFERENCE_STRATEGY": 2,
-        "LOG_INFO": True,
+        "PREDICTION_STRATEGY": 1,             # 0 = ALL, 1 = BEST, 2 = ORIGINAL
+        "FULL_REFERENCE_STRATEGY": 2,         # 0 = ONLY_, 1 = PREFER_, 2 = NO_FULL_REFERENCE
+        "LOG_INFO": False,
     },
 )
 ```
-
-
-

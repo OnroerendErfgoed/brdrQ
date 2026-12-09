@@ -1,0 +1,97 @@
+---
+title: "Aan de slag"
+format: html
+lang: nl
+---
+
+Deze pagina brengt je in ongeveer 15 minuten van de installatie tot een eerste uitgelijnd resultaat.
+Lees daarna [Begrippen](concepts.qmd) als je wil begrijpen *waarom* het resultaat eruitziet zoals het eruitziet.
+
+## 1. Wat heb je nodig?
+
+| Vereiste | Details |
+| :--- | :--- |
+| QGIS | 3.36 of nieuwer (QGIS 4 wordt ook ondersteund). |
+| Internettoegang | Eenmalig nodig bij de eerste start, om de Python-bibliotheek `brdr` te installeren. Ook nodig voor elke referentiebron die *on-the-fly* wordt gedownload (GRB, ADPF, OSM, Belgische en Nederlandse kadastrale percelen). |
+| Een thematische laag | De laag die je wil uitlijnen: polygonen, lijnen of punten. Ze moet een **geprojecteerd CRS in meter** hebben (bijvoorbeeld Belgian Lambert 72 / EPSG:31370 of Lambert 2008 / EPSG:3812) en een veld met een **unieke, ingevulde ID** voor elk object. |
+| Een referentielaag | De gegevens die je vertrouwt en waarop je wil uitlijnen. Ofwel een laag in je project (`LOCREF`), ofwel een van de referentiebronnen die brdrQ voor je downloadt. Zie [Referentiebronnen](concepts.qmd#reference-sources). |
+
+## 2. De plugin installeren
+
+1. Open in QGIS `Plugins` → `Plugins beheren en installeren...`.
+2. Zoek naar **brdrQ** en klik op `Plugin installeren`.
+3. Bij de eerste start installeert de plugin de Python-bibliotheek [`brdr`](https://github.com/OnroerendErfgoed/brdr) (de rekenmotor) en de pakketten die ze nodig heeft.
+   Een voortgangsvenster toont wat er geïnstalleerd wordt. Dat kan enkele minuten duren; je kan het op elk moment annuleren.
+4. Na de installatie vraagt brdrQ om **QGIS te herstarten**. Tot je herstart, blijven de brdrQ-tools uitgeschakeld.
+
+Na de herstart vind je brdrQ op twee plaatsen:
+
+* de **brdrQ-werkbalk**, en
+* het menu `Vector` → `brdrQ`.
+
+De bulktools staan ook in de Processing Toolbox onder **brdrQ**, zodat je ze kan gebruiken in de Model Designer, in batchmodus en vanuit Python.
+
+::: {.callout-note collapse="true"}
+## Waar worden de pakketten geïnstalleerd?
+
+brdrQ wijzigt nooit de Python-omgeving van QGIS zelf.
+
+* **Windows**: in je gebruikersmap voor Python-pakketten (`%APPDATA%\Python\PythonXY`). Lukt dat niet, dan in de map `libs` van de plugin.
+* **macOS en Linux**: in de map `deps` van de plugin.
+
+pip hergebruikt de pakketten die QGIS al meebrengt en installeert alleen wat ontbreekt of te oud is.
+:::
+
+Mislukt de installatie (geen internet, een proxy, een beheerde pc zonder rechten)? Zie [Installatieproblemen](qa.qmd#installation-problems).
+
+## 3. Kies de juiste tool
+
+| Je wil... | Gebruik |
+| :--- | :--- |
+| Een hele laag in één keer uitlijnen en een nieuwe, uitgelijnde laag krijgen | [Autocorrectborders (bulk)](autocorrectborders.md) |
+| Objecten één voor één bekijken, de mogelijke resultaten vergelijken en er een kiezen | [FeatureAligner](featurealigner.md) |
+| Een laag die op een oudere GRB werd uitgelijnd bijwerken naar de actuele GRB (enkel Vlaanderen) | [GRB Updater (bulk)](autoupdateborders.md) |
+
+Een gebruikelijke werkwijze combineert de eerste twee: laat **Autocorrectborders** lopen op de hele laag en gebruik daarna **FeatureAligner** voor de objecten die nog een menselijke beslissing nodig hebben.
+
+## 4. Je eerste run: Autocorrectborders
+
+Dit voorbeeld gebruikt een kleine voorbeeldlaag met twee polygonen in Vlaanderen en de GRB-percelen als referentie (on-the-fly gedownload).
+
+1. Download de voorbeeldlaag [themelayer_test.geojson](https://raw.githubusercontent.com/OnroerendErfgoed/brdrQ/main/plugin/brdrq/test/themelayer_test.geojson) en sleep ze in QGIS.
+   Ze staat in EPSG:31370 en heeft een uniek ID-veld `theme_identifier`.
+2. Klik op de knop **Autocorrectborders** in de brdrQ-werkbalk.
+3. Vul het venster in:
+
+   | Parameter | Waarde | Waarom |
+   | :--- | :--- | :--- |
+   | Thematic layer | `themelayer_test` | De laag die je wil uitlijnen. |
+   | Thematic ID | `theme_identifier` | Moet uniek en ingevuld zijn voor elk object. |
+   | Reference | `BE - GRB - ADP: ...` (administratieve percelen) | brdrQ downloadt de GRB-percelen rond je objecten. |
+   | Relevant distance | `3` | Hoe ver (in meter) een grens mag verschuiven. 3 m is een goede eerste poging. |
+   | Andere parameters | laat de standaardwaarden staan | |
+
+4. Klik op `Uitvoeren`. Het logboek toont waar de uitvoerbestanden worden weggeschreven (zie [Waar staat mijn uitvoer?](concepts.qmd#output-location)).
+5. In het lagenpaneel verschijnt een nieuwe groep met (onder meer):
+   * `RESULT_...`: je objecten, uitgelijnd op de referentie;
+   * `DIFF_...`: wat er veranderd is tussen het origineel en het resultaat;
+   * `CORRECTION_...`: een kopie van je laag met het resultaat en een workflowstatus (`brdrq_state`) per object.
+
+Je originele laag wordt door de bulktools nooit gewijzigd.
+
+## 5. Het resultaat controleren en afwerken
+
+1. Open de attributentabel van de laag `CORRECTION_...` en sorteer op `brdrq_state`:
+   * objecten met `auto_updated` en `not_changed` werden automatisch afgehandeld;
+   * objecten met `to_review` en `to_update` hebben een menselijke beslissing nodig.
+   Zie [Resultaten en workflowstatus](concepts.qmd#results-and-workflow-status) voor de betekenis van elke waarde.
+2. Open **FeatureAligner** via de werkbalk, kies de laag `CORRECTION_...` en klik op een object dat nagekeken moet worden.
+3. FeatureAligner toont de mogelijke resultaten ("predictions") voor dat object. Klik ze door, kies het beste en klik op `Save Geometry`.
+   Het object krijgt de status `manual_updated`.
+4. Zijn alle objecten afgehandeld, gebruik dan de laag `CORRECTION_...` (of `RESULT_...` als je de controle overslaat) in je eigen proces.
+
+## 6. Volgende stappen
+
+* Gebruik **je eigen referentielaag**: kies `LOCREF` als referentie en vul de lokale referentielaag en haar unieke ID in. Zie [Uitlijnen op een lokale referentielaag](howto-align-local-reference.qmd).
+* Krijg **betere resultaten voor moeilijke objecten**: zet `Use predictions` op `PREDICTIONS`. Dat is trager, maar brdrQ probeert dan alle afstanden tot en met de relevante afstand en kiest het meest stabiele resultaat. Zie [Predictions](concepts.qmd#predictions-and-evaluation).
+* **Automatiseer**: alle bulktools werken in de Model Designer en vanuit Python (`processing.run(...)`); zie het voorbeeld onderaan elke toolpagina.

@@ -146,6 +146,62 @@ class TestAutoCorrectBorders(unittest.TestCase):
             assert isinstance(layer,QgsVectorLayer)
             assert layer.featureCount()==featurecount
 
+    def test_autocorrectborders_local_reference_other_crs(self):
+        # A local reference layer in another CRS is reprojected to the CRS of
+        # the thematic layer, so the result equals that of the same reference
+        # in the thematic CRS.
+        path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")
+        themelayername = "themelayer_test"
+        layer_theme = QgsVectorLayer(path, themelayername)
+        QgsProject.instance().addMapLayer(layer_theme)
+
+        path = os.path.join(os.path.dirname(__file__), "referencelayer_test.geojson")
+        layer_reference = QgsVectorLayer(path, "referencelayer_test")
+        QgsProject.instance().addMapLayer(layer_reference)
+        layer_reference_3812 = processing.run(
+            "native:reprojectlayer",
+            {
+                "INPUT": layer_reference,
+                "TARGET_CRS": "EPSG:3812",
+                "OUTPUT": "memory:referencelayer_3812",
+            },
+        )["OUTPUT"]
+        assert layer_reference_3812.crs().authid() == "EPSG:3812"
+        QgsProject.instance().addMapLayer(layer_reference_3812)
+
+        def result_areas(reference_layer):
+            output = run_processing_or_skip(
+                "brdrqprovider:brdrqautocorrectborders",
+                {
+                    "INPUT_THEMATIC": themelayername,
+                    "COMBOBOX_ID_THEME": "theme_identifier",
+                    "RELEVANT_DISTANCE": 2,
+                    "ENUM_REFERENCE": 0,
+                    "INPUT_REFERENCE": reference_layer,
+                    "COMBOBOX_ID_REFERENCE": "CAPAKEY",
+                    "WORK_FOLDER": QgsProcessingParameterFolderDestination(
+                        name="brdrQ"
+                    ).generateTemporaryDestination(),
+                    "GENERATE_CORRECTION_LAYER": False,
+                    "LOAD_OUTPUT_LAYERS": False,
+                    "PREDICTIONS": 0,
+                },
+            )
+            output_ref = output["OUTPUT_RESULT"]
+            result = QgsVectorLayer(
+                output_ref, output_ref.split("|layername=", 1)[1], "ogr"
+            )
+            assert result.isValid()
+            assert result.crs().authid() == "EPSG:31370"
+            return sorted(f.geometry().area() for f in result.getFeatures())
+
+        areas_same_crs = result_areas(layer_reference)
+        areas_other_crs = result_areas(layer_reference_3812)
+        assert len(areas_same_crs) == len(areas_other_crs) == layer_theme.featureCount()
+        for a, b in zip(areas_same_crs, areas_other_crs):
+            # reprojection changes coordinates slightly; areas stay equal
+            assert abs(a - b) < 1, (a, b)
+
     def test_autocorrectborders_without_loading_output_layers(self):
         foldername = QgsProcessingParameterFolderDestination(name="brdrQ").generateTemporaryDestination()
 

@@ -1,0 +1,144 @@
+---
+title: "Concepts"
+format: html
+lang: en
+---
+
+This page explains the ideas behind all brdrQ tools. The tool pages refer to it, so you only have to read it once.
+
+## Thematic layer and reference layer {#thematic-and-reference-layer}
+
+* The **thematic layer** is the data you want to improve, for example protected areas, project zones or parcels from an older source. Its borders were drawn with a certain inaccuracy.
+* The **reference layer** is the data you trust, for example the GRB or cadastral parcels. brdrQ moves the borders of the thematic layer onto the borders of the reference layer *where that is plausible*, and leaves them alone where it is not.
+
+Both layers must meet these conditions:
+
+| Condition | Why | What brdrQ does when it is not met |
+| :--- | :--- | :--- |
+| Projected CRS with units in **meters** | All distances and areas are in meters. | A layer without CRS or with a geographic CRS (degrees, for example EPSG:4326) is refused. Reproject it first with `Vector` → `Data Management Tools` → `Reproject Layer`. |
+| A **unique ID** field, filled in for every feature | brdrQ links every result to its original feature through this ID. | The bulk tools stop and list the empty and duplicate IDs. For a local reference layer, features with an empty or duplicate ID are skipped with a warning. |
+| Valid geometries | Invalid geometries give unpredictable results. | brdrQ tries to repair them; check the log. |
+
+The reference source is downloaded in the CRS of your thematic layer when that service supports it (see the table below).
+
+## Relevant distance {#relevant-distance}
+
+The **relevant distance** (in meters) is the most important parameter. It is the largest distance over which brdrQ may move a border.
+
+* Parts of your feature that lie **within** this distance of a reference border are seen as drawing inaccuracy and are moved onto the reference.
+* Differences **larger** than this distance are seen as real, intentional differences and are kept.
+
+How to choose it:
+
+| Your data | Start with |
+| :--- | :--- |
+| Drawn carefully on the same or a similar reference | 0.5 – 2 m |
+| Drawn on an older reference, or on aerial photos | 2 – 5 m |
+| Drawn roughly, for example on a paper map or at a small scale | 5 – 10 m or more |
+
+A larger distance can repair larger inaccuracies, but it also has a larger chance to "pull" a border to the wrong reference border. Start low and increase it when too many features are left unchanged.
+
+## Reference sources {#reference-sources}
+
+You choose the reference source with the `Reference` parameter (bulk tools) or in the settings of FeatureAligner.
+
+| Option in the list | Data | Coverage | Notes |
+| :--- | :--- | :--- | :--- |
+| `LOCREF` | Any layer in your project | Wherever your layer has data | Choose this option, then fill in the local reference layer and its unique ID. Best choice for large areas and for repeatable results. |
+| `BE - GRB - ...` | GRB, the large-scale reference map of Flanders: administrative parcels (`ADP`), buildings (`GBG`), structures (`KNW`), roads (`WBN`, `WGO`) and other collections | Flanders | Downloaded on the fly. Supported CRS: EPSG:31370 and EPSG:3812. The list of collections comes from the GRB service. |
+| `BE - GRB - Administratieve fiscale percelen: <year>` (ADPF) | The fiscal parcels of a given year | Flanders | The five most recent years are offered. |
+| `OSM - ...` | OpenStreetMap buildings, land use or streets | Worldwide | Downloaded on the fly. Quality varies per region. |
+| `BE - Cadastral Parcels` | Belgian cadastral parcels (FPS Finance) | Belgium | Supported CRS: EPSG:31370, EPSG:3812. |
+| `NL - BRK - ...` | Dutch cadastral map (Kadaster, BRK) | The Netherlands | Only in EPSG:28992 (RD New). |
+
+On-the-fly downloads are limited to an area of **550 km²** (the union of all thematic features). For larger areas, download or prepare the reference data once and use it as `LOCREF`. This is also faster when you run the tool more than once.
+
+## Open domain {#open-domain}
+
+The **open domain** is the part of your feature that is not covered by any reference polygon, for example a street or a river between parcels. The `Open domain strategy` decides what happens with those parts:
+
+| Strategy | Result |
+| :--- | :--- |
+| `EXCLUDE` | Open-domain parts are removed from the result. |
+| `AS_IS` | Open-domain parts are kept exactly as they were. |
+| `SNAP_INNER_SIDE` | Open-domain parts are kept, but their borders are moved to the inner side, along the reference. |
+| `SNAP_ALL_SIDE` (default) | Open-domain parts are kept, and their borders are moved to the reference on both the inner and the outer side. |
+
+## Processor {#processor}
+
+The **processor** is the calculation method:
+
+| Processor | Use it for |
+| :--- | :--- |
+| `AlignerGeometryProcessor` (default) | The general choice. It looks at the geometry type (polygon, line, point) and uses the suitable method. Start with this one. |
+| `NetworkGeometryProcessor` | Aligning borders to a reference made of lines (a network, for example road axes or watercourses). Polygon borders are aligned as lines. |
+| `SnapGeometryProcessor` | Simply pulling the vertices of your features to the nearest reference border or vertex within the relevant distance. |
+
+The **snap strategy** (`ONLY_VERTICES`, `PREFER_VERTICES`, `PREFER_ENDS_AND_ANGLES`, `NO_PREFERENCE`) tells the line and point processors whether they may snap anywhere on a reference border or should prefer the reference vertices.
+
+The **threshold overlap percentage** (default 50 %) is a fallback rule: when brdrQ cannot decide from the distances alone whether a reference polygon belongs to your feature, the polygon is included when at least this percentage of it is covered by your feature.
+
+## Predictions and evaluation {#predictions-and-evaluation}
+
+For one feature, different relevant distances can give different results. A **prediction** is a result that stays the same over a range of distances. brdrQ considers such a *stable* result more trustworthy than a result that changes with every centimeter.
+
+* With `Use predictions = NO_PREDICTIONS` (default in Autocorrectborders), brdrQ calculates only **one** result, at the relevant distance you chose. This is fast.
+* With `PREDICTIONS`, brdrQ calculates the result for every distance from 0 up to and including the relevant distance (in steps of 10 cm), finds the stable results and **evaluates** them. This is slower, but gives better results for difficult features.
+
+When more than one prediction is found, the `Prediction strategy` decides what ends up in the output:
+
+| Prediction strategy | Output |
+| :--- | :--- |
+| `BEST` (default) | Only the best prediction per feature. |
+| `ALL` | All predictions per feature (more than one row per ID). Useful to analyse; no `CORRECTION_` layer is made. |
+| `ORIGINAL` | The original geometry when there is doubt. |
+
+The `Full reference strategy` decides how much weight brdrQ gives to predictions that consist entirely of whole reference polygons ("full reference"), which usually means a clean result:
+
+| Full reference strategy | Meaning |
+| :--- | :--- |
+| `ONLY_FULL_REFERENCE` | Only predictions that are full reference. |
+| `PREFER_FULL_REFERENCE` | Full-reference predictions first, others if there are none. |
+| `NO_FULL_REFERENCE` (default) | No preference. |
+
+The evaluation is written to the field `brdr_evaluation`. Values that start with `equality_` or `prediction_unique` mean a confident result; values that start with `to_check_` mean a person should look at it. Without predictions the value is `not_evaluated`, which is normal.
+
+## Results and workflow status {#results-and-workflow-status}
+
+The bulk tools create new layers and never change your input layer:
+
+| Layer | Content |
+| :--- | :--- |
+| `RESULT_...` | The aligned features. This is the main result. |
+| `DIFF_...`, `DIFF_PLUS_...`, `DIFF_MIN_...` | What was added (+) and removed (−) compared to the original. Use it to check the changes. |
+| `CORRECTION_...` (optional) | A copy of your layer with the result as geometry and a workflow status per feature in `brdrq_state`. Use it to review the result, for example with FeatureAligner. |
+
+`brdrq_state` tells you what still has to be done:
+
+| `brdrq_state` | Meaning | What to do |
+| :--- | :--- | :--- |
+| `not_changed` | The result is (almost) identical to the original. | Nothing. |
+| `auto_updated` | brdrQ found a reliable result and applied it. | Nothing, or check a sample. |
+| `to_review` | brdrQ applied a result, but a person should confirm it: the result differs more than the review percentage (default 10 %) from the original (symmetrical difference), there is more than one prediction for the feature, or it is a line or point result. | Check the feature, for example in FeatureAligner. |
+| `to_update` | brdrQ found no usable result (an empty or an unstable result); the original geometry is kept. | Align the feature by hand or in FeatureAligner. |
+| `manual_updated` | A user chose and saved a prediction in FeatureAligner. | Nothing. |
+
+The original geometry is kept in the field `brdrq_original_wkt`, so FeatureAligner can always show it and `Reset Geometry` can restore it.
+
+## Metadata (brdr_metadata) {#metadata-brdr_metadata}
+
+With `Add brdr_metadata` switched on, every result gets a field `brdr_metadata` that describes how it was made: which reference (and which version or date), which distance and which method. This makes the result traceable, and the [GRB Updater](autoupdateborders.md) uses it later to update only the features whose reference has changed since.
+
+## Output location {#output-location}
+
+Besides the layers in your project, the bulk tools write their output files and log to a work folder:
+
+```
+<work folder>/<tool name>/<date and time of the run>/
+```
+
+* The default work folder is `brdrQ`. A relative path like that is placed in the folder of your QGIS project, or in your home folder when the project has not been saved yet.
+* Fill in a full path (for example `D:\gis\brdrq_output`) to choose another place.
+* When the folder cannot be written to, brdrQ uses a temporary folder and shows a warning. QGIS removes that temporary folder when it closes.
+
+The log of every run shows the exact folder.

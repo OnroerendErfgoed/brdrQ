@@ -3,94 +3,80 @@ title: "FeatureAligner"
 lang: nl
 ---
 
-# Documentatie van QGIS Python-plugin brdrQ: FeatureAligner
+# FeatureAligner: objecten één voor één uitlijnen
+
+FeatureAligner is een paneel naast de kaart. Je kiest een object, brdrQ berekent de mogelijke resultaten ("predictions") ervoor, en jij kiest welke je behoudt. Gebruik het om:
+
+* enkele objecten manueel uit te lijnen, met volledige controle over het resultaat;
+* de objecten af te handelen die [Autocorrectborders](autocorrectborders.md) in zijn `CORRECTION_`-laag als `to_review` of `to_update` markeerde.
+
+Nieuw met brdrQ? Lees eerst [Begrippen](concepts.qmd), vooral [relevante afstand](concepts.qmd#relevant-distance) en [predictions](concepts.qmd#predictions-and-evaluation).
+
+::: {.callout-warning}
+`Save Geometry` schrijft de gekozen geometrie **rechtstreeks in je laag en bewaart ze**. Er is geen aparte stap "bewerkingen opslaan" en geen ongedaan maken. Werk op een kopie (bijvoorbeeld de `CORRECTION_`-laag van Autocorrectborders) als je de originele data wil behouden.
+:::
 
 ## Video
 
 {{< video src="../figures/brdrQ_featurealigner.mp4" muted width="600" height="400" title="BrdrQ FeatureAligner Demo" >}}
 
-## Instructies
+## Stap voor stap
 
 <img src="../figures/featurealigner.png" width="50%" />
 
-## Snel starten
+1. Klik op **FeatureAligner** in de brdrQ-werkbalk (of `Vector` → `brdrQ`). Het paneel opent rechts.
+2. Klik op **Settings** en kies de referentie en de [instellingen](#instellingen). Sluit het instellingenvenster.
+3. Kies je **laag** in de bovenste lijst. Ze moet een geprojecteerd CRS in meter hebben en mag **niet** in bewerkingsmodus staan.
+4. Kies de **object(en)** waarmee je wil werken, op een van deze manieren:
+   * kies een object uit de lijst **Features** (gebruik het filtervak om te zoeken);
+   * klik op `Select feature(s) on map` en klik een of meer objecten aan op de kaart;
+   * klik op `Select partial area on map` en teken een polygoon (dubbelklik of `Enter` om af te sluiten): alle objecten die de polygoon raken worden opgelijst, en de berekening wordt beperkt tot dat gebied. Klik opnieuw op de knop om het deelgebied te verwijderen.
+5. Klik op een object in de lijst. brdrQ zoomt ernaartoe, laadt de referentie errond en berekent de predictions. Ze verschijnen in de lijst **Prediction(s)**, met de relevante afstand van elke prediction.
+6. Bekijk de predictions op de kaart: klik ze aan in de lijst, of verschuif de schuifbalk of het afstandsvak om het resultaat voor eender welke afstand te zien.
+   * `Visualize` toont de predictions naast elkaar;
+   * `Plot` toont een grafiek van de wijziging (m²) tegenover de relevante afstand. De vlakke delen van de grafiek zijn de stabiele resultaten, de predictions.
+7. Zie je het resultaat dat je wil, klik dan op **`Save Geometry`**. De geometrie wordt in je laag geschreven. Heeft de laag een veld `brdrq_state`, dan wordt dat `manual_updated`.
+8. Van gedachten veranderd? Klik op **`Reset Geometry`** om de originele geometrie terug te zetten. Heeft de laag een veld `brdrq_state`, dan wordt dat `to_update`.
 
-0. Kies de instellingen voor de uitlijning (referentielaag, ...).
-1. Selecteer de thematische laag die je wil uitlijnen.
-2. Selecteer een feature in de lijst of via `Select feature(s) on map`.
-3. Bekijk de voorspelling(en) voor deze feature.
-4. Kies de voorspelling die inhoudelijk het best past.
-5. Gebruik `Save Geometry` alleen wanneer je de gekozen voorspelling naar de geselecteerde laag wil schrijven.
+Het vak **Log** onderaan toont wat brdrQ doet en waarom iets niet lukte.
 
-Daarnaast kan je:
+## Instellingen
 
-* Wisselen tussen meerdere voorspellingen (via lijst, slider of spinbox).
-* Plot: een plot opvragen van deze voorspellingen (relevante afstand (m) vs. wijziging (m²)).
-* Visualize: de voorspelde relevante afstanden naast elkaar visualiseren.
-* Save Geometry: de originele geometrie aanpassen naar de gekozen voorspelling.
-* Reset Geometry: de originele geometrie resetten (alleen binnen een feature-sessie, dus zolang je geen andere feature selecteert).
+<img src="../figures/featurealigner_settings.png" width="50%" />
 
-FeatureAligner kan gebruikt worden op elke bewerkbare thematische laag wanneer je voorspellingen feature per feature wil bekijken. Wanneer je FeatureAligner gebruikt op een `CORRECTION_`-laag van Autocorrectborders, werkt FeatureAligner ook de brdrQ-workflowstatus bij:
+| Instelling | Wat ze doet |
+| :--- | :--- |
+| Reference layer | De referentiebron: `LOCREF` voor een laag in je project (vul dan de lokale referentielaag en haar unieke ID in), of een bron die on-the-fly gedownload wordt. Zie [Referentiebronnen](concepts.qmd#reference-sources). |
+| Maximal relevant distance (m) | De grootste afstand waarvoor predictions berekend worden. Zie [Relevante afstand](concepts.qmd#relevant-distance). |
+| Processing - algorithm | De [processor](concepts.qmd#processor). Behoud `AlignerGeometryProcessor`, tenzij je een reden hebt om te wijzigen. |
+| OpenDomain Strategy | Wat er gebeurt met delen van het object buiten de referentie. Zie [Open domein](concepts.qmd#open-domain). |
+| Snap Strategy (for lines/points) | Of lijnen en punten overal op de referentie mogen snappen, of liever op hoekpunten van de referentie. |
+| FullReference Strategy | Of predictions die uit hele referentiepolygonen bestaan voorrang krijgen. Zie [Predictions](concepts.qmd#predictions-and-evaluation). |
+| Threshold value (%) | Terugvalregel voor referentiepolygonen waarover op basis van afstand alleen niet beslist kan worden (standaard 50 %). |
+| Add brdr_metadata? | Ook `brdr_metadata` wegschrijven bij het bewaren van een geometrie, als de laag dat veld heeft. Zie [Metadata](concepts.qmd#metadata-brdr_metadata). |
 
-* `Save Geometry` zet `brdrq_state` op `manual_updated`, omdat een gebruiker bewust een voorspelde geometrie heeft gekozen en opgeslagen.
-* `Reset Geometry` zet `brdrq_state` opnieuw op `to_update`, omdat de feature daarna opnieuw manueel behandeld of gecontroleerd moet worden.
+De instellingen worden onthouden in je QGIS-project en in je QGIS-gebruikersprofiel, zodat ze de volgende keer opnieuw ingevuld zijn.
 
-## Parametergids
+## Beperkingen
 
-Elke parameter wordt eenduidig uitgelegd met: **Definitie**, **Waarom gebruiken**, **Mogelijke keuzes**, en **Gevolg**.
+FeatureAligner berekent elke afstandsstap voor één object terwijl je wacht. Om snel te blijven, gelden enkele beperkingen:
 
-### Reference Layer
-- **Definitie**: Doeldataset die als geometrische referentie gebruikt wordt.
-- **Waarom gebruiken**: Bepaalt wat in jouw context als “correct uitgelijnd” geldt.
-- **Mogelijke keuzes**: Lokale referentielaag of on-the-fly referenties (bv. GRB/OSM, afhankelijk van je setup).
-- **Gevolg**: Betere referentiekwaliteit geeft betere voorspellingen.
+| Situatie | Wat er gebeurt |
+| :--- | :--- |
+| Object groter dan 0,1 km² (100 000 m²) | Predictions worden berekend in stappen van 50 cm in plaats van 10 cm. |
+| Maximale relevante afstand boven 7,5 m | Stappen van 20 cm; boven 15 m stappen van 50 cm. |
+| Object groter dan 1 km² (1 000 000 m²) | Geen berekening. Gebruik [Autocorrectborders](autocorrectborders.md) voor dit object. |
+| Laag in bewerkingsmodus | Save en Reset worden geweigerd. Stop eerst met bewerken (en bewaar of verwerp je eigen wijzigingen). |
+| Laag zonder CRS, of met een geografisch CRS (graden) | De laag wordt geweigerd. Herprojecteer ze naar een geprojecteerd CRS in meter. |
+| Lokale referentielaag in een ander CRS dan de thematische laag | De referentie wordt geweigerd. Zet beide lagen in hetzelfde CRS. |
 
-### Open Domain Strategy
-- **Definitie**: Gedrag voor delen van geometrie buiten de referentiedekking (Open Domain).
-- **Waarom gebruiken**: Stuurt beleid rond behouden, uitsluiten of verschuiven van niet-gedekte delen.
-- **Mogelijke keuzes**: `EXCLUDE`, `ASIS`, `SNAP_INNER_SIDE`, `SNAP_ALL_SIDE`.
-- **Gevolg**: Heeft directe impact op de semantiek van de grens.
+## Reset: wat is de "originele" geometrie?
 
-### Processor
-- **Definitie**: Keuze van de verwerkingsengine.
-- **Waarom gebruiken**: Optimaliseert performantie en robuustheid volgens geometrietype.
-- **Mogelijke keuzes**: `AlignerGeometryProcessor`, `NetworkGeometryProcessor`, `SnapGeometryProcessor`.
-- **Gevolg**: Een juiste processor verhoogt stabiliteit en snelheid.
+* Heeft de laag een veld `brdrq_original_wkt` (elke `CORRECTION_`-laag heeft er een), dan bewaart brdrQ daar de originele geometrie de eerste keer dat je bewaart. Reset gaat altijd terug naar die geometrie, ook in een latere QGIS-sessie.
+* Zonder dat veld gebruikt Reset de geometrie zoals ze was toen brdrQ de predictions berekende. Dat werkt alleen zolang het object nog geladen is in FeatureAligner. Voeg een tekstveld `brdrq_original_wkt` toe aan je laag als je een reset wil die altijd werkt.
 
-### Threshold overlap percentage (%)
-- **Definitie**: Fallback overlapdrempel bij twijfel over relevantie.
-- **Waarom gebruiken**: Maakt beslissingen consistenter in randgevallen.
-- **Mogelijke keuzes**: `0-100` (vaak rond `50`).
-- **Gevolg**: Hogere waarden zijn strenger, lagere waarden toleranter.
+## Tips
 
-### Maximal relevant distance (m)
-- **Definitie**: Maximale afstand (meter) waarin kandidaatvoorspellingen gezocht worden.
-- **Waarom gebruiken**: Begrenst hoe ver een geometrie mag verschuiven.
-- **Mogelijke keuzes**: laag (`1-2`), midden (`3-5`), hoog (`>10`) volgens datakwaliteit.
-- **Gevolg**: Hogere waarden vergroten zowel de zoekruimte als ambiguiteit.
-
-### brdr_metadata toevoegen?
-- **Definitie**: Voegt `brdr_metadata` toe aan de outputfeature.
-- **Waarom gebruiken**: Bewaart herkomstinformatie voor audit en latere updates.
-- **Mogelijke keuzes**: aan/uit.
-- **Gevolg**: Betere traceerbaarheid met beperkte extra opslag.
-
-### Full Reference Strategy
-- **Definitie**: Voorkeursregeling voor kandidaten met volledige referentie-overlap.
-- **Waarom gebruiken**: Verhoogt vertrouwen in de gekozen voorspelling.
-- **Mogelijke keuzes**: `ONLY_FULL_REFERENCE`, `PREFER_FULL_REFERENCE`, `NO_FULL_REFERENCE`.
-- **Gevolg**: Striktere instellingen verlagen risico, maar beperken alternatieven.
-
-### Snap Strategy
-- **Definitie**: Snap-striktheid naar referentievertices (vooral bij lijn/punt-workflows).
-- **Waarom gebruiken**: Stuurt geometrische precisie op hoek- en eindpunten.
-- **Mogelijke keuzes**: `NO_PREFERENCE`, `PREFER_VERTICES`, `PREFER_ENDS_AND_ANGLES`, `ONLY_VERTICES`.
-- **Gevolg**: Striktere snapping verbetert topologie, maar kan minder matches opleveren.
-
-## Aanbevolen presets
-- **Voorzichtige bewerking**: lage afstand + `PREFER_FULL_REFERENCE`.
-- **Gebalanceerd dagelijks gebruik**: gemiddelde afstand + `AlignerGeometryProcessor` + `PREFER_VERTICES`.
-- **Sterke correctie voor ruwe data**: hogere afstand + permissieve full-reference-instelling.
-- **Strikte netwerk-snapping**: `ONLY_VERTICES` + lage afstand.
-
-
+* Begin met een kleine maximale relevante afstand (bijvoorbeeld 3 m); verhoog ze alleen als het juiste resultaat niet tussen de predictions zit.
+* De eerste prediction (0 m) is de originele geometrie. Zie je alleen die, dan ligt de referentie te ver of is de relevante afstand te klein.
+* Voor veel objecten tegelijk gebruik je eerst [Autocorrectborders](autocorrectborders.md) en kom je alleen voor de objecten met `to_review` of `to_update` terug naar FeatureAligner.
