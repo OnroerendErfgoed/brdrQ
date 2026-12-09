@@ -1,6 +1,7 @@
 import contextlib
 import glob
 import importlib
+import importlib.machinery
 import importlib.metadata
 import importlib.util
 import io
@@ -373,6 +374,41 @@ def pipinstall_in_libs(python_exe, package):
     # Make the local directory available even if it was already on sys.path.
     _prepend_to_sys_path(LIBS_DIR)
     _run_pip_install(python_exe, package, target_dir=LIBS_DIR)
+    _remove_duplicates_of_qgis_packages(LIBS_DIR)
+
+
+def _remove_duplicates_of_qgis_packages(target_dir):
+    """pip --target always installs every dependency, also those QGIS already
+    has (numpy, pandas, ...). Remove the copies of the exact same version, so
+    they do not shadow the QGIS packages; other versions are kept, because the
+    QGIS one does not satisfy brdr."""
+    try:
+        installed = list(importlib.metadata.distributions(path=[target_dir]))
+    except Exception:
+        return
+    for distribution in installed:
+        name = distribution.metadata["Name"]
+        if not name or _qgis_distribution_version(name) != distribution.version:
+            continue
+        files = distribution.files or []
+        directories = set()
+        for file in files:
+            path = os.path.abspath(str(distribution.locate_file(file)))
+            if not path.startswith(os.path.abspath(target_dir) + os.sep):
+                continue
+            with contextlib.suppress(OSError):
+                os.remove(path)
+            directories.add(os.path.dirname(path))
+        # Remove the emptied folders, deepest first.
+        for directory in sorted(directories, key=len, reverse=True):
+            while directory.startswith(os.path.abspath(target_dir) + os.sep):
+                try:
+                    os.rmdir(directory)
+                except OSError:
+                    break
+                directory = os.path.dirname(directory)
+        print(f"Removed {name} {distribution.version} from libs: QGIS has it.")
+    importlib.invalidate_caches()
 
 
 # User base for the dependencies on macOS/Linux: pip installs here with
@@ -388,14 +424,17 @@ PROTECTED_PACKAGES = ("numpy",)
 
 def _qgis_distribution_version(name):
     """Version of a package QGIS provides (not one installed by brdrQ)."""
-    plugin_dir = os.path.normcase(os.path.dirname(os.path.abspath(__file__)))
+    own_dirs = tuple(
+        os.path.normcase(os.path.abspath(d))
+        for d in (os.path.dirname(os.path.abspath(__file__)), LIBS_DIR, DEPS_USERBASE)
+    )
     try:
         distributions = importlib.metadata.distributions(name=name)
         for distribution in distributions:
             location = os.path.normcase(
                 os.path.abspath(str(distribution.locate_file("")))
             )
-            if not location.startswith(plugin_dir):
+            if not location.startswith(own_dirs):
                 return distribution.version
     except Exception:
         pass
@@ -576,10 +615,62 @@ def _run_pip_install(
         )
     if output.strip():
         print(output.strip())
+    _INSTALLED_DISTRIBUTIONS.update(_installed_distributions(output))
     # A sys.path directory (e.g. the user site) that did not exist at an
     # earlier import attempt is cached as "no finder": forget those entries so
     # the freshly installed packages can be imported in this session.
     importlib.invalidate_caches()
+
+
+# Distributions pip installed in this QGIS session (normalized names).
+_INSTALLED_DISTRIBUTIONS = set()
+
+
+def _normalize_distribution_name(name):
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _installed_distributions(pip_output):
+    """Names from pip's 'Successfully installed a-1.0 b_c-2.0' line."""
+    names = set()
+    for line in pip_output.splitlines():
+        if line.startswith("Successfully installed "):
+            for item in line[len("Successfully installed "):].split():
+                names.add(_normalize_distribution_name(item.rsplit("-", 1)[0]))
+    return names
+
+
+def _stale_loaded_modules():
+    """Modules that are loaded in this session from another location than the
+    version pip has just installed (e.g. QGIS' shapely 2.0 while brdr needs the
+    newer shapely now in the user site). They are only replaced by a restart."""
+    if not _INSTALLED_DISTRIBUTIONS:
+        return []
+    importlib.invalidate_caches()
+    try:
+        import_names = importlib.metadata.packages_distributions()
+    except Exception:
+        return []
+    stale = []
+    for import_name, distributions in import_names.items():
+        module = sys.modules.get(import_name)
+        loaded_file = getattr(module, "__file__", None)
+        if not loaded_file or not any(
+            _normalize_distribution_name(d) in _INSTALLED_DISTRIBUTIONS
+            for d in distributions
+        ):
+            continue
+        # PathFinder searches sys.path itself, ignoring the loaded module.
+        spec = importlib.machinery.PathFinder.find_spec(import_name)
+        if spec is None or not spec.origin:
+            continue
+        def same(a, b):
+            return os.path.normcase(os.path.realpath(a)) == os.path.normcase(
+                os.path.realpath(b)
+            )
+        if not same(spec.origin, loaded_file):
+            stale.append(import_name)
+    return sorted(stale)
 
 
 def _run_pip_subprocess(command, package, env=None):
@@ -723,6 +814,13 @@ def install_brdr(python_exe, restart_required):
             "Remove that older brdr folder (or run 'pip uninstall brdr' with "
             "the Python of QGIS) and restart QGIS."
         )
+    stale = _stale_loaded_modules()
+    if stale:
+        print(
+            "Older versions still loaded in this session, restart required: "
+            + ", ".join(stale)
+        )
+        restart_required = True
     if restart_required:
         setattr(sys, BRDR_RESTART_REQUIRED_FLAG, True)
     _PROGRESS.close()
@@ -827,7 +925,8 @@ def show_new_brdr_dialog(restart_required=True):
     if restart_required:
         msg.setText(
             f"brdr {brdr_version} has been installed. brdrQ tools are disabled "
-            "for this QGIS session because older brdr modules may still be in memory."
+            "for this QGIS session because older versions of brdr or of the "
+            "packages it needs are still loaded."
         )
         msg.setInformativeText(
             "Restart QGIS to load brdrQ with the installed brdr version."
