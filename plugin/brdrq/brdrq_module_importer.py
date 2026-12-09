@@ -1,17 +1,28 @@
+import contextlib
+import glob
 import importlib
+import importlib.metadata
+import importlib.util
+import io
 import json
 import os
+import platform
+import queue
+import re
 import shutil
 import site
 import subprocess
 import sys
 import sysconfig
+import tempfile
+import threading
 import time
 
 from .qt_compat import (
     dialog_exec,
     qmessagebox_ok_button,
     qmessagebox_warning_icon,
+    qt_application_modal,
 )
 
 # helper function to find embedded python
@@ -22,15 +33,90 @@ from .qt_compat import (
 brdr_version = "0.18.0"
 BRDR_RESTART_REQUIRED_FLAG = "_brdrq_brdr_restart_required"
 
-# Windows install target for dependencies:
-# False: install in the Python environment/user site, with plugin-local fallback.
-# True: install directly into the brdrQ plugin's libs directory.
+# Install target for dependencies:
+# False: only missing or too old packages; Windows: the user site,
+#        macOS/Linux: the plugin's deps folder. Fallback: the libs folder.
+# True: brdr with all its dependencies, into the plugin's libs folder.
 INSTALL_DEPENDENCIES_IN_PLUGIN_DIR = False
-PIP_INSTALL_TIMEOUT_SECONDS = 120
+# pip is stopped when it shows no new output for this long (a stalled
+# download), or when installing one package takes longer than this in total.
+# The user can also cancel from the progress dialog at any moment.
+PIP_IDLE_TIMEOUT_SECONDS = 600
+PIP_INSTALL_TIMEOUT_SECONDS = 1800
 
 
-class _PipInstallTimeout(RuntimeError):
-    """Raised when pip does not finish within the configured time limit."""
+class _PipInstallAborted(RuntimeError):
+    """pip was stopped by a time limit or by the user."""
+
+
+class _PipInstallTimeout(_PipInstallAborted):
+    """Raised when pip does not finish within the configured time limits."""
+
+
+class _PipInstallCancelled(_PipInstallAborted):
+    """Raised when the user cancels the installation."""
+
+
+class _InstallProgress:
+    """Modal busy dialog shown while pip runs, so QGIS does not look frozen."""
+
+    def __init__(self):
+        self.dialog = None
+        self.package = ""
+        self._app = None
+
+    def show(self, package):
+        self.package = package
+        if self.dialog is None:
+            try:
+                from qgis.PyQt.QtWidgets import QApplication, QProgressDialog
+            except ImportError:
+                return
+            self._app = QApplication.instance()
+            if self._app is None:
+                return
+            dialog = QProgressDialog()
+            dialog.setWindowTitle("brdrQ: installing Python packages")
+            dialog.setRange(0, 0)  # busy indicator: pip reports no percentage
+            dialog.setMinimumDuration(0)
+            dialog.setAutoClose(False)
+            dialog.setAutoReset(False)
+            dialog.setCancelButtonText("Cancel")
+            dialog.setWindowModality(qt_application_modal())
+            dialog.setMinimumWidth(520)
+            self.dialog = dialog
+        self.update("Starting pip...")
+        self.dialog.show()
+        self.process_events()
+
+    def update(self, status):
+        if self.dialog is None:
+            return
+        if len(status) > 100:
+            status = status[:97] + "..."
+        self.dialog.setLabelText(
+            f"brdrQ is installing the Python packages it needs: {self.package}\n\n"
+            "This happens only once (and after an update of brdrQ) and can take "
+            "several minutes, depending on the internet connection.\n\n"
+            f"{status}"
+        )
+
+    def process_events(self):
+        if self._app is not None:
+            self._app.processEvents()
+
+    def cancelled(self):
+        return self.dialog is not None and self.dialog.wasCanceled()
+
+    def close(self):
+        if self.dialog is not None:
+            self.dialog.close()
+            self.dialog.deleteLater()
+            self.dialog = None
+            self.process_events()
+
+
+_PROGRESS = _InstallProgress()
 
 
 def find_python():
@@ -45,62 +131,33 @@ def find_python():
     # QGIS launchers on macOS and Linux can be reported as sys.executable.
     # Find a runnable Python with a compatible ABI; pip installs packages
     # into the plugin's libs directory on these platforms.
+    # The result is a "pip launcher" (see _pip_command): an interpreter path,
+    # a command prefix that runs pip from a wheel, or IN_PROCESS_PIP.
     version = f"{sys.version_info.major}.{sys.version_info.minor}"
-    bindir = sysconfig.get_config_var("BINDIR") or ""
-    executable_names = (f"python{version}", "python3")
-    candidates = [
-        *(os.path.join(directory, name)
-          for directory in (sys.prefix, sys.exec_prefix, bindir)
-          if directory
-          for name in executable_names),
-        getattr(sys, "_base_executable", None),
-    ]
-    candidates.extend(
-        [
-            shutil.which(f"python{version}"),
-            shutil.which("python3"),
-        ]
-    )
-
-    def looks_like_python(path):
-        # Do not execute a QGIS application binary; it could launch another
-        # GUI instance instead of interpreting the -c argument.
-        return "python" in os.path.basename(path).lower()
-
-    if looks_like_python(sys.executable):
-        candidates.insert(0, sys.executable)
+    candidates = _python_candidates(version)
 
     runtime_probe = (
-        "import json, pip, sys, sysconfig; "
+        "import importlib.util, json, platform, sys, sysconfig; "
         "print(json.dumps({"
         "'version': [sys.version_info.major, sys.version_info.minor], "
         "'implementation': sys.implementation.name, "
         "'cache_tag': sys.implementation.cache_tag, "
         "'soabi': sysconfig.get_config_var('SOABI'), "
-        "'platform': sysconfig.get_platform()}))"
+        "'platform': sysconfig.get_platform(), "
+        "'machine': platform.machine(), "
+        "'pip': importlib.util.find_spec('pip') is not None}))"
     )
-    qgis_runtime = {
-        "version": [sys.version_info.major, sys.version_info.minor],
-        "implementation": sys.implementation.name,
-        "cache_tag": sys.implementation.cache_tag,
-        "soabi": sysconfig.get_config_var("SOABI"),
-        "platform": sysconfig.get_platform(),
-    }
+    qgis_runtime = _runtime_info()
+    pip_wheel = _bundled_pip_wheel()
 
-    compatible_candidates = []
-    fallback_candidates = []
-    timed_out_candidates = []
+    compatible = []
+    fallback = []
+    checked = []
     probe_deadline = time.monotonic() + 20
-    for candidate in dict.fromkeys(c for c in candidates if c):
-        if (
-            not looks_like_python(candidate)
-            or not os.path.isfile(candidate)
-            or not os.access(candidate, os.X_OK)
-        ):
-            continue
+    for candidate in candidates:
         remaining_time = probe_deadline - time.monotonic()
         if remaining_time <= 0:
-            print("Python interpreter search stopped after its 20-second time limit.")
+            checked.append("(search stopped after its 20-second time limit)")
             break
         try:
             result = subprocess.check_output(
@@ -111,138 +168,539 @@ def find_python():
             )
             candidate_runtime = json.loads(result)
         except subprocess.TimeoutExpired:
-            timed_out_candidates.append(candidate)
-            print(f"Python runtime check timed out: {candidate}")
+            checked.append(f"{candidate}: timed out")
             continue
-        except (OSError, subprocess.CalledProcessError, ValueError):
+        except (OSError, subprocess.CalledProcessError, ValueError) as exc:
+            checked.append(f"{candidate}: not runnable ({type(exc).__name__})")
             continue
+
+        has_pip = candidate_runtime.pop("pip", False)
+        if has_pip:
+            launcher = candidate
+        elif pip_wheel:
+            # Python without pip (common in app bundles): run pip from the
+            # wheel that ships with QGIS' own ensurepip module.
+            launcher = [candidate, os.path.join(pip_wheel, "pip")]
+        else:
+            checked.append(f"{candidate}: Python {candidate_runtime.get('version')}, no pip")
+            continue
+
         if candidate_runtime == qgis_runtime:
-            compatible_candidates.append(candidate)
-        elif candidate_runtime.get("version") == qgis_runtime["version"]:
+            compatible.append((not has_pip, launcher))
+        elif (
+            candidate_runtime.get("version") == qgis_runtime["version"]
+            and candidate_runtime.get("machine") == qgis_runtime["machine"]
+        ):
             # Prefer an ABI/platform match, but retain same-version Pythons as
             # a fallback in case QGIS has no separately runnable interpreter.
-            fallback_candidates.append(candidate)
+            fallback.append((not has_pip, launcher))
+        else:
+            checked.append(
+                f"{candidate}: Python {candidate_runtime.get('version')} "
+                f"({candidate_runtime.get('machine')}), QGIS uses {version} "
+                f"({qgis_runtime['machine']})"
+            )
 
-    if compatible_candidates:
-        return compatible_candidates[0]
-    if fallback_candidates:
+    # Interpreters with their own pip first (sort is stable).
+    if compatible:
+        return sorted(compatible, key=lambda c: c[0])[0][1]
+    if fallback:
         print(
             "Warning: no Python interpreter matching the QGIS ABI/platform "
-            "was found; using a same-version Python with pip. Native packages "
+            "was found; using a same-version Python. Native packages "
             "installed by pip may not be compatible with QGIS."
         )
-        return fallback_candidates[0]
+        return sorted(fallback, key=lambda c: c[0])[0][1]
 
-    error = f"No Python {version} interpreter with pip was found"
-    if timed_out_candidates:
-        error += ". Timed out while checking: " + ", ".join(timed_out_candidates)
+    # Last resort: run pip inside the QGIS Python process itself. This always
+    # matches the QGIS ABI, but blocks QGIS while pip runs.
+    if _in_process_pip_available(pip_wheel):
+        print("No separate Python interpreter found; running pip inside QGIS.")
+        return IN_PROCESS_PIP
+
+    error = (
+        f"No Python {version} interpreter with pip was found.\n"
+        f"sys.executable: {sys.executable}\n"
+        f"sys.prefix: {sys.prefix}\n"
+        "Checked:\n  " + ("\n  ".join(checked) or "(no candidates found)")
+    )
     raise RuntimeError(error)
 
 
-def pipinstall_in_libs(python_exe, package, timeout=PIP_INSTALL_TIMEOUT_SECONDS):
-    plugin_dir = os.path.dirname(__file__)
-    target_dir = os.path.join(plugin_dir, "libs")
+IN_PROCESS_PIP = "<pip inside QGIS>"
+_PYTHON_NAME = re.compile(r"^python3(\.\d+)?$")
 
+
+def _runtime_info():
+    return {
+        "version": [sys.version_info.major, sys.version_info.minor],
+        "implementation": sys.implementation.name,
+        "cache_tag": sys.implementation.cache_tag,
+        "soabi": sysconfig.get_config_var("SOABI"),
+        "platform": sysconfig.get_platform(),
+        "machine": platform.machine(),
+    }
+
+
+def _python_candidates(version):
+    """Executable files that may be a Python interpreter, best guesses first."""
+    names = (f"python{version}", "python3", "python")
+    prefixes = [
+        sys.prefix,
+        sys.exec_prefix,
+        getattr(sys, "base_prefix", None),
+        getattr(sys, "base_exec_prefix", None),
+        sysconfig.get_config_var("BINDIR"),
+        os.path.dirname(sys.executable or ""),
+    ]
+    directories = []
+    for prefix in prefixes:
+        if prefix:
+            directories.extend([prefix, os.path.join(prefix, "bin")])
+
+    candidates = [os.path.join(d, n) for d in directories for n in names]
+    candidates.insert(0, getattr(sys, "_base_executable", None))
+    if _PYTHON_NAME.match(os.path.basename(sys.executable or "")):
+        candidates.insert(0, sys.executable)
+
+    # macOS: the interpreter is somewhere inside the QGIS.app bundle
+    # (e.g. Contents/MacOS/bin or Contents/Frameworks/Python.framework/...).
+    bundle = _macos_bundle_contents()
+    if bundle:
+        candidates.extend(_find_pythons_in(bundle, version))
+
+    candidates.extend([shutil.which(f"python{version}"), shutil.which("python3")])
+    if sys.platform == "darwin":
+        # QGIS started from Finder gets a minimal PATH without these.
+        candidates.extend(
+            [
+                f"/Library/Frameworks/Python.framework/Versions/{version}/bin/python{version}",
+                f"/opt/homebrew/bin/python{version}",
+                f"/usr/local/bin/python{version}",
+            ]
+        )
+
+    result = []
+    for candidate in dict.fromkeys(c for c in candidates if c):
+        # Never execute the QGIS application binary itself: it could launch
+        # another GUI instance instead of interpreting the -c argument.
+        name = os.path.basename(candidate)
+        if not (_PYTHON_NAME.match(name) or name == "python"):
+            continue
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            result.append(candidate)
+    return result
+
+
+def _macos_bundle_contents():
+    if sys.platform != "darwin":
+        return None
+    for path in (sys.executable, sys.prefix):
+        path = os.path.realpath(path or "")
+        marker = ".app" + os.sep + "Contents"
+        index = path.find(marker)
+        if index != -1:
+            return path[: index + len(marker)]
+    return None
+
+
+def _find_pythons_in(root, version, max_depth=6):
+    skip = {"site-packages", "lib-dynload", "include", "share", "qml",
+            "translations", "plugins", "Headers", "_CodeSignature"}
+    found = []
+    root_depth = root.rstrip(os.sep).count(os.sep)
+    for directory, subdirs, files in os.walk(root):
+        if directory.count(os.sep) - root_depth >= max_depth:
+            subdirs[:] = []
+        subdirs[:] = [d for d in subdirs if d not in skip and not d.startswith("lib")]
+        for name in files:
+            if _PYTHON_NAME.match(name):
+                found.append(os.path.join(directory, name))
+    # The exact version name (python3.12) before the generic python3.
+    found.sort(key=lambda p: os.path.basename(p) != f"python{version}")
+    return found
+
+
+def _bundled_pip_wheel():
+    """The pip wheel bundled with QGIS' ensurepip module, if there is one."""
+    try:
+        import ensurepip
+    except ImportError:
+        return None
+    bundled = os.path.join(os.path.dirname(ensurepip.__file__), "_bundled")
+    wheels = sorted(glob.glob(os.path.join(bundled, "pip-*.whl")))
+    return wheels[-1] if wheels else None
+
+
+def _in_process_pip_available(pip_wheel):
+    if importlib.util.find_spec("pip") is not None:
+        return True
+    if pip_wheel:
+        sys.path.append(pip_wheel)
+        importlib.invalidate_caches()
+        return importlib.util.find_spec("pip") is not None
+    return False
+
+
+def _pip_command(python_exe):
+    if isinstance(python_exe, (list, tuple)):
+        return list(python_exe)
+    return [python_exe, "-m", "pip"]
+
+
+def _run_pip_in_process(args):
+    from pip._internal.cli.main import main as pip_main
+
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+        try:
+            returncode = pip_main(args)
+        except SystemExit as exc:
+            returncode = exc.code if isinstance(exc.code, int) else 1
+    return returncode or 0, output.getvalue()
+
+
+LIBS_DIR = os.path.join(os.path.dirname(__file__), "libs")
+
+
+def _prepend_to_sys_path(directory):
+    if directory in sys.path:
+        sys.path.remove(directory)
+    sys.path.insert(0, directory)
+
+
+def pipinstall_in_libs(python_exe, package):
     # Make the local directory available even if it was already on sys.path.
-    if target_dir in sys.path:
-        sys.path.remove(target_dir)
-    sys.path.insert(0, target_dir)
-    _run_pip_install(python_exe, package, target_dir=target_dir, timeout=timeout)
+    _prepend_to_sys_path(LIBS_DIR)
+    _run_pip_install(python_exe, package, target_dir=LIBS_DIR)
+
+
+# User base for the dependencies on macOS/Linux: pip installs here with
+# --user, so it reuses every package QGIS already has in a suitable version
+# and installs only what is missing or too old. Packages outside this folder
+# are never removed or changed.
+DEPS_USERBASE = os.path.join(os.path.dirname(__file__), "deps")
+
+# Packages QGIS itself (GDAL, processing, ...) is compiled against: brdrQ
+# never installs another version of these, so they cannot shadow the QGIS one.
+PROTECTED_PACKAGES = ("numpy",)
+
+
+def _qgis_distribution_version(name):
+    """Version of a package QGIS provides (not one installed by brdrQ)."""
+    plugin_dir = os.path.normcase(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        distributions = importlib.metadata.distributions(name=name)
+        for distribution in distributions:
+            location = os.path.normcase(
+                os.path.abspath(str(distribution.locate_file("")))
+            )
+            if not location.startswith(plugin_dir):
+                return distribution.version
+    except Exception:
+        pass
+    return None
+
+
+def _protected_constraints(package):
+    """pip constraints pinning PROTECTED_PACKAGES to the versions QGIS uses."""
+    requested = re.split(r"[<>=!~\[; ]", package, maxsplit=1)[0].lower()
+    pins = {}
+    for name in PROTECTED_PACKAGES:
+        version = _qgis_distribution_version(name)
+        if version and name != requested:
+            pins[name] = version
+    return pins
+
+
+def _deps_env(site_dir):
+    """Environment for pip: --user installs into DEPS_USERBASE, and pip sees
+    the packages of the QGIS environment as installed, so they are reused."""
+    env = dict(os.environ)
+    env.pop("PYTHONNOUSERSITE", None)
+    env["PYTHONUSERBASE"] = DEPS_USERBASE
+    own = os.path.normcase(os.path.abspath(site_dir))
+    qgis_package_dirs = [
+        path
+        for path in sys.path
+        if path
+        and os.path.basename(path.rstrip("/\\")) in ("site-packages", "dist-packages")
+        and os.path.normcase(os.path.abspath(path)) != own
+        and os.path.isdir(path)
+    ]
+    # brdrQ's own packages first: pip then updates those in place.
+    paths = [site_dir, *qgis_package_dirs]
+    if env.get("PYTHONPATH"):
+        paths.append(env["PYTHONPATH"])
+    env["PYTHONPATH"] = os.pathsep.join(dict.fromkeys(paths))
+    return env
+
+
+def _deps_site_dir(python_exe):
+    """The user site-packages folder python_exe uses with DEPS_USERBASE, or
+    None if that interpreter cannot do --user installs (e.g. a venv)."""
+    interpreter = python_exe[0] if isinstance(python_exe, (list, tuple)) else python_exe
+    env = dict(os.environ, PYTHONUSERBASE=DEPS_USERBASE)
+    env.pop("PYTHONNOUSERSITE", None)
+    probe = (
+        "import json, site, sys; print(json.dumps([site.ENABLE_USER_SITE, "
+        "site.getusersitepackages(), sys.prefix != sys.base_prefix]))"
+    )
+    try:
+        output = subprocess.check_output(
+            [interpreter, "-c", probe],
+            env=env,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=30,
+        )
+        enabled, site_dir, in_venv = json.loads(output)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    if not enabled or in_venv:
+        return None
+    return site_dir
+
+
+def _deps_site_dirs_on_disk():
+    """site-packages folders in DEPS_USERBASE for this Python version."""
+    version = f"{sys.version_info.major}.{sys.version_info.minor}"
+    markers = (
+        f"python{version}",
+        f"Python{sys.version_info.major}{sys.version_info.minor}",
+        os.path.join("lib", "python", "site-packages"),  # macOS framework
+    )
+    found = []
+    if os.path.isdir(DEPS_USERBASE):
+        for directory, subdirs, _ in os.walk(DEPS_USERBASE):
+            if os.path.basename(directory) == "site-packages":
+                subdirs[:] = []
+                if any(marker in directory for marker in markers):
+                    found.append(directory)
+            elif directory.count(os.sep) - DEPS_USERBASE.count(os.sep) >= 3:
+                subdirs[:] = []
+    return found
+
+
+def pipinstall_in_deps(python_exe, package):
+    """Install only what the QGIS environment does not already provide."""
+    site_dir = None
+    if python_exe != IN_PROCESS_PIP:
+        site_dir = _deps_site_dir(python_exe)
+    if site_dir is None:
+        # No --user install possible: fall back to a full install in libs.
+        print("User-base install not possible; installing into the libs folder.")
+        pipinstall_in_libs(python_exe, package)
+        return
+    _prepend_to_sys_path(site_dir)
+    env = _deps_env(site_dir)
+    try:
+        _run_pip_install(python_exe, package, user=True, env=env)
+    except _PipInstallAborted:
+        raise
+    except RuntimeError as exc:
+        if "externally-managed-environment" not in str(exc):
+            raise
+        # PEP 668 (e.g. Debian/Ubuntu system Python) protects the system
+        # site-packages; this install goes into brdrQ's own deps folder and
+        # leaves those untouched, so it may continue.
+        _run_pip_install(
+            python_exe,
+            package,
+            user=True,
+            env=env,
+            extra_args=["--break-system-packages"],
+        )
 
 
 def _run_pip_install(
-    python_exe,
-    package,
-    target_dir=None,
-    user=False,
-    timeout=PIP_INSTALL_TIMEOUT_SECONDS,
+    python_exe, package, target_dir=None, user=False, env=None, extra_args=()
 ):
     """Install without cached wheels and include actionable pip errors."""
-    command = [
-        python_exe,
-        "-m",
-        "pip",
+    args = [
         "install",
         "--disable-pip-version-check",
         "--no-cache-dir",
         "--upgrade",
+        *extra_args,
     ]
     if user:
-        command.append("--user")
+        args.append("--user")
     if target_dir:
-        command.extend(["--target", target_dir])
-    command.append(package)
+        args.extend(["--target", target_dir])
 
+    pins = _protected_constraints(package)
+    constraints_path = None
+    if pins:
+        with tempfile.NamedTemporaryFile(
+            "w", suffix=".txt", prefix="brdrq_constraints_", delete=False
+        ) as constraints:
+            constraints.write(
+                "".join(f"{name}=={version}\n" for name, version in pins.items())
+            )
+            constraints_path = constraints.name
+        args.extend(["--constraint", constraints_path])
+    args.append(package)
+
+    _PROGRESS.show(package)
     try:
-        result = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-        )
-    except subprocess.TimeoutExpired as exc:
-        raise _PipInstallTimeout(
-            f"pip did not finish installing {package} within "
-            f"{timeout:.0f} seconds. Check the network connection "
-            "and try again."
-        ) from exc
-    if result.returncode:
-        details = "\n".join(
-            part.strip() for part in (result.stdout, result.stderr) if part.strip()
-        ) or "No details returned by pip."
+        if python_exe == IN_PROCESS_PIP:
+            _PROGRESS.update(
+                "pip runs inside QGIS: QGIS does not respond until it has finished."
+            )
+            _PROGRESS.process_events()
+            returncode, output = _run_pip_in_process(args)
+            command_text = "pip " + " ".join(args)
+        else:
+            command = _pip_command(python_exe) + args
+            returncode, output = _run_pip_subprocess(command, package, env=env)
+            command_text = " ".join(command)
+    finally:
+        if constraints_path:
+            with contextlib.suppress(OSError):
+                os.remove(constraints_path)
+
+    if returncode:
+        hint = ""
+        if pins and "ResolutionImpossible" in output:
+            used = ", ".join(f"{name} {version}" for name, version in pins.items())
+            hint = (
+                f"{package} needs other versions of packages that QGIS itself "
+                f"depends on ({used}). brdrQ does not replace these, because "
+                "that can break QGIS. Use a QGIS version with newer packages.\n\n"
+            )
         raise RuntimeError(
-            f"pip failed to install {package} (exit code {result.returncode}).\n"
-            f"Command: {' '.join(command)}\n{details}"
+            f"{hint}pip failed to install {package} (exit code {returncode}).\n"
+            f"Command: {command_text}\n"
+            f"{output.strip() or 'No details returned by pip.'}"
         )
-    if result.stdout.strip():
-        print(result.stdout.strip())
+    if output.strip():
+        print(output.strip())
+    # A sys.path directory (e.g. the user site) that did not exist at an
+    # earlier import attempt is cached as "no finder": forget those entries so
+    # the freshly installed packages can be imported in this session.
+    importlib.invalidate_caches()
+
+
+def _run_pip_subprocess(command, package, env=None):
+    """Run pip while keeping QGIS responsive and showing pip's progress.
+
+    Returns (returncode, output). Raises _PipInstallCancelled or
+    _PipInstallTimeout (after stopping pip) when the user cancels, when pip
+    shows no progress for PIP_IDLE_TIMEOUT_SECONDS, or when it runs longer
+    than PIP_INSTALL_TIMEOUT_SECONDS.
+    """
+    # Unbuffered, so pip's lines arrive while it works instead of at the end.
+    env = dict(env or os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
+    extra = {}
+    if sys.platform == "win32":
+        # QGIS has no console: don't flash a console window for pip.
+        extra["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    process = subprocess.Popen(
+        command,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=env,
+        **extra,
+    )
+
+    lines = queue.Queue()
+
+    def read_output():
+        for line in process.stdout:
+            lines.put(line.rstrip())
+        lines.put(None)
+
+    threading.Thread(target=read_output, daemon=True).start()
+
+    output = []
+    started = last_output = time.monotonic()
+    reading = True
+    while reading or process.poll() is None:
+        try:
+            while True:
+                line = lines.get_nowait()
+                if line is None:
+                    reading = False
+                    break
+                if line.strip():
+                    output.append(line)
+                    last_output = time.monotonic()
+                    _PROGRESS.update(line.strip())
+        except queue.Empty:
+            pass
+
+        now = time.monotonic()
+        error = None
+        if _PROGRESS.cancelled():
+            error = _PipInstallCancelled(
+                f"The installation of {package} was cancelled. brdrQ stays "
+                "disabled until its packages are installed: restart QGIS to "
+                "install them."
+            )
+        elif now - last_output > PIP_IDLE_TIMEOUT_SECONDS:
+            error = _PipInstallTimeout(
+                f"pip stopped installing {package}: no progress for "
+                f"{PIP_IDLE_TIMEOUT_SECONDS // 60} minutes. Check the internet "
+                "connection, restart QGIS and try again."
+            )
+        elif now - started > PIP_INSTALL_TIMEOUT_SECONDS:
+            error = _PipInstallTimeout(
+                f"Installing {package} took longer than "
+                f"{PIP_INSTALL_TIMEOUT_SECONDS // 60} minutes and was stopped. "
+                "Check the internet connection, restart QGIS and try again."
+            )
+        if error is not None:
+            process.kill()
+            process.wait()
+            if output:
+                tail = "\n".join(output[-30:])
+                error.args = (f"{error.args[0]}\n\npip output:\n{tail}",)
+            raise error
+
+        _PROGRESS.process_events()
+        time.sleep(0.05)
+
+    return process.returncode, "\n".join(output)
 
 
 def pipinstall_by_subprocess(python_exe, package):
-    if sys.platform != "win32":
-        pipinstall_in_libs(python_exe, package)
-        return
-
+    # The QGIS Python environment itself is never changed, on any platform.
     if INSTALL_DEPENDENCIES_IN_PLUGIN_DIR:
         pipinstall_in_libs(python_exe, package)
-        return
+    elif sys.platform == "win32":
+        pipinstall_in_user_site(python_exe, package)
+    else:
+        pipinstall_in_deps(python_exe, package)
 
-    errors = []
-    install_deadline = time.monotonic() + PIP_INSTALL_TIMEOUT_SECONDS
-    for install_options in ({}, {"user": True}):
-        remaining_time = install_deadline - time.monotonic()
-        if remaining_time <= 0:
-            raise _PipInstallTimeout(
-                f"Timed out installing {package} after "
-                f"{PIP_INSTALL_TIMEOUT_SECONDS} seconds."
-            )
-        try:
-            _run_pip_install(
-                python_exe, package, timeout=remaining_time, **install_options
-            )
-            return
-        except RuntimeError as exc:
-            if isinstance(exc, _PipInstallTimeout):
-                raise
-            errors.append(str(exc))
+
+def pipinstall_in_user_site(python_exe, package):
+    """Windows: the user's own site-packages (%APPDATA%\\Python\\PythonXY),
+    where earlier brdrQ versions also ended up without admin rights. It is
+    outside the plugin folder, so it survives plugin updates and its loaded
+    DLLs do not block them. pip reuses the QGIS packages that are good enough
+    and never changes those. The plugin's libs folder is the fallback."""
     try:
-        remaining_time = install_deadline - time.monotonic()
-        if remaining_time <= 0:
-            raise _PipInstallTimeout(
-                f"Timed out installing {package} after "
-                f"{PIP_INSTALL_TIMEOUT_SECONDS} seconds."
-            )
-        pipinstall_in_libs(python_exe, package, timeout=remaining_time)
+        _run_pip_install(python_exe, package, user=True)
         return
+    except _PipInstallAborted:
+        raise
     except RuntimeError as exc:
-        if isinstance(exc, _PipInstallTimeout):
-            raise
-        errors.append(str(exc))
-
-    raise RuntimeError(
-        f"Could not install dependency '{package}' using any supported method.\n\n"
-        + "\n\n".join(errors)
-    )
+        user_site_error = str(exc)
+    print("Install in the user site failed; installing into the libs folder.")
+    try:
+        pipinstall_in_libs(python_exe, package)
+    except _PipInstallAborted:
+        raise
+    except RuntimeError as exc:
+        raise RuntimeError(
+            f"Could not install '{package}' in the user site, nor in the "
+            f"brdrQ plugin folder.\n\n{user_site_error}\n\n{exc}"
+        ) from exc
 
 
 def install_brdr(python_exe, restart_required):
@@ -250,14 +708,24 @@ def install_brdr(python_exe, restart_required):
         del sys.modules["brdr"]
         print("brdr removed from sys_module")
     pipinstall_by_subprocess(python_exe, "brdr==" + brdr_version)
+    sys.modules.pop("brdr", None)
     import brdr
 
-    importlib.reload(brdr)
-    import brdr
-
-    print(f"reloaded version of brdr: {brdr.__version__}")
+    # brdr/__init__.py is re-found on sys.path, so this is the version QGIS
+    # will also load after a restart. If it is not the new one, an older brdr
+    # earlier on sys.path shadows the installation: a restart would only lead
+    # to the same install and restart request again.
+    print(f"reloaded version of brdr: {brdr.__version__} ({brdr.__file__})")
+    if brdr.__version__ != brdr_version:
+        raise RuntimeError(
+            f"brdr {brdr_version} was installed, but Python still loads "
+            f"brdr {brdr.__version__} from:\n{os.path.dirname(brdr.__file__)}\n"
+            "Remove that older brdr folder (or run 'pip uninstall brdr' with "
+            "the Python of QGIS) and restart QGIS."
+        )
     if restart_required:
         setattr(sys, BRDR_RESTART_REQUIRED_FLAG, True)
+    _PROGRESS.close()
     show_new_brdr_dialog(restart_required=restart_required)
     return restart_required
 
@@ -268,12 +736,27 @@ def install_package(python_exe, package):
 
 
 def import_modules():
+    try:
+        return _import_modules()
+    finally:
+        # Also when an installation failed: the error dialog comes next.
+        _PROGRESS.close()
+
+
+def _import_modules():
     # Keep the plugin disabled even if QGIS reloads brdrQ after the install.
     # This marker is cleared naturally when QGIS starts a fresh Python process.
     if getattr(sys, BRDR_RESTART_REQUIRED_FLAG, False):
         return True
 
-    sys.path.insert(0, site.getusersitepackages())
+    _prepend_to_sys_path(site.getusersitepackages())
+    # Packages installed into the plugin's deps (or fallback libs) folder
+    # must also be found after a restart; otherwise every QGIS start installs
+    # them again. deps is added last, so it comes first on sys.path.
+    if os.path.isdir(LIBS_DIR):
+        _prepend_to_sys_path(LIBS_DIR)
+    for site_dir in _deps_site_dirs_on_disk():
+        _prepend_to_sys_path(site_dir)
     python_exe = None
 
     def get_python_executable():
@@ -309,6 +792,11 @@ def import_modules():
     )
     try:
         import brdr
+
+        # Re-reads brdr/__init__.py from disk. Raises ModuleNotFoundError when
+        # the files of a loaded brdr are gone (e.g. libs/ removed by a plugin
+        # update), which is handled as a missing brdr.
+        importlib.reload(brdr)
     except ModuleNotFoundError as exc:
         if exc.name != "brdr":
             raise
@@ -318,7 +806,6 @@ def import_modules():
             get_python_executable(), restart_required=brdr_was_loaded
         )
     else:
-        importlib.reload(brdr)
         if brdr.__version__ != brdr_version:
             # Upgrade: older submodules/references can still be live in this
             # Python process, so keep the tools disabled until QGIS restarts.

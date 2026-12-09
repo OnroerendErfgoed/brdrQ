@@ -26,6 +26,8 @@ __author__ = "Karel Dieussaert / Onroerend Erfgoed"
 __date__ = "2024-10-11"
 __copyright__ = "(C) 2024 by Karel Dieussaert / Onroerend Erfgoed"
 
+import html
+
 from .qt_compat import (
     dialog_exec,
     qmessagebox_ok_button,
@@ -195,11 +197,17 @@ def show_error_dialog(e):
     msg = QMessageBox()
     msg.setIcon(qmessagebox_warning_icon())
     msg.setWindowTitle("Problem while installing or loading brdrQ")
+    details = str(e).strip() or type(e).__name__
+    # The first line says what went wrong; pip output stays in the details.
+    reason = html.escape(details.splitlines()[0])
     msg.setText("brdrQ could not be installed or loaded correctly.")
     msg.setInformativeText(
-        f"Please restart QGIS and try again. If installation still fails, report the problem at "
-        f"<a href='https://github.com/OnroerendErfgoed/brdrQ/issues'>the brdrQ issue tracker</a>."
+        f"<b>{reason}</b><br><br>"
+        "Click 'Show Details...' for the full message. Check the internet "
+        "connection, restart QGIS and try again. If installation still fails, "
+        "report the problem (with the details) at "
+        "<a href='https://github.com/OnroerendErfgoed/brdrQ/issues'>the brdrQ issue tracker</a>."
     )
-    msg.setDetailedText(str(e))
+    msg.setDetailedText(details)
     msg.setStandardButtons(qmessagebox_ok_button())
     dialog_exec(msg)
