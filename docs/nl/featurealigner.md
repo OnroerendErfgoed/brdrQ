@@ -30,7 +30,7 @@ Nieuw met brdrQ? Lees eerst [Begrippen](concepts.qmd), vooral [relevante afstand
 4. Kies de **object(en)** waarmee je wil werken, op een van deze manieren:
    * kies een object uit de lijst **Features** (gebruik het filtervak om te zoeken);
    * klik op `Select feature(s) on map` en klik een of meer objecten aan op de kaart;
-   * klik op `Select partial area on map` en teken een polygoon (dubbelklik of `Enter` om af te sluiten): alle objecten die de polygoon raken worden opgelijst, en de berekening wordt beperkt tot dat gebied. Klik opnieuw op de knop om het deelgebied te verwijderen.
+   * klik op `Select partial area on map` en teken een polygoon: alleen het deel van het object binnen die polygoon wordt uitgelijnd. Zie [Deelgebied](#deelgebied).
 5. Klik op een object in de lijst. brdrQ zoomt ernaartoe, laadt de referentie errond en berekent de predictions. Ze verschijnen in de lijst **Prediction(s)**, met de relevante afstand van elke prediction.
 6. Bekijk de predictions op de kaart: klik ze aan in de lijst, of verschuif de schuifbalk of het afstandsvak om het resultaat voor eender welke afstand te zien.
    * `Visualize` toont de predictions naast elkaar;
@@ -39,6 +39,35 @@ Nieuw met brdrQ? Lees eerst [Begrippen](concepts.qmd), vooral [relevante afstand
 8. Van gedachten veranderd? Klik op **`Reset Geometry`** om de originele geometrie terug te zetten. Heeft de laag een veld `brdrq_state`, dan wordt dat `to_update`.
 
 Het vak **Log** onderaan toont wat brdrQ doet en waarom iets niet lukte.
+
+## Deelgebied: slechts een deel van een object uitlijnen {#deelgebied}
+
+Soms moet maar één kant van een object de referentie volgen: bijvoorbeeld de grens met een straat die recent opnieuw werd opgemeten, terwijl de rest van de omtrek klopt en moet blijven zoals ze is. Met een **deelgebied** (partial area) zeg je aan brdrQ waar het de geometrie mag wijzigen.
+
+**Zo gebruik je het**
+
+1. Kies je laag en klik op **`Select partial area on map`**.
+2. Teken op de kaart een polygoon rond het deel dat mag wijzigen: klik om punten toe te voegen. Sluit af met een **dubbelklik** of **`Enter`** (minstens 3 punten).
+3. De polygoon blijft in het groen zichtbaar op de kaart. Alle objecten van de laag die de polygoon raken, verschijnen in de lijst **Features**. Is er maar één, dan wordt dat meteen geselecteerd.
+4. Klik op een object in de lijst. De predictions worden zoals gewoonlijk berekend, maar alleen voor het deel van het object binnen het deelgebied.
+5. Bewaar of reset de geometrie zoals gewoonlijk.
+
+**Wat er met het object gebeurt**
+
+* Het deel van het object **binnen** het deelgebied wordt uitgelijnd op de referentie.
+* Het deel **buiten** het deelgebied blijft ongewijzigd en wordt weer samengevoegd met het uitgelijnde deel. Het resultaat is één geometrie, die je zoals gewoonlijk bewaart.
+* brdrQ kijkt naar de referentie rond het deelgebied (binnen de relevante afstand), zodat het uitgelijnde deel aansluit op de referentie net buiten de polygoon.
+* Een object dat het deelgebied niet raakt, kan niet berekend worden: de log toont *"Selected feature does not intersect the partial processing area."*
+
+**Het deelgebied verwijderen**
+
+Zolang er een deelgebied actief is, heet de knop **`Reset partial area`**. Klik erop om het deelgebied te verwijderen: de volgende berekening gebruikt weer het hele object. Het deelgebied verdwijnt ook als je een andere laag kiest of de FeatureAligner sluit.
+
+**Tips**
+
+* Teken de polygoon iets ruimer dan de grens die je wil wijzigen, maar blijf weg van de grenzen die ongewijzigd moeten blijven.
+* Een deelgebied is handig voor grote objecten (bijvoorbeeld lange wegen of grote percelen): alleen het deel waaraan je werkt, wordt berekend.
+* Het deelgebied geldt voor elk object dat je berekent zolang het actief is. Verwijder het als je weer hele objecten wil uitlijnen.
 
 ## Instellingen
 

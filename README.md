@@ -31,21 +31,42 @@ Full documentation is available at <https://onroerenderfgoed.github.io/brdrQ/>.
 
 ## Installation
 
-* Windows-users: Use the QGIS PluginManager to install brdrQ from the official QGIS-repo:
-  <img src="docs/figures/plugin_list.png" width="50%" />
+### Requirements
 
-* Ubuntu/Linux/Mac: Please try to install brdrQ by using the QGIS PluginManager (see Windows-install). For newer
-  versions of Ubuntu/Linux it could be needed to run QGIS inside a virtual environment. You can use the following script
-  to create a virtual environment and run QGIS before following the installation steps
-  below: [linux_venv_qgis.sh](dist/linux_venv_qgis.sh). Usage of the plugin on Mac is not tested, and can give errors or
-  unexpected behaviour.
+- QGIS 3.36 or newer. QGIS 4 is supported as well.
+- Internet access at the first start, to install the Python library `brdr`, and for the reference sources that brdrQ
+  downloads on the fly (GRB, ADPF, OSM, cadastral parcels).
+- Windows, macOS or Linux. brdrQ is mainly tested on Windows; macOS and Linux are supported but less extensively
+  tested.
 
-### Pre-requisites
+### Install the plugin
 
-- 3.36 <= QGIS-version:  The plugin has been developed and tested based on QGIS 3.36. In older versions, the plugin might give
-  unexpected behaviour. The plugin is also QGIS4-compatible.
-- brdrQ is dependent on some other python packages (brdr,Shapely,...). If these packages are not found, the plugin
-  will attempt to install both 'brdr', 'shapely' and others from Pypi.
+1. In QGIS, open `Plugins` → `Manage and Install Plugins...`, search for **brdrQ** and click `Install Plugin`.
+
+   <img src="docs/figures/plugin_list.png" width="50%" />
+
+2. At its first start, brdrQ installs the Python library [`brdr`](https://github.com/OnroerendErfgoed/brdr) (the
+   calculation engine, brdrQ 1.1.0 uses brdr 0.18.0) and the packages it needs from PyPI. A progress window shows what is
+   being installed; you can cancel it at any time.
+3. When the installation is done, brdrQ asks you to **restart QGIS**. The brdrQ tools stay disabled until you do.
+
+The same happens after a plugin update that needs a newer `brdr`.
+
+brdrQ never changes the Python environment of QGIS itself, and needs no administrator rights:
+
+- **Windows**: packages are installed in your user folder for Python packages (`%APPDATA%\Python\PythonXY`), or in the
+  `libs` folder of the plugin when that is not possible.
+- **macOS and Linux**: packages are installed in the `deps` folder of the plugin.
+
+pip reuses the packages QGIS already provides and only installs what is missing or too old. A virtual environment is
+no longer needed.
+
+### Installation problems
+
+No internet, a company proxy or a managed PC can block the installation. See
+[Installation problems](https://onroerenderfgoed.github.io/brdrQ/qa.html#installation-problems) for the solutions,
+including a manual installation of `brdr`. Step-by-step instructions for new users are in
+[Getting started](https://onroerenderfgoed.github.io/brdrQ/getting-started.html).
 
 ## The brdrQ - PLUGIN
 
@@ -68,7 +89,7 @@ tools. You can find a link to the docs of each tool/script below.
 
 - A custom tool (feature-by-feature):
     - **FeatureAligner (predictor)**: Custom tool to align feature-by-feature based on
-      predictions [link to documentation](docs/featurealigner.md)
+      predictions, optionally limited to a partial area drawn on the map [link to documentation](docs/featurealigner.md)
 - a processing algorithm script (bulk):
     - **AutoCorrectBorders**:Processing algorithm to align polygons based on a specific relevant
       distance [link to documentation](docs/autocorrectborders.md)
@@ -93,15 +114,20 @@ brdrQ runs on QGIS 3 (Qt5) and QGIS 4 (Qt6). Always import Qt through `qgis.PyQt
 
 ### brdr
 
-A released python-package of `brdr` is automatically installed when installing the brdrQ-plugin.
+brdrQ requires one exact `brdr` version, set in `brdr_version` in `plugin/brdrq/brdrq_module_importer.py`. At startup
+the plugin checks the loaded `brdr`: when it is missing or has another version, that exact version is installed from
+PyPI (see [Installation](#installation)).
 
-A non-released (development-) version of `brdr` can be installed as QGIS-Python-site-package by:
+To test brdrQ with a non-released (development) version of `brdr`, install it in the user site of the QGIS Python,
+for example from the **OSGeo4W Shell** on Windows:
 
-f.e. 'C:\Program Files\QGIS 3.38.1>python -m pip install C:\x\x\x\x\brdr'
+```
+python -m pip install --user C:\path\to\brdr
+```
 
-the brdr-package is installed in a user-directory:
-
-f.e. 'C:\Users\x\AppData\Roaming\Python\Python312\site-packages'
+This installs `brdr` in your user folder (for example `C:\Users\x\AppData\Roaming\Python\Python312\site-packages`).
+The `__version__` of that development version must be equal to `brdr_version`; otherwise brdrQ replaces it with the
+released version at the next start. To develop against a new `brdr` version, change `brdr_version` as well.
 
 ## Comments and contributions
 

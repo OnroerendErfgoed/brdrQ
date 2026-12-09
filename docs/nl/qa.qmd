@@ -77,7 +77,7 @@ Bij de eerste start (en na een update die een nieuwere `brdr` nodig heeft) insta
 * *Geannuleerd of vastgelopen.* pip wordt gestopt na 10 minuten zonder voortgang of na 30 minuten in totaal. Herstart QGIS om opnieuw te proberen.
 * *Geen schrijfrechten.* brdrQ installeert in je eigen gebruikersmap, niet in de programmamap van QGIS, dus administratorrechten zijn niet nodig. Sommige beheerde pc's blokkeren dit; vraag het aan je IT-dienst.
 
-**Manuele installatie.** Blijft de automatische installatie mislukken, installeer `brdr` dan zelf met de Python van QGIS. Gebruik de exacte versie die je brdrQ nodig heeft: die staat in de foutmelding en in `About brdrQ` (brdrQ 1.0.1 gebruikt brdr 0.18.0).
+**Manuele installatie.** Blijft de automatische installatie mislukken, installeer `brdr` dan zelf met de Python van QGIS. Gebruik de exacte versie die je brdrQ nodig heeft: die staat in de foutmelding en in `About brdrQ` (brdrQ 1.1.0 gebruikt brdr 0.18.0).
 
 * Windows: open de **OSGeo4W Shell** (in de QGIS-map van het Startmenu) en voer uit:
 

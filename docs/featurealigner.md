@@ -30,7 +30,7 @@ New to brdrQ? Read [Concepts](concepts.qmd) first, especially [relevant distance
 4. Choose the **feature(s)** to work on, in one of these ways:
    * pick a feature from the **Features** list (use the filter box to search);
    * click `Select feature(s) on map` and click one or more features on the map;
-   * click `Select partial area on map` and draw a polygon (double-click or `Enter` to finish): all features that touch the polygon are listed, and the calculation is limited to that area. Click the button again to remove the partial area.
+   * click `Select partial area on map` and draw a polygon: only the part of the feature inside that polygon is aligned. See [Partial area](#partial-area).
 5. Click a feature in the list. brdrQ zooms to it, loads the reference around it and calculates the predictions. They appear in the **Prediction(s)** list, with the relevant distance of each prediction.
 6. Look at the predictions on the map: click them in the list, or move the slider or the distance box to see the result for any distance.
    * `Visualize` shows the predictions side by side;
@@ -39,6 +39,35 @@ New to brdrQ? Read [Concepts](concepts.qmd) first, especially [relevant distance
 8. Changed your mind? Click **`Reset Geometry`** to put the original geometry back. If the layer has a `brdrq_state` field, it becomes `to_update`.
 
 The **Log** box at the bottom shows what brdrQ is doing and why something did not work.
+
+## Partial area: align only part of a feature {#partial-area}
+
+Sometimes only one side of a feature needs to follow the reference: for example the border with a street that was recently measured again, while the rest of the outline is correct and must stay as it is. With a **partial area** you tell brdrQ where it may change the geometry.
+
+**How to use it**
+
+1. Choose your layer and click **`Select partial area on map`**.
+2. Draw a polygon on the map around the part that may change: click to add points. Finish with a **double-click** or **`Enter`** (at least 3 points).
+3. The polygon stays visible on the map in green. All features of the layer that touch the polygon are listed in the **Features** list. When there is only one, it is selected at once.
+4. Click a feature in the list. The predictions are calculated as usual, but only for the part of the feature inside the partial area.
+5. Save or reset the geometry as usual.
+
+**What happens to the feature**
+
+* The part of the feature **inside** the partial area is aligned to the reference.
+* The part **outside** the partial area is kept unchanged and is merged back with the aligned part. The result is one geometry, which you save as usual.
+* brdrQ looks at the reference around the partial area (within the relevant distance), so the aligned part connects to the reference just outside the polygon.
+* A feature that does not touch the partial area cannot be calculated: the log shows *"Selected feature does not intersect the partial processing area."*
+
+**Removing the partial area**
+
+While a partial area is active, the button reads **`Reset partial area`**. Click it to remove the partial area: the next calculation uses the whole feature again. The partial area is also removed when you choose another layer or close the FeatureAligner.
+
+**Tips**
+
+* Draw the polygon a little wider than the border you want to change, but keep away from the borders that must stay unchanged.
+* A partial area is useful for large features (for example long roads or big parcels): only the part you are working on is calculated.
+* The partial area applies to every feature you calculate while it is active. Remove it when you want to align whole features again.
 
 ## Settings
 

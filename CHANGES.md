@@ -1,8 +1,8 @@
-# v1.0.1
+# v1.1.0
 
+- New: FeatureAligner can limit the calculation to a partial area, selected on the map
 - Upgrade to brdr release version 0.18.0
 - Installation of brdr and its dependencies: progress dialog with cancel, time limits, clear restart message, no changes to the QGIS Python environment (user site on Windows, plugin `deps` folder on macOS/Linux) [#318 #321]
-- FeatureAligner: select a partial processing area on the map
 - Autocorrectborders/AutoUpdateBorders: new parameters `GENERATE_CORRECTION_LAYER` (optional review layer) and `LOAD_OUTPUT_LAYERS` (for Model Designer workflows)
 - Thematic IDs are validated: empty or duplicate IDs stop the run with a clear message; reference features with an empty or duplicate ID are skipped with a warning
 - A thematic layer without CRS or with a geographic CRS is refused with a clear message; a local reference layer in another CRS is reprojected (bulk tools)
