@@ -16,6 +16,8 @@ from qgis.PyQt.QtWidgets import (
 from qgis.core import (
     QgsProject,
     QgsCoordinateReferenceSystem,
+    QgsGeometry,
+    QgsRectangle,
     QgsVectorLayer,
 )
 from qgis.gui import QgsMapCanvas
@@ -23,7 +25,12 @@ from qgis.gui import QgsMapCanvas
 from .utilities import clear_settings_prefix, get_qgis_app
 from ..brdrq_dockwidget_featurealigner import brdrQDockWidgetFeatureAligner
 from ..brdrq_plugin import BrdrQPlugin
-from ..brdrq_utils import get_layer_by_name
+from ..brdrq_utils import (
+    BRDRQ_ORIGINAL_WKT_FIELDNAME,
+    geom_qgis_to_shapely,
+    get_layer_by_name,
+    get_original_geometry,
+)
 
 CANVAS: QgsMapCanvas
 QGISAPP, CANVAS, IFACE, PARENT = get_qgis_app()
@@ -203,6 +210,78 @@ class TestFlow(unittest.TestCase):
                 widget.onFeatureActivated(x)
             layers = project.mapLayers(validOnly=True)
             self.assertEqual(len(layers), initial_layer_count + 4)
+        finally:
+            project.removeAllMapLayers()
+            widget.close()
+
+    def test_partial_processing_area(self):
+        """Align only the part of a feature inside a partial processing area."""
+        project = QgsProject.instance()
+        clear_settings_prefix("brdrqfeaturealigner")
+        CANVAS.setDestinationCrs(QgsCoordinateReferenceSystem.fromEpsgId(31370))
+        path = os.path.join(os.path.dirname(__file__), "themelayer_e2e.geojson")
+        layer_theme = QgsVectorLayer(path, "themelayer_e2e")
+        project.addMapLayer(layer_theme)
+        ref_path = os.path.join(os.path.dirname(__file__), "referencelayer_test.geojson")
+        layer_reference = QgsVectorLayer(ref_path, "referencelayer_test")
+        project.addMapLayer(layer_reference)
+
+        brdrqplugin = BrdrQPlugin(IFACE)
+        widget = brdrQDockWidgetFeatureAligner(brdrqplugin, None)
+        try:
+            widget._initialize()
+            widget.startDock()
+            configure_local_reference(widget.settingsDialog, layer_reference)
+            widget.mMapLayerComboBox.setLayer(None)
+            widget.mMapLayerComboBox.setLayer(layer_theme)
+
+            feature = next(layer_theme.getFeatures())
+            original = get_original_geometry(feature, BRDRQ_ORIGINAL_WKT_FIELDNAME)
+            if original is None:
+                original = feature.geometry()
+            bbox = original.boundingBox()
+            # Processing area: the western half of the feature.
+            area = QgsGeometry.fromRect(
+                QgsRectangle(
+                    bbox.xMinimum() - 50,
+                    bbox.yMinimum() - 50,
+                    bbox.center().x(),
+                    bbox.yMaximum() + 50,
+                )
+            )
+            widget.handlePartialSelection(area, layer_theme, CANVAS)
+            self.assertIsNotNone(widget.processing_area_qgis)
+            self.assertEqual(
+                widget.pushButton_select_partial.text(), "Reset partial area"
+            )
+            self.assertGreaterEqual(widget.tableFeatures.rowCount(), 1)
+
+            for row in range(widget.tableFeatures.rowCount()):
+                widget.onFeatureActivated(row)
+                if widget.feature is not None and widget.feature.id() == feature.id():
+                    break
+            self.assertEqual(widget.feature.id(), feature.id())
+            results = widget.dict_processresults[feature.id()]
+            self.assertTrue(results)
+
+            # Outside the processing area the geometry must stay unchanged.
+            original_shapely = geom_qgis_to_shapely(original)
+            area_shapely = geom_qgis_to_shapely(area)
+            for distance, result in results.items():
+                changed = result["result"].symmetric_difference(original_shapely)
+                changed_outside = changed.difference(area_shapely.buffer(0.01))
+                self.assertLess(
+                    changed_outside.area,
+                    0.01,
+                    f"geometry changed outside the processing area at {distance}",
+                )
+
+            # Clicking the button again resets the processing area.
+            widget.activate_partialSelectTool()
+            self.assertIsNone(widget.processing_area_qgis)
+            self.assertNotEqual(
+                widget.pushButton_select_partial.text(), "Reset partial area"
+            )
         finally:
             project.removeAllMapLayers()
             widget.close()

@@ -17,6 +17,7 @@ from qgis.core import QgsSettings
 from qgis.gui import QgsMapCanvas
 
 from .utilities import (
+    clear_settings_prefix,
     find_reference_option_index,
     get_qgis_app,
     run_processing_or_skip,
@@ -30,6 +31,9 @@ Processing.initialize()
 
 class TestAutoCorrectBorders(unittest.TestCase):
     def setUp(self):
+        # Algorithms store their last parameters (e.g. LOAD_OUTPUT_LAYERS) as
+        # defaults: start every test from the plugin defaults.
+        clear_settings_prefix("brdrqautocorrectborders")
         self.provider = BrdrQProvider()
         QGISAPP.processingRegistry().addProvider(self.provider)
 
@@ -581,10 +585,10 @@ class TestAutoCorrectBorders(unittest.TestCase):
         featurecount = layer_theme.featureCount()
         assert len(output)==5
         for o in output.values():
-            for feature in o.getFeatures():
-                # Haal de geometrie op en converteer naar WKT
-                wkt = feature.geometry().asWkt()
-                print(wkt)
             assert isinstance(o,QgsVectorLayer)
-            assert o.featureCount()==featurecount
+            assert 0 <= o.featureCount() <= featurecount
+
+        # The main result retains the input record. Difference layers can be
+        # empty when BRDR returns no added or removed geometry for this case.
+        assert output["OUTPUT_RESULT"].featureCount() == featurecount
 

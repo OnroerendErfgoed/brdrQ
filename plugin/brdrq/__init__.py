@@ -26,7 +26,14 @@ __author__ = "Karel Dieussaert / Onroerend Erfgoed"
 __date__ = "2024-10-11"
 __copyright__ = "(C) 2024 by Karel Dieussaert / Onroerend Erfgoed"
 
-from .qt_compat import dialog_exec, qmessagebox_critical_icon, qmessagebox_ok_button
+import html
+
+from .qt_compat import (
+    dialog_exec,
+    qmessagebox_critical_icon,
+    qmessagebox_ok_button,
+    qmessagebox_warning_icon,
+)
 
 
 # noinspection PyPep8Naming
@@ -42,20 +49,88 @@ def classFactory(iface):  # pylint: disable=invalid-name
     try:
         if not python_version_compatibility(iface):
             print("failed python version check")
-            return None
+            return _PluginLoadFailure()
         if not qgis_version_compatibility(iface):
             print("failed qgis version check")
-            return None
+            return _PluginLoadFailure()
 
-        import_modules()
+        restart_required = import_modules()
+        if restart_required:
+            print("brdrQ tools disabled until QGIS is restarted")
+            return _RestartRequiredPlugin(iface)
         print("modules succesfully loaded")
         from .brdrq_plugin import BrdrQPlugin
 
         return BrdrQPlugin(iface)
     except Exception as e:
         show_error_dialog(e)
-        return None
+        # QGIS calls initGui() on the object returned by classFactory().
+        # Returning None makes QGIS raise a second, confusing
+        # "NoneType has no attribute initGui" error after the useful message.
+        return _PluginLoadFailure()
         # raise RuntimeError("Error initializing brdrQ-plugin") #better to raise Error or to return None?
+
+
+class _PluginLoadFailure:
+    """Placeholder preventing QGIS from calling initGui() on None."""
+
+    def initGui(self):
+        """QGIS requires this method even when plugin loading failed."""
+
+    def unload(self):
+        """Allow QGIS to unload the placeholder cleanly."""
+
+
+class _RestartRequiredPlugin:
+    """Expose a status button after brdr is installed."""
+
+    def __init__(self, iface):
+        self.iface = iface
+        self.toolbar = None
+        self.action = None
+
+    def initGui(self):
+        import os
+
+        from qgis.PyQt.QtGui import QIcon
+        from qgis.PyQt.QtWidgets import QAction
+
+        self.toolbar = self.iface.addToolBar("brdrQ")
+        self.toolbar.setObjectName("brdrQ")
+        icon_path = os.path.join(os.path.dirname(__file__), "icon_base.svg")
+        self.action = QAction(
+            QIcon(icon_path),
+            "brdrQ (restart required)",
+            self.iface.mainWindow(),
+        )
+        self.action.setToolTip(
+            "brdr was installed. Restart QGIS to enable the brdrQ tools."
+        )
+        self.action.triggered.connect(self.show_restart_message)
+        self.toolbar.addAction(self.action)
+
+    def show_restart_message(self):
+        from qgis.PyQt.QtWidgets import QMessageBox
+
+        msg = QMessageBox(self.iface.mainWindow())
+        msg.setIcon(qmessagebox_warning_icon())
+        msg.setWindowTitle("Restart QGIS to enable brdrQ")
+        msg.setText("The required brdr version has been installed successfully.")
+        msg.setInformativeText(
+            "Restart QGIS to load the full brdrQ toolbar and processing tools."
+        )
+        msg.setStandardButtons(qmessagebox_ok_button())
+        dialog_exec(msg)
+
+    def unload(self):
+        if self.toolbar is not None:
+            self.toolbar.clear()
+            self.iface.mainWindow().removeToolBar(self.toolbar)
+            self.toolbar.deleteLater()
+            self.toolbar = None
+        if self.action is not None:
+            self.action.deleteLater()
+            self.action = None
 
 
 def qgis_version_compatibility(iface):
@@ -123,20 +198,24 @@ def show_error_dialog(e):
     msg = QMessageBox()
     msg.setIcon(qmessagebox_critical_icon())
     msg.setWindowTitle("brdrQ could not start")
-    msg.setText("<b>brdrQ could not be loaded in this QGIS session.</b>")
+    details = str(e).strip() or type(e).__name__
+    # The first line says what went wrong; pip output stays in the details.
+    reason = html.escape(details.splitlines()[0])
+    msg.setText("<b>brdrQ could not be installed or loaded in this QGIS session.</b>")
     msg.setInformativeText(
-        "This usually happens when QGIS is still using an old Python library "
-        "or when a dependency was just installed or updated.<br><br>"
+        f"<b>{reason}</b><br><br>"
         "<b>What you can do:</b><br>"
-        "1. Close QGIS completely.<br>"
-        "2. Open QGIS again and enable brdrQ.<br>"
+        "1. Check the internet connection (brdrQ installs its Python packages "
+        "on first use).<br>"
+        "2. Close QGIS completely, open it again and enable brdrQ.<br>"
         "3. If this message appears again, update or reinstall brdrQ and check "
         "that your QGIS version is supported.<br><br>"
         "Your QGIS project and data were not changed by this startup error.<br><br>"
-        "If the problem persists, please report it at "
+        "If the problem persists, please report it with the text from "
+        "'Show Details...' at "
         "<a href='https://github.com/OnroerendErfgoed/brdrQ/issues'>"
         "https://github.com/OnroerendErfgoed/brdrQ/issues</a>."
     )
-    msg.setDetailedText(f"{type(e).__name__}: {e}")
+    msg.setDetailedText(f"{type(e).__name__}: {details}")
     msg.setStandardButtons(qmessagebox_ok_button())
     dialog_exec(msg)

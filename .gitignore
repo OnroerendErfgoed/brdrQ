@@ -198,3 +198,7 @@ symbology-style.db
 /poc_mfe/
 /cache
 /plugin/brdrq/test/cache
+
+# Python packages installed at runtime by brdrq_module_importer
+plugin/brdrq/libs/
+plugin/brdrq/deps/
