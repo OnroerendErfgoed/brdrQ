@@ -426,12 +426,17 @@ def add_boolean_parameter(
     description,
     default_value,
     advanced=False,
+    help_text=None,
 ):
+    # A boolean is shown as a checkbox, whose text does not render HTML: keep
+    # the description plain and put the explanation in the tooltip.
     parameter = QgsProcessingParameterBoolean(
         name,
         description,
         defaultValue=default_value,
     )
+    if help_text:
+        parameter.setHelp(help_text)
     _add_parameter(algorithm, parameter, advanced=advanced)
 
 

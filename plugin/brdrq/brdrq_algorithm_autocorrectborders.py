@@ -464,14 +464,24 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_boolean_parameter(
             algorithm=self,
             name="GENERATE_CORRECTION_LAYER",
-            description='<br>Generate CORRECTION review/workflow layer<br><i style="color: gray;">Creates an optional copy of the thematic layer with brdrq_state for review workflows. Disable this when you only need RESULT and DIFF layers.</i>',
+            description="Generate CORRECTION review/workflow layer",
+            help_text=(
+                "Creates an optional copy of the thematic layer with brdrq_state "
+                "for review workflows. Disable this when you only need RESULT and "
+                "DIFF layers."
+            ),
             default_value=self.default_generate_correction_layer,
             advanced=True,
         )
         add_boolean_parameter(
             algorithm=self,
             name="LOAD_OUTPUT_LAYERS",
-            description='<br>Load created layers in QGIS project<br><i style="color: gray;">Adds RESULT, DIFF and optional CORRECTION layers to the QGIS layer tree. Disable this when the algorithm is used as an intermediate step in Model Designer; outputs are still returned to the model.</i>',
+            description="Load created layers in QGIS project",
+            help_text=(
+                "Adds RESULT, DIFF and optional CORRECTION layers to the QGIS layer "
+                "tree. Disable this when the algorithm is used as an intermediate "
+                "step in Model Designer; outputs are still returned to the model."
+            ),
             default_value=self.default_load_output_layers,
             advanced=True,
         )

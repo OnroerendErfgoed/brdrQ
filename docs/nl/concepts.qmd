@@ -119,15 +119,25 @@ De bulktools maken nieuwe lagen en wijzigen je invoerlaag nooit:
 | :--- | :--- | :--- |
 | `not_changed` | Het resultaat is (bijna) gelijk aan het origineel. | Niets. |
 | `auto_updated` | brdrQ vond een betrouwbaar resultaat en paste het toe. | Niets, of een steekproef controleren. |
-| `to_review` | brdrQ paste een resultaat toe, maar iemand moet het bevestigen: het resultaat verschilt meer dan het review-percentage (standaard 10 %) van het origineel (symmetrisch verschil), er is meer dan één prediction voor het object, of het is een lijn- of puntresultaat. | Het object nakijken, bijvoorbeeld in FeatureAligner. |
+| `to_review` | brdrQ paste een resultaat toe, maar iemand moet het bevestigen: het resultaat verschilt meer dan het review-percentage (standaard 10 %) van het origineel (symmetrisch verschil), of het is een lijn- of puntresultaat. | Het object nakijken, bijvoorbeeld in FeatureAligner. |
 | `to_update` | brdrQ vond geen bruikbaar resultaat (een leeg of een onstabiel resultaat); de originele geometrie blijft behouden. | Het object manueel of in FeatureAligner uitlijnen. |
 | `manual_updated` | Een gebruiker koos en bewaarde een prediction in FeatureAligner. | Niets. |
 
 De originele geometrie wordt bewaard in het veld `brdrq_original_wkt`, zodat FeatureAligner ze altijd kan tonen en `Reset Geometry` ze kan terugzetten.
 
+Zie [Uitvoervelden](output-attributes.qmd) voor de betekenis van elk veld in deze lagen, en wat je ermee kunt doen.
+
 ## Metadata (brdr_metadata) {#metadata-brdr_metadata}
 
-Met `Add brdr_metadata` aan krijgt elk resultaat een veld `brdr_metadata` dat beschrijft hoe het gemaakt werd: welke referentie (en welke versie of datum), welke afstand en welke methode. Zo blijft het resultaat traceerbaar, en de [GRB Updater](autoupdateborders.md) gebruikt het later om alleen de objecten bij te werken waarvan de referentie intussen veranderd is.
+Elk resultaat kan een veld `brdr_metadata` krijgen dat beschrijft hoe het gemaakt werd: welke referentie (en welke versie of datum), welke afstand en welke methode. Zo blijft het resultaat traceerbaar, en de [GRB Updater](autoupdateborders.md) gebruikt het later om alleen de objecten bij te werken waarvan de referentie intussen veranderd is.
+
+Wanneer het toegevoegd wordt:
+
+| Tool | `brdr_metadata` |
+| :--- | :--- |
+| Autocorrectborders | Alleen met `Add METADATA to output` aan. |
+| AutoUpdateBorders | Altijd: de volgende update heeft het nodig. |
+| FeatureAligner | Alleen als je laag een veld `brdr_metadata` heeft (elke `CORRECTION_`-laag heeft er een). `Save Geometry` schrijft daar de metadata van het bewaarde resultaat als `Add brdr_metadata?` aan staat in de instellingen, en maakt het veld leeg als het uit staat (de oude waarde beschrijft de nieuwe geometrie niet meer). `Reset Geometry` maakt het ook leeg. |
 
 ## Waar staat mijn uitvoer? {#output-location}
 

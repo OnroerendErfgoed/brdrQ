@@ -19,6 +19,12 @@ import tempfile
 import threading
 import time
 
+try:  # shipped with pip and QGIS; only the install check needs it
+    from packaging.requirements import InvalidRequirement, Requirement
+except ImportError:  # pragma: no cover
+    InvalidRequirement = ValueError
+    Requirement = None
+
 from .qt_compat import (
     dialog_exec,
     qmessagebox_ok_button,
@@ -31,7 +37,7 @@ from .qt_compat import (
 # https://github.com/qgis/QGIS/issues/45646
 
 
-brdr_version = "0.18.0"
+brdr_version = "0.18.1"
 BRDR_RESTART_REQUIRED_FLAG = "_brdrq_brdr_restart_required"
 
 # Install target for dependencies:
@@ -422,23 +428,193 @@ DEPS_USERBASE = os.path.join(os.path.dirname(__file__), "deps")
 PROTECTED_PACKAGES = ("numpy",)
 
 
-def _qgis_distribution_version(name):
-    """Version of a package QGIS provides (not one installed by brdrQ)."""
-    own_dirs = tuple(
-        os.path.normcase(os.path.abspath(d))
+def _normalized_path(path):
+    return os.path.normcase(os.path.abspath(str(path)))
+
+
+def _is_within(path, root):
+    return path == root or path.startswith(root.rstrip("\\/") + os.sep)
+
+
+def _own_dirs():
+    """brdrQ's own folders: the plugin (with libs and deps)."""
+    return tuple(
+        _normalized_path(d)
         for d in (os.path.dirname(os.path.abspath(__file__)), LIBS_DIR, DEPS_USERBASE)
     )
+
+
+def _qgis_profile_dir():
+    """The QGIS profile folder. An installed brdrQ lives in
+    <profile>/python/plugins/<plugin>, which is reliable in every QGIS
+    context; QgsApplication is the fallback (e.g. a development checkout)."""
+    plugin_dir = os.path.dirname(os.path.abspath(__file__))
+    plugins_dir = os.path.dirname(plugin_dir)
+    python_dir = os.path.dirname(plugins_dir)
+    if (
+        os.path.basename(plugins_dir).lower() == "plugins"
+        and os.path.basename(python_dir).lower() == "python"
+    ):
+        return _normalized_path(os.path.dirname(python_dir))
     try:
-        distributions = importlib.metadata.distributions(name=name)
+        from qgis.core import QgsApplication
+
+        profile_dir = QgsApplication.qgisSettingsDirPath()
+    except Exception:
+        return None
+    return _normalized_path(profile_dir) if profile_dir else None
+
+
+def _is_foreign_package_dir(path, profile_dir=None):
+    """A package folder of another plugin: inside the QGIS profile folder, but
+    not one of brdrQ's own folders. For example the dependencies folder of
+    the qpip plugin, which it puts in front of sys.path and in PYTHONPATH.
+
+    brdrQ must neither reuse nor skip packages that only exist there: they
+    disappear as soon as that plugin stops loading them, and they can be
+    another version than the one brdrQ needs."""
+    if not path:
+        return False
+    profile_dir = profile_dir or _qgis_profile_dir()
+    if not profile_dir:
+        return False
+    path = _normalized_path(path)
+    if not _is_within(path, profile_dir):
+        return False
+    return not any(_is_within(path, own) for own in _own_dirs())
+
+
+def _clean_sys_path():
+    """sys.path without the package folders of other plugins."""
+    profile_dir = _qgis_profile_dir()
+    return [p for p in sys.path if not _is_foreign_package_dir(p, profile_dir)]
+
+
+def _pip_env(env=None):
+    """Environment for a pip subprocess without the package folders of other
+    plugins in PYTHONPATH, so pip installs what brdr needs in brdrQ's own
+    location instead of treating copies in those folders as installed."""
+    env = dict(env if env is not None else os.environ)
+    pythonpath = env.get("PYTHONPATH")
+    if pythonpath:
+        profile_dir = _qgis_profile_dir()
+        kept = [
+            p
+            for p in pythonpath.split(os.pathsep)
+            if p and not _is_foreign_package_dir(p, profile_dir)
+        ]
+        if kept:
+            env["PYTHONPATH"] = os.pathsep.join(kept)
+        else:
+            env.pop("PYTHONPATH", None)
+    return env
+
+
+@contextlib.contextmanager
+def _without_foreign_package_dirs():
+    """Hide the package folders of other plugins from pip running in-process."""
+    saved = list(sys.path)
+    sys.path[:] = _clean_sys_path()
+    importlib.invalidate_caches()
+    try:
+        yield
+    finally:
+        sys.path[:] = saved
+        importlib.invalidate_caches()
+
+
+def _qgis_distribution_version(name):
+    """Version of a package QGIS provides (not one installed by brdrQ, nor
+    one in the package folder of another plugin)."""
+    own_dirs = _own_dirs()
+    try:
+        distributions = importlib.metadata.distributions(
+            name=name, path=_clean_sys_path()
+        )
         for distribution in distributions:
-            location = os.path.normcase(
-                os.path.abspath(str(distribution.locate_file("")))
-            )
+            location = _normalized_path(distribution.locate_file(""))
             if not location.startswith(own_dirs):
                 return distribution.version
     except Exception:
         pass
     return None
+
+
+def _requirement_satisfied(requirement, path):
+    """None when `requirement` (a Requires-Dist line) is met by the first
+    distribution on `path`, or it does not apply here (an optional extra, or
+    an environment marker that does not match); otherwise the reason."""
+    if Requirement is None:
+        name = re.split(r"[<>=!~\[;( ]", requirement.strip(), maxsplit=1)[0]
+        if ";" in requirement and "extra" in requirement.split(";", 1)[1]:
+            return None
+        found = next(iter(importlib.metadata.distributions(name=name, path=path)), None)
+        return None if found is not None else f"{name} is missing"
+    try:
+        parsed = Requirement(requirement)
+    except InvalidRequirement:
+        return None
+    if parsed.marker is not None and not parsed.marker.evaluate({"extra": ""}):
+        return None  # optional extra (e.g. brdr[viz]) or another platform
+    found = next(
+        iter(importlib.metadata.distributions(name=parsed.name, path=path)), None
+    )
+    if found is None:
+        return f"{parsed.name} is missing"
+    if not parsed.specifier.contains(found.version, prereleases=True):
+        return f"{parsed.name} {found.version} does not meet {parsed.specifier}"
+    return None
+
+
+def _brdr_install_incomplete():
+    """Why the brdr installation depends on the package folder of another
+    plugin, or None when brdr and its direct requirements are met without
+    those folders (by brdrQ's own installation and the QGIS environment)."""
+    importlib.invalidate_caches()
+    clean_path = _clean_sys_path()
+    distribution = next(
+        (
+            d
+            for d in importlib.metadata.distributions(name="brdr", path=clean_path)
+            if d.version == brdr_version
+        ),
+        None,
+    )
+    if distribution is None:
+        return f"brdr {brdr_version} is only found in another plugin's folder"
+    for requirement in distribution.requires or []:
+        problem = _requirement_satisfied(requirement, clean_path)
+        if problem:
+            return (
+                f"{problem} outside another plugin's folder (brdr needs "
+                f"{requirement.split(';')[0].strip()})"
+            )
+    return None
+
+
+def _log_other_brdr_copies():
+    """Mention copies of brdr in the package folders of other plugins: brdrQ
+    does not use them, but they explain a different version elsewhere."""
+    profile_dir = _qgis_profile_dir()
+    foreign = [p for p in sys.path if _is_foreign_package_dir(p, profile_dir)]
+    if not foreign:
+        return
+    copies = [
+        f"brdr {d.version} in {d.locate_file('')}"
+        for d in importlib.metadata.distributions(name="brdr", path=foreign)
+    ]
+    if not copies:
+        return
+    message = (
+        "brdrQ uses its own brdr installation and ignores: "
+        + "; ".join(copies)
+        + ". This copy belongs to another plugin (for example qpip)."
+    )
+    print(message)
+    with contextlib.suppress(Exception):
+        from qgis.core import Qgis, QgsMessageLog
+
+        QgsMessageLog.logMessage(message, "brdrQ", Qgis.Info)
 
 
 def _protected_constraints(package):
@@ -465,6 +641,7 @@ def _deps_env(site_dir):
         if path
         and os.path.basename(path.rstrip("/\\")) in ("site-packages", "dist-packages")
         and os.path.normcase(os.path.abspath(path)) != own
+        and not _is_foreign_package_dir(path)
         and os.path.isdir(path)
     ]
     # brdrQ's own packages first: pip then updates those in place.
@@ -588,11 +765,14 @@ def _run_pip_install(
                 "pip runs inside QGIS: QGIS does not respond until it has finished."
             )
             _PROGRESS.process_events()
-            returncode, output = _run_pip_in_process(args)
+            with _without_foreign_package_dirs():
+                returncode, output = _run_pip_in_process(args)
             command_text = "pip " + " ".join(args)
         else:
             command = _pip_command(python_exe) + args
-            returncode, output = _run_pip_subprocess(command, package, env=env)
+            returncode, output = _run_pip_subprocess(
+                command, package, env=_pip_env(env)
+            )
             command_text = " ".join(command)
     finally:
         if constraints_path:
@@ -814,6 +994,15 @@ def install_brdr(python_exe, restart_required, previous_version=None):
             "Remove that older brdr folder (or run 'pip uninstall brdr' with "
             "the Python of QGIS) and restart QGIS."
         )
+    reason = _brdr_install_incomplete()
+    if reason:
+        # Checked after every install, so a repair can never repeat itself
+        # at each QGIS start.
+        raise RuntimeError(
+            f"brdr {brdr_version} was installed, but {reason}.\n"
+            "Install brdr manually with the Python of QGIS (see the brdrQ "
+            "Q&A, 'Installation problems') and restart QGIS."
+        )
     stale = _stale_loaded_modules()
     if stale:
         print(
@@ -915,8 +1104,18 @@ def _import_modules():
                 previous_version=brdr.__version__,
             )
         else:
-            restart_required = False
+            reason = _brdr_install_incomplete()
+            if reason:
+                # E.g. installed while another plugin (qpip) offered its own
+                # copies to pip: repair, so brdrQ no longer depends on them.
+                print(f"Repairing the brdr installation: {reason}.")
+                restart_required = install_brdr(
+                    get_python_executable(), restart_required=True
+                )
+            else:
+                restart_required = False
 
+    _log_other_brdr_copies()
     return restart_required
 
 

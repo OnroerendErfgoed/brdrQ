@@ -90,6 +90,8 @@ At its first start (and after an update that needs a newer `brdr`), brdrQ instal
 
 Then restart QGIS.
 
+**Other plugins with their own Python packages (for example qpip).** Some plugins install packages in a folder of your QGIS profile (qpip: `python/dependencies`) and put it in front of the Python path. brdrQ ignores such folders: it installs `brdr` and what it needs in its own location, and repairs an earlier installation that relied on them (once, followed by a restart). A `brdr` copy in such a folder is mentioned in the log (`View` → `Panels` → `Log Messages`, tab *brdrQ*), but not used.
+
 **"Python still loads brdr x.y.z from ..."** An older copy of `brdr` is found before the new one. Delete the folder named in the message (or run `python -m pip uninstall brdr` in the OSGeo4W Shell) and restart QGIS.
 
 ## CRS errors

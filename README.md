@@ -89,7 +89,7 @@ tools. You can find a link to the docs of each tool/script below.
 
 - A custom tool (feature-by-feature):
     - **FeatureAligner (predictor)**: Custom tool to align feature-by-feature based on
-      predictions, optionally limited to a partial area drawn on the map [link to documentation](docs/featurealigner.md)
+      predictions [link to documentation](docs/featurealigner.md)
 - a processing algorithm script (bulk):
     - **AutoCorrectBorders**:Processing algorithm to align polygons based on a specific relevant
       distance [link to documentation](docs/autocorrectborders.md)

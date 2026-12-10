@@ -1,0 +1,135 @@
+---
+title: "Uitvoervelden"
+lang: nl
+---
+
+# Uitvoervelden: wat brdrQ aan je data toevoegt
+
+brdrQ voegt velden toe aan de lagen die het maakt. Deze pagina somt elk veld op: wat het betekent, wanneer je het krijgt en wat je ermee kunt doen. Voor de lagen zelf, zie [Resultaten en workflowstatus](concepts.qmd#results-and-workflow-status).
+
+Velden die beginnen met `brdr_` komen uit de rekenbibliotheek *brdr*. Velden die beginnen met `brdrq_` voegt brdrQ toe voor de review-workflow.
+
+## Welke laag heeft welke velden? {#fields-per-layer}
+
+| Veldgroep | `RESULT_` | `DIFF_`, `DIFF_PLUS_`, `DIFF_MIN_` | `CORRECTION_` |
+| :--- | :---: | :---: | :---: |
+| [Identificatie en opmerkingen](#identification) | altijd | altijd | – |
+| [Grootte en vorm](#size-and-shape) | van het resultaat | van het verschil | – |
+| [Verandering t.o.v. het origineel](#change-indexes) | altijd | altijd | alleen `brdr_sym_diff_area_index(_perc)` |
+| [Stabiliteit en predictions](#stability-and-predictions) | deels altijd, deels met predictions | idem | – |
+| [Vergelijking met de vorige uitlijning](#comparison-with-metadata) | met predictions | met predictions | – |
+| [`brdr_evaluation`](#brdr_evaluation) | met predictions | met predictions | altijd (`not_evaluated` zonder predictions) |
+| [`brdr_observations`, `brdr_metadata`](#traceability) | zie daar | zie daar | `brdr_metadata` altijd als veld, gevuld als metadata aan staat |
+| [Workflowvelden](#workflow-fields) `brdrq_state`, `brdrq_original_wkt` | – | – | altijd |
+| Je eigen attributen | Autocorrectborders met `Add ATTRIBUTES to output` | idem | altijd (het is een kopie van je laag) |
+
+"Met predictions" betekent: Autocorrectborders met `Use predictions = PREDICTIONS`, en altijd in de GRB Updater (AutoUpdateBorders), die altijd predictions berekent.
+
+::: {.callout-note}
+In de `DIFF_`-lagen beschrijft elke rij de **verschil**geometrie van één object. De velden voor grootte en vorm (`brdr_area`, `brdr_perimeter`, `brdr_shape_index`) gaan over die verschilgeometrie; alle andere velden hebben dezelfde waarde als in `RESULT_`. Met predictions heeft een object waarvan het resultaat gelijk is aan het origineel geen rij in de `DIFF_`-lagen.
+:::
+
+## Identificatie en opmerkingen {#identification}
+
+| Veld | Type | Betekenis | Wat kun je ermee? |
+| :--- | :--- | :--- | :--- |
+| `brdr_id` | tekst | De waarde van het thematische ID van het object (het veld dat je koos als `Thematic ID`). | Het resultaat terugkoppelen aan je originele laag (`Attributen samenvoegen op veldwaarde`, of een join in de laageigenschappen). |
+| `brdr_remark` | tekst (lijst) | Opmerkingen uit de berekening, bijvoorbeeld `resulting geometry equal to original geometry`, `circle detected: original geometry returned`, `invalid processing result: empty geometry returned`, `resulting (multi) geometry has different amount of geometries`, `MULTIPLE_PREDICTIONS_ORIGINAL_RETURNED`, `NOT_EVALUATED_ORIGINAL_RETURNED`. `[]` betekent geen opmerkingen. | Filter op `"brdr_remark" <> '[]'` om de objecten te vinden waar iets bijzonders gebeurde. Een ander aantal deelgeometrieën (een deel verdween of werd gesplitst) is een controle waard. |
+
+## Grootte en vorm {#size-and-shape}
+
+| Veld | Type | Betekenis | Wat kun je ermee? |
+| :--- | :--- | :--- | :--- |
+| `brdr_area` | getal (m²) | Oppervlakte van de geometrie in deze laag. | Vergelijken met je eigen oppervlakteveld; in `DIFF_`-lagen: de grootte van de verandering. |
+| `brdr_perimeter` | getal (m) | Lengte van de grens (of van de lijn). | Resultaten met veel extra hoekpunten of rafelige grenzen opsporen: de omtrek stijgt terwijl de oppervlakte nauwelijks verandert. |
+| `brdr_shape_index` | getal (0–1) | Compactheid: 4π × oppervlakte / omtrek². 1 is een cirkel, waarden dicht bij 0 zijn lange smalle of zeer onregelmatige vormen. | In `DIFF_`-lagen betekent een heel lage waarde dat de verandering een dunne strook langs de grens is (een typische, onschuldige uitlijning). Een hogere waarde betekent dat er een compact stuk bijkwam of verdween: dat is een blik waard. |
+
+## Verandering t.o.v. het origineel {#change-indexes}
+
+Deze velden meten hoeveel het resultaat verschilt van je originele geometrie. Het zijn de nuttigste velden om te bepalen wat je moet nakijken.
+
+| Veld | Type | Betekenis | Wat kun je ermee? |
+| :--- | :--- | :--- | :--- |
+| `brdr_sym_diff_area_index` | getal (m²) | Oppervlakte van het symmetrisch verschil: alles wat erbij kwam **plus** alles wat wegviel. | De totale hoeveelheid verandering. Sorteer erop om met de grootste veranderingen te beginnen. |
+| `brdr_sym_diff_area_index_perc` | getal (%) | Het symmetrisch verschil als percentage van de originele oppervlakte. | De relatieve verandering. brdrQ vergelijkt deze waarde met `REVIEW_PERCENTAGE` om `to_review` te zetten. Gebruik ze voor een eigen selectie, bv. `"brdr_sym_diff_area_index_perc" > 5`. |
+| `brdr_diff_area_index` | getal (m²) | Verschil in oppervlakte tussen origineel en resultaat (absolute waarde). | Een kleine waarde bij een groot symmetrisch verschil betekent dat het object vooral *verschoof*: er kwam evenveel bij als er wegviel. |
+| `brdr_diff_area_index_perc` | getal (%) | Het oppervlakteverschil als percentage van de originele oppervlakte. | Controleren of een officiële oppervlakte niet te veel verandert, bv. bij percelen of zones met een juridische oppervlakte. |
+| `brdr_diff_length_index` | getal (m) | Verschil in omtrek (of lijnlengte) tussen origineel en resultaat (absolute waarde). | Voor lijnen is dit de belangrijkste maat voor verandering. |
+| `brdr_diff_length_index_perc` | getal (%) | Het lengteverschil als percentage van de originele lengte. | Idem, relatief. |
+
+In de `CORRECTION_`-laag zijn `brdr_sym_diff_area_index` en `brdr_sym_diff_area_index_perc` gelijk aan `-1` voor objecten met `brdrq_state = to_update`: er is geen bruikbaar resultaat, dus ook geen verandering om te meten.
+
+## Stabiliteit en predictions {#stability-and-predictions}
+
+Zie [Predictions en evaluatie](concepts.qmd#predictions-and-evaluation) voor het idee achter deze velden.
+
+| Veld | Type | Wanneer | Betekenis | Wat kun je ermee? |
+| :--- | :--- | :--- | :--- | :--- |
+| `brdr_relevant_distance` | getal (m) | altijd | De relevante afstand van dit resultaat. Zonder predictions is dat de afstand die je koos; met predictions is het de afstand van de gekozen prediction, vaak **kleiner** dan het maximum dat je instelde. | Zien hoe ver een object echt moest bewegen. Veel resultaten vlak bij het maximum wijzen erop dat het maximum te klein is (of dat de data niet bij de referentie past). |
+| `brdr_nr_calculations` | geheel getal | altijd | Aantal afstanden dat voor dit object berekend werd: 1 zonder predictions, bv. 31 met predictions tot 3 m (0, 0,1, …, 3,0). | Nagaan of het hele bereik doorzocht werd. |
+| `brdr_stability` | waar/onwaar | altijd | Waar als het resultaat niet verandert wanneer de afstand een beetje verandert: het resultaat is *stabiel*. | Een onstabiel resultaat hangt af van de exacte afstand en is minder betrouwbaar. In de `CORRECTION_`-laag krijgt een onstabiel polygoonresultaat `to_update`. |
+| `brdr_full_actual` | waar/onwaar | altijd (polygonen) | Waar als het resultaat volledig uit hele referentiepolygonen bestaat ("full reference"), bijvoorbeeld precies drie volledige percelen. | Een full-reference-resultaat is meestal een net, logisch resultaat. Gebruik het om resultaten sneller te aanvaarden. |
+| `brdr_prediction_score` | getal (0–100, of -1) | met predictions | Hoe betrouwbaar de prediction is. De basisscore is de lengte van het stabiele bereik als percentage van het doorzochte bereik: een resultaat dat gelijk blijft van 0,5 m tot 2,5 m binnen 0–3 m scoort ongeveer 67. Een full-reference-resultaat krijgt +50 (max. 100), behalve bij `Full reference strategy = NO_FULL_REFERENCE`. Een resultaat dat gelijk is aan de vorige uitlijning (zie verder) krijgt 100. `-1` betekent dat er geen prediction gekozen werd en de originele geometrie teruggegeven werd. | Sorteren of filteren: hoge scores kun je met minder controle aanvaarden, lage scores verdienen een blik. |
+| `brdr_prediction_count` | getal | met predictions | Aantal predictions (stabiele bereiken) gevonden voor dit object. Leeg als er geen gevonden werd. | 1 = één eenduidig antwoord. Meer dan 1 betekent dat er alternatieven waren; met `Prediction strategy = BEST` krijg je de beste, met `ALL` krijg je ze allemaal. |
+
+## Vergelijking met de vorige uitlijning {#comparison-with-metadata}
+
+Deze velden worden alleen gevuld als het object een `brdr_metadata`-waarde heeft van een vorige uitlijning, wat de [GRB Updater](autoupdateborders.md) gebruikt (veld `brdr_metadata field`). Ze vergelijken het nieuwe resultaat met het vorige. In Autocorrectborders bestaan ze (met predictions) maar blijven ze leeg.
+
+| Veld | Type | Betekenis | Wat kun je ermee? |
+| :--- | :--- | :--- | :--- |
+| `brdr_full_base` | waar/onwaar | Of de vorige uitlijning een full-reference-resultaat was. | Samen met `brdr_full_actual`: was full en is nog steeds full = het object volgde de referentie vroeger en doet dat nog steeds. |
+| `brdr_equal_reference_features` | waar/onwaar | Waar als het nieuwe resultaat dezelfde referentieobjecten gebruikt als de vorige uitlijning, elk met dezelfde volledig/gedeeltelijk-status. | Waar betekent dat het object nog steeds "dezelfde percelen" bedekt: een update die je meestal kunt aanvaarden. |
+| `brdr_od_alike` | waar/onwaar | Waar als het deel in het open domein (buiten de referentie) ongeveer gelijk is aan vroeger (minder dan 1 % verschil). | Onwaar betekent dat het object nu meer of minder straat/water/… bedekt dan vroeger. |
+| `brdr_diff_area` | getal (m²) | Grootste verschil, over alle referentieobjecten, tussen de overlap vroeger en nu. | Hoeveel de overlap met één referentieobject maximaal veranderde. |
+| `brdr_diff_percentage` | getal (%) | Idem, als percentage van de vroegere overlap. | Idem, relatief. |
+
+## brdr_evaluation {#brdr_evaluation}
+
+Het oordeel van brdr over het gekozen resultaat.
+
+| Waarde | Betekenis | Wat te doen? |
+| :--- | :--- | :--- |
+| `no_change` | De geometrie hoeft niet te veranderen (bijvoorbeeld: het GRB veranderde niet rond dit object). | Niets. |
+| `equality_by_id_and_full_reference` | Dezelfde referentieobjecten als de vorige uitlijning, en beide full reference. Het meest betrouwbare resultaat. | Aanvaarden. |
+| `equality_by_id` | Dezelfde referentieobjecten en hetzelfde open domein als de vorige uitlijning. | Aanvaarden. |
+| `equality_by_full_reference` | Zowel het vorige als het nieuwe resultaat zijn full reference. | Aanvaarden, of een steekproef nemen. |
+| `prediction_unique_full` | Precies één prediction, en die is full reference. | Meestal aanvaarden. |
+| `prediction_unique` | Precies één prediction. | Meestal aanvaarden; nakijken bij een grote verandering. |
+| `to_check_prediction_full` | Er werd een full-reference-prediction gekozen, maar er waren alternatieven. | Nakijken. |
+| `to_check_prediction_multi` | Meer dan één prediction; de beste werd gekozen (zie `brdr_prediction_count`). | Nakijken, en zo nodig een andere prediction kiezen in FeatureAligner. |
+| `to_check_prediction_multi_full` | Meer dan één prediction, minstens één full reference. | Nakijken. |
+| `to_check_original` | Meer dan één prediction en `Prediction strategy = ORIGINAL`: de originele geometrie werd teruggegeven. | Een prediction kiezen in FeatureAligner. |
+| `to_check_no_prediction` | Er werd geen stabiel resultaat gevonden; de originele geometrie werd teruggegeven. | Manueel of in FeatureAligner uitlijnen. |
+| `not_evaluated` | Er gebeurde geen evaluatie. Dat is normaal zonder predictions. | Gebruik `brdrq_state` en de verandervelden. |
+
+**Hoe `brdrq_state` eruit volgt.** In de `CORRECTION_`-laag zet brdrQ de status per object met deze regels, in deze volgorde:
+
+1. `no_change` → `not_changed`; `equality_...` → `auto_updated`.
+2. Leeg resultaat, of een onstabiel resultaat (`brdr_stability = false`) → `to_update`.
+3. Een stabiel lijn- of puntresultaat → `to_review` (lijnen en punten worden altijd nagekeken).
+4. `brdr_sym_diff_area_index_perc` boven `REVIEW_PERCENTAGE` → `to_review`.
+5. `brdr_sym_diff_area_index` onder 0,01 m² → `not_changed`.
+6. Anders → `auto_updated`.
+
+## Traceerbaarheid: brdr_observations en brdr_metadata {#traceability}
+
+| Veld | Type | Wanneer | Betekenis | Wat kun je ermee? |
+| :--- | :--- | :--- | :--- | :--- |
+| `brdr_observations` | tekst (JSON) | Autocorrectborders zonder predictions of met `Add METADATA to output`; altijd in AutoUpdateBorders | Een korte beschrijving van het resultaat in termen van de referentie: datum van de uitlijning, brdr-versie, referentiebron, de gebruikte referentieobjecten (met hun overlap en of ze volledig bedekt zijn), het deel in het open domein en of het resultaat full reference is. | Opzoeken welke referentieobjecten (bv. welke CAPAKEY's) een object bedekt, zonder ruimtelijke query. |
+| `brdr_metadata` | tekst (JSON) | Autocorrectborders met `Add METADATA to output`; altijd in AutoUpdateBorders; FeatureAligner met `Add brdr_metadata?` | Volledige traceerbaarheid volgens de SOSA/SSN-standaard: de "actuation" (wanneer, welke software en versie, welke methode en instellingen) en de observaties, inclusief de versiedatum van de gebruikte referentie. | **Behoud dit veld** wanneer je het resultaat in je eigen data overneemt: de GRB Updater gebruikt het later om alleen de objecten bij te werken waarvan de referentie sindsdien veranderde. Zie [Metadata](concepts.qmd#metadata-brdr_metadata). |
+
+## Workflowvelden (CORRECTION-laag) {#workflow-fields}
+
+| Veld | Type | Betekenis | Wat kun je ermee? |
+| :--- | :--- | :--- | :--- |
+| `brdrq_state` | tekst | De workflowstatus: `not_changed`, `auto_updated`, `to_review`, `to_update`, `manual_updated` (gezet door FeatureAligner) of `none`. Zie [Resultaten en workflowstatus](concepts.qmd#results-and-workflow-status). | De laag is op dit veld gestileerd. Filter op `to_review` en `to_update` voor je werklijst; volg de voortgang met het aantal objecten per waarde. |
+| `brdrq_original_wkt` | tekst (WKT) | De originele geometrie, voordat het resultaat werd toegepast. | FeatureAligner toont ze en `Reset Geometry` zet ze terug, ook in een latere sessie. Je kunt er ook een laag van de originele geometrieën van maken met de expressie `geom_from_wkt("brdrq_original_wkt")` (Geometrie via expressie). |
+
+## Tips voor het gebruik van de velden
+
+* **Werklijst**: filter in de `CORRECTION_`-laag op `"brdrq_state" IN ('to_review', 'to_update')` en open de objecten één voor één in FeatureAligner.
+* **Grootste veranderingen eerst**: sorteer `RESULT_` op `brdr_sym_diff_area_index` (aflopend).
+* **Steekproef van automatische resultaten**: neem een willekeurige steekproef van `auto_updated`-objecten met een lage `brdr_prediction_score` of `brdr_full_actual = false`.
+* **Rapportering**: de `DIFF_PLUS_`- en `DIFF_MIN_`-lagen met `brdr_area` geven per object hoeveel oppervlakte erbij kwam en wegviel.
+* **Behoud `brdr_metadata`** in je productiedata als je later de GRB Updater wilt gebruiken.

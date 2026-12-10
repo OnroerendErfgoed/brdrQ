@@ -180,8 +180,13 @@ class brdrQDockWidgetAligner(object):
                         feat.id(), ix_brdrq_original_wkt, original_geometry.asWkt()
                     )
                 if ix_brdr_metadata_fieldname >= 0:
+                    # Without 'Add brdr_metadata?' the result has no metadata:
+                    # clear the field, as the old value no longer describes
+                    # the saved geometry (same as Reset).
                     layer.changeAttributeValue(
-                        feat.id(), ix_brdr_metadata_fieldname, str(result["metadata"])
+                        feat.id(),
+                        ix_brdr_metadata_fieldname,
+                        str(result.get("metadata") or {}),
                     )
         except Exception as e:
             self.iface.messageBar().pushMessage(

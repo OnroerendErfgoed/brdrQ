@@ -23,7 +23,10 @@ from qgis.core import (
 from qgis.gui import QgsMapCanvas
 
 from .utilities import clear_settings_prefix, get_qgis_app
-from ..brdrq_dockwidget_featurealigner import brdrQDockWidgetFeatureAligner
+from ..brdrq_dockwidget_featurealigner import (
+    PARTIAL_AREA_ENABLED,
+    brdrQDockWidgetFeatureAligner,
+)
 from ..brdrq_plugin import BrdrQPlugin
 from ..brdrq_utils import (
     BRDRQ_ORIGINAL_WKT_FIELDNAME,
@@ -214,6 +217,31 @@ class TestFlow(unittest.TestCase):
             project.removeAllMapLayers()
             widget.close()
 
+    def test_partial_area_disabled(self):
+        """With PARTIAL_AREA_ENABLED off, the button is hidden and does nothing."""
+        self.assertFalse(PARTIAL_AREA_ENABLED)
+        project = QgsProject.instance()
+        clear_settings_prefix("brdrqfeaturealigner")
+        path = os.path.join(os.path.dirname(__file__), "themelayer_e2e.geojson")
+        layer_theme = QgsVectorLayer(path, "themelayer_e2e")
+        project.addMapLayer(layer_theme)
+        brdrqplugin = BrdrQPlugin(IFACE)
+        widget = brdrQDockWidgetFeatureAligner(brdrqplugin, None)
+        try:
+            widget._initialize()
+            widget.startDock()
+            widget.mMapLayerComboBox.setLayer(None)
+            widget.mMapLayerComboBox.setLayer(layer_theme)
+            self.assertFalse(widget.pushButton_select_partial.isVisibleTo(widget))
+            area = QgsGeometry.fromRect(layer_theme.extent())
+            widget.handlePartialSelection(area, layer_theme, CANVAS)
+            self.assertIsNone(widget.processing_area_qgis)
+            widget.activate_partialSelectTool()
+            self.assertIsNone(widget.processing_area_qgis)
+        finally:
+            project.removeAllMapLayers()
+            widget.close()
+
     def test_partial_processing_area(self):
         """Align only the part of a feature inside a partial processing area."""
         project = QgsProject.instance()
@@ -228,9 +256,13 @@ class TestFlow(unittest.TestCase):
 
         brdrqplugin = BrdrQPlugin(IFACE)
         widget = brdrQDockWidgetFeatureAligner(brdrqplugin, None)
+        # The partial area is switched off by default (PARTIAL_AREA_ENABLED):
+        # switch it on for this widget to test the functionality itself.
+        widget.partial_area_enabled = True
         try:
             widget._initialize()
             widget.startDock()
+            widget._update_partial_button_state()
             configure_local_reference(widget.settingsDialog, layer_reference)
             widget.mMapLayerComboBox.setLayer(None)
             widget.mMapLayerComboBox.setLayer(layer_theme)

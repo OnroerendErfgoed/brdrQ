@@ -24,6 +24,8 @@ website:
         menu:
           - text: Align to local reference
             href: howto-align-local-reference.qmd
+      - text: Output attributes
+        href: output-attributes.qmd
       - text: Q & A
         href: qa.qmd
 

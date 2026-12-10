@@ -119,15 +119,25 @@ The bulk tools create new layers and never change your input layer:
 | :--- | :--- | :--- |
 | `not_changed` | The result is (almost) identical to the original. | Nothing. |
 | `auto_updated` | brdrQ found a reliable result and applied it. | Nothing, or check a sample. |
-| `to_review` | brdrQ applied a result, but a person should confirm it: the result differs more than the review percentage (default 10 %) from the original (symmetrical difference), there is more than one prediction for the feature, or it is a line or point result. | Check the feature, for example in FeatureAligner. |
+| `to_review` | brdrQ applied a result, but a person should confirm it: the result differs more than the review percentage (default 10 %) from the original (symmetrical difference), or it is a line or point result. | Check the feature, for example in FeatureAligner. |
 | `to_update` | brdrQ found no usable result (an empty or an unstable result); the original geometry is kept. | Align the feature by hand or in FeatureAligner. |
 | `manual_updated` | A user chose and saved a prediction in FeatureAligner. | Nothing. |
 
 The original geometry is kept in the field `brdrq_original_wkt`, so FeatureAligner can always show it and `Reset Geometry` can restore it.
 
+See [Output attributes](output-attributes.qmd) for the meaning of every field in these layers, and what you can do with it.
+
 ## Metadata (brdr_metadata) {#metadata-brdr_metadata}
 
-With `Add brdr_metadata` switched on, every result gets a field `brdr_metadata` that describes how it was made: which reference (and which version or date), which distance and which method. This makes the result traceable, and the [GRB Updater](autoupdateborders.md) uses it later to update only the features whose reference has changed since.
+Every result can get a field `brdr_metadata` that describes how it was made: which reference (and which version or date), which distance and which method. This makes the result traceable, and the [GRB Updater](autoupdateborders.md) uses it later to update only the features whose reference has changed since.
+
+When it is added:
+
+| Tool | `brdr_metadata` |
+| :--- | :--- |
+| Autocorrectborders | Only with `Add METADATA to output` switched on. |
+| AutoUpdateBorders | Always: the next update needs it. |
+| FeatureAligner | Only when your layer has a `brdr_metadata` field (every `CORRECTION_` layer has one). `Save Geometry` writes the metadata of the saved result there when `Add brdr_metadata?` is on in the settings, and empties the field when it is off (the old value no longer describes the new geometry). `Reset Geometry` empties it too. |
 
 ## Output location {#output-location}
 

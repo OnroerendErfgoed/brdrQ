@@ -26,103 +26,93 @@ Model Designer.
 4. Kies of je workflow de directe `brdrQ_RESULT_`/`brdrQ_DIFF_`-output gebruikt, of de optionele `CORRECTION_`-reviewlaag.
 5. Zet in Model Designer `LOAD_OUTPUT_LAYERS=False` wanneer dit algoritme alleen een tussenstap is.
 
+## Hoe werkt het?
+
+1. brdrQ leest de GRB-versiedatum van elk object uit het [brdr_metadata-veld](#brdr_metadata-veld).
+2. Het vraagt aan de GRB-dienst welke GRB-objecten van het gekozen type veranderden **sinds de oudste van die datums**, en houdt alleen de objecten over die binnen de relevante afstand van zo'n verandering liggen. Zonder bruikbare datums wordt elk object verwerkt.
+3. Voor die objecten berekent het het resultaat op de relevante afstand. Een object waarvan het resultaat gelijk is aan de huidige geometrie krijgt `brdr_evaluation = no_change`.
+4. Voor de andere objecten berekent en evalueert het predictions voor elke afstand van 0 tot de relevante afstand (stappen van 10 cm), en vergelijkt ze met de vorige uitlijning uit `brdr_metadata`. Een resultaat dat dezelfde GRB-objecten bedekt als vroeger (`equality_...`) is het meest betrouwbaar.
+
 ## Parametergids
 
+De parameters volgen de volgorde van het toolvenster. De meeste staan in het deel **Geavanceerde parameters**. Verschillende parameters werken zoals in Autocorrectborders; de uitleg hieronder focust op wat ze betekenen voor een update.
+
 ### Thematic Layer
-- **Definitie**: Invoerlaag met bestaande uitgelijnde geometrieen die geactualiseerd moeten worden.
-- **Waarom gebruiken**: Bepaalt welke objecten naar een recentere referentiesituatie gemigreerd worden.
-- **Mogelijke keuzes**: Vectorlaag in geprojecteerde CRS met stabiele geometrie.
-- **Gevolg**: Invoerkwaliteit bepaalt rechtstreeks de betrouwbaarheid van de update.
+De laag met objecten die eerder op het GRB uitgelijnd werden. Polygonen, lijnen of punten, in een geprojecteerd CRS in meter (Belgian Lambert 72 of 2008). Vink `Alleen geselecteerde objecten` aan om alleen de geselecteerde objecten bij te werken. Je inputlaag wordt nooit aangepast.
 
-### Thematic ID
-- **Definitie**: Unieke feature-sleutel.
-- **Waarom gebruiken**: Houdt herkomst en opvolging stabiel over meerdere updatecycli.
-- **Mogelijke keuzes**: Uniek tekst- of numeriek veld.
-- **Gevolg**: Niet-unieke IDs verlagen traceerbaarheid en reviewkwaliteit.
+### Thematic ID (unique!)
+Een veld met een unieke, ingevulde waarde voor elk object. De tool stopt en somt lege of dubbele waarden op. Gebruik hetzelfde ID als in je productiedata, zodat je de update daar kunt terugbrengen.
 
-### Reference Layer
-- **Definitie**: Keuze van het GRB-referentietype voor de update.
-- **Waarom gebruiken**: Zorgt dat je thematische objecten tegen de juiste referentieklasse worden geactualiseerd.
-- **Mogelijke keuzes**: `ADP`, `GBG`, `KNW`.
-- **Gevolg**: Een fout referentietype leidt tot inhoudelijk foutieve updates.
+### Reference (GRB-type)
+De GRB-laag die je data volgt. De lijst wordt uit de GRB-dienst gelezen.
 
-### Relevant Distance (meters)
-- **Definitie**: Maximale verschuiving bij het zoeken naar updatekandidaten.
-- **Waarom gebruiken**: Begrenst hoe agressief geometrie mag worden aangepast.
-- **Mogelijke keuzes**: Meestal `3-5`; hoger voor ruwe legacydata.
-- **Gevolg**: Hogere waarde geeft meer kandidaten, maar ook meer ambiguiteit.
+| Keuze | Wanneer gebruiken? |
+| :--- | :--- |
+| `ADP` (administratieve percelen) | Data getekend op percelen: perceelsgebonden zones, vergunningen, eigendom, … De meest gebruikte keuze. |
+| `GBG` (gebouwen) | Data getekend op gebouwen. |
+| `KNW` (kunstwerken) | Data getekend op bruggen, tunnels, muren, … |
+| `WBN` (wegbaan), `WGO` (wegopdeling), andere types | Data getekend op deze GRB-lagen. |
+
+**Impact:** kies het type waarop je data uitgelijnd werd. Een verkeerd type vindt andere wijzigingen en trekt je grenzen naar andere objecten.
+
+### Relevant distance (m)
+Standaard 3 m. Twee rollen:
+
+* **Welke objecten gecontroleerd worden**: alleen objecten binnen deze afstand van een GRB-wijziging worden verwerkt.
+* **Hoe ver grenzen mogen verschuiven**: de maximale afstand van de predictions (alle afstanden van 0 tot deze waarde worden berekend, in stappen van 10 cm).
+
+| Keuze | Effect |
+| :--- | :--- |
+| klein (1–2 m) | Alleen kleine GRB-correcties worden gevolgd; minder objecten gecontroleerd; sneller. |
+| middel (2–5 m) | Typische GRB-updates (opnieuw ingemeten perceelsgrenzen) worden gevolgd. Goed vertrekpunt. |
+| groot (> 5 m) | Ook grote GRB-wijzigingen worden gevolgd (nieuwe perceelsplitsingen, hertekende gebouwen), maar meer alternatieven en meer na te kijken. |
 
 ### Prediction Strategy
-- **Definitie**: Uitvoerbeleid wanneer meerdere kandidaatvoorspellingen bestaan.
-- **Waarom gebruiken**: Balans tussen deterministische output en analysemogelijkheden.
-- **Mogelijke keuzes**: BEST, ALL, ORIGINAL.
-- **Gevolg**: `BEST` is productiegericht; `ALL` vergroot analyse/review; `ORIGINAL` is veilige fallback.
+Wat er in de uitvoer komt als een object meer dan één prediction heeft.
+
+| Keuze | Wat gebeurt er? | Wanneer gebruiken? |
+| :--- | :--- | :--- |
+| `BEST` (standaard) | Eén resultaat per object: de prediction met de hoogste score. | Productie. |
+| `ALL` | Elke prediction wordt een rij (meerdere rijen per `brdr_id`). Geen `CORRECTION_`-laag. | Analyse van moeilijke gevallen. |
+| `ORIGINAL` | Bij meer dan één prediction blijft de huidige geometrie behouden (`to_check_original`). | Als je alleen zekere updates automatisch wilt laten toepassen. |
 
 ### Full Reference Strategy
-- **Definitie**: Voorkeurssterkte voor kandidaten met volledige referentie-overlap.
-- **Waarom gebruiken**: Verhoogt topologische zekerheid.
-- **Mogelijke keuzes**: `ONLY_FULL_REFERENCE`, `PREFER_FULL_REFERENCE`, `NO_FULL_REFERENCE`.
-- **Gevolg**: Striktere instellingen beperken risico, maar kunnen alternatieven onderdrukken.
+Hoeveel gewicht een prediction krijgt die volledig uit hele GRB-polygonen bestaat (bijvoorbeeld precies drie volledige percelen).
 
-### Open Domain Strategy
-- **Definitie**: Gedrag voor Open Domain buiten referentiedekking.
-- **Waarom gebruiken**: Stemt resultaten af op beleid rond niet-gedekte zones.
-- **Mogelijke keuzes**: `EXCLUDE`, `ASIS`, `SNAP_INNER_SIDE`, `SNAP_ALL_SIDE`.
-- **Gevolg**: Bepaalt of en hoe grensdelen buiten referentie behouden of aangepast worden.
+| Keuze | Wat gebeurt er? | Wanneer gebruiken? |
+| :--- | :--- | :--- |
+| `ONLY_FULL_REFERENCE` | Alleen full-reference-predictions blijven over; anders blijft de huidige geometrie behouden. | Data die uit hele percelen moet bestaan. |
+| `PREFER_FULL_REFERENCE` | Full-reference-predictions krijgen +50 op hun score en winnen meestal. | Data die meestal hele percelen volgt. |
+| `NO_FULL_REFERENCE` (standaard) | Geen voorkeur; stabiliteit en de vergelijking met de vorige uitlijning tellen. | Data die door percelen snijdt. |
 
-### Snap Strategy
-- **Definitie**: Snap-striktheid naar referentievertices.
-- **Waarom gebruiken**: Verhoogt structurele passing, vooral bij lijn/punt-achtige situaties.
-- **Mogelijke keuzes**: `NO_PREFERENCE`, `PREFER_VERTICES`, `PREFER_ENDS_AND_ANGLES`, `ONLY_VERTICES`.
-- **Gevolg**: Striktere settings verbeteren vertexcorrectheid maar verkleinen flexibiliteit.
+### Processor, Open Domain Strategy, Snap Strategy, Threshold overlap percentage
+Deze werken precies zoals in Autocorrectborders; zie [Processor](autocorrectborders.md#processor), [Open Domain Strategy](autocorrectborders.md#open-domain-strategy), [Snap Strategy](autocorrectborders.md#snap-strategy) en [Threshold overlap percentage](autocorrectborders.md#threshold-overlap-percentage).
 
-### Processor
-- **Definitie**: Keuze van de verwerkingsengine.
-- **Waarom gebruiken**: Optimaliseert runtime en performantie.
-- **Mogelijke keuzes**: `AlignerGeometryProcessor`, `NetworkGeometryProcessor`, `SnapGeometryProcessor`.
-- **Gevolg**: Juiste keuze geeft stabielere doorlooptijd.
+Gebruik voor een update **dezelfde instellingen als bij de oorspronkelijke uitlijning**: een andere open-domeinstrategie verandert het resultaat ook waar het GRB niet veranderde.
 
-### Threshold overlap percentage (%)
-- **Definitie**: Fallback overlapdrempel bij onduidelijke relevantie.
-- **Waarom gebruiken**: Maakt randgeval-beslissingen consistenter.
-- **Mogelijke keuzes**: 0-100.
-- **Gevolg**: Hogere drempel = strengere acceptatie.
+### brdr_metadata-veld {#brdr_metadata-veld}
+- **Wat het is**: het veld met de `brdr_metadata` die brdrQ schreef toen de data eerder uitgelijnd werd: door een eerdere run van AutoUpdateBorders (die het altijd schrijft), of door Autocorrectborders met `Add METADATA to output` aan. Het bevat de datum van de GRB-versie waarop het object uitgelijnd werd, en welke GRB-objecten het bedekte.
+- **Waarom het belangrijk is**: met deze datum lijnt de GRB Updater alleen de objecten opnieuw uit die in de buurt liggen van GRB-wijzigingen **sinds** die datum. Alle andere objecten blijven zoals ze zijn; dat is sneller en vermijdt onnodige wijzigingen. De bewaarde GRB-objecten dienen ook om een update te herkennen die dezelfde percelen bedekt als vroeger (`equality_by_id`), die je met vertrouwen kunt aanvaarden.
 
-### REVIEW_PERCENTAGE
-- **Definitie**: Wijzigingsdrempel voor classificatie naar review.
-- **Waarom gebruiken**: Stuurt de QA-werklast.
-- **Mogelijke keuzes**: Lager voor striktere controle, hoger voor meer automatisatie.
-- **Gevolg**: Bepaalt direct hoeveel records in review terechtkomen.
-
-### Generate CORRECTION review/workflow layer
-- **Definitie**: Bepaalt of brdrQ een extra `CORRECTION_`-laag met `brdrq_state` aanmaakt.
-- **Waarom gebruiken**: De laag ondersteunt manuele opvolging na een updaterun.
-- **Mogelijke keuzes**: True wanneer je een review-/werklaag wil; False wanneer `brdrQ_RESULT_` en `brdrQ_DIFF_` volstaan.
-- **Gevolg**: Uitzetten houdt updateruns eenvoudiger. De berekende resultaat- en verschil-lagen veranderen hierdoor niet.
-
-### Load created layers in QGIS project
-- **Definitie**: Bepaalt of brdrQ de gemaakte `brdrQ_RESULT_`-, `brdrQ_DIFF_`- en optionele `CORRECTION_`-lagen toevoegt aan het QGIS-project/de lagenlijst.
-- **Waarom gebruiken**: Houdt interactieve updateruns handig, maar laat propere Processing Model Designer-workflows toe.
-- **Mogelijke keuzes**: True voor normaal QGIS-gebruik; False wanneer een volgende modelstap de outputs gebruikt en je geen tussenlagen in het lagenpaneel wil.
-- **Gevolg**: Uitzetten verhindert niet dat outputs gemaakt of aan Processing teruggegeven worden. Het slaat alleen het automatisch laden in het QGIS-project over.
+| Keuze | Wat gebeurt er? |
+| :--- | :--- |
+| `brdr_metadata` (standaard) of een ander veld met brdr-metadata | Alleen objecten bij GRB-wijzigingen sinds hun datum worden verwerkt; resultaten worden vergeleken met de vorige uitlijning. |
+| leeg, een ontbrekend veld, of objecten zonder bruikbare datum | **Elk** object wordt opnieuw op het actuele GRB uitgelijnd, zonder vergelijking. Dat werkt ook, maar duurt langer en kan ook objecten veranderen waar het GRB niet veranderde. |
 
 ### Work Folder
-- **Definitie**: Map voor de uitvoerbestanden en het logboek van elke run: `<werkmap>/brdrqautoupdateborders/<datum-tijd>/`.
-- **Waarom gebruiken**: Elke run krijgt een eigen map, zodat eerdere resultaten nooit overschreven worden.
-- **Mogelijke keuzes**: Standaard `brdrQ`. Een relatief pad wordt in de map van je QGIS-project geplaatst (of in je thuismap als het project niet bewaard is). Gebruik een volledig pad om een andere plaats te kiezen.
-- **Gevolg**: Kan er niet in de map geschreven worden, dan wordt een tijdelijke map gebruikt, met een waarschuwing. Het logboek van elke run toont de map. Zie [Waar staat mijn uitvoer?](concepts.qmd#output-location).
+Map voor de uitvoerbestanden en het log van elke run: `<werkmap>/brdrqautoupdateborders/<datum-tijd>/`. Standaard `brdrQ`. Een relatief pad komt in de map van je QGIS-project (of je persoonlijke map als het project niet bewaard is). Kan er niet in de map geschreven worden, dan wordt een tijdelijke map gebruikt, met een waarschuwing. Zie [Waar staat mijn uitvoer?](concepts.qmd#output-location).
 
-### brdr_metadata-veld
-- **Definitie**: Veld met de `brdr_metadata` die brdrQ wegschreef toen de data eerder werd uitgelijnd (met `Add brdr_metadata` aan). Het bevat de datum van de GRB-versie waarop het object werd uitgelijnd.
-- **Waarom gebruiken**: Met die datum lijnt de GRB Updater alleen de objecten opnieuw uit die in de buurt liggen van GRB-wijzigingen **sinds** die datum. Alle andere objecten blijven zoals ze zijn; dat is sneller en vermijdt onnodige wijzigingen.
-- **Mogelijke keuzes**: De veldnaam (standaard `brdr_metadata`), of leeg.
-- **Gevolg**: Is het veld leeg of ontbreekt het, of heeft een object geen bruikbare datum, dan wordt **elk** object opnieuw uitgelijnd op het actuele GRB. Dat werkt ook, maar duurt langer en kan ook objecten wijzigen waar het GRB niet veranderde.
+### REVIEW_PERCENTAGE (%)
+Standaard 10. In de `CORRECTION_`-laag krijgt een update die een object meer dan dit percentage verandert (`brdr_sym_diff_area_index_perc`) `to_review` in plaats van `auto_updated`. Lager = meer na te kijken, hoger = meer automatisch aanvaard. Het verandert de geometrie niet.
+
+### Generate CORRECTION review/workflow layer
+Standaard aan. Maakt de `CORRECTION_`-laag: een kopie van je laag met de update toegepast en de velden `brdrq_state`, `brdrq_original_wkt`, `brdr_evaluation`, `brdr_metadata` en het veranderingspercentage. Zet het uit als je alleen `brdrQ_RESULT_` en `brdrQ_DIFF_` gebruikt. Wordt niet gemaakt met `Prediction Strategy = ALL`.
+
+### Load created layers in QGIS project
+Standaard aan. Zet het uit in Model Designer als de uitvoer naar een volgende stap gaat en niet in het lagenpaneel moet verschijnen.
 
 ### Write extra logging (from brdr-log)
-- **Definitie**: Uitgebreide logging van het algoritme.
-- **Waarom gebruiken**: Ondersteunt diagnose en troubleshooting.
-- **Mogelijke keuzes**: False/True.
-- **Gevolg**: Meer inzicht bij fouten, met grotere logbestanden.
+Standaard uit. Schrijft het gedetailleerde brdr-log naar een bestand in de werkmap, om uit te zoeken waarom een object (niet) bijgewerkt werd.
 
 ## Aanbevolen presets
 - **Stabiele productie-update**: `PREDICTION_STRATEGY=BEST`, `FULL_REFERENCE_STRATEGY=PREFER_FULL_REFERENCE`, `Relevant Distance=3-5`.
@@ -146,6 +136,8 @@ De belangrijkste outputlagen zijn:
 * `brdrQ_DIFF_PLUS_...`: verschillen (+).
 * `brdrQ_DIFF_MIN_...`: verschillen (-).
 * optioneel `CORRECTION_...`: workflowlaag op basis van de thematische laag, met aangepaste geometrieen en `brdrq_state` voor review.
+
+AutoUpdateBorders voegt **altijd** het veld `brdr_metadata` toe aan de resultaten (er is geen optie om het uit te zetten). Het bevat de datum van de GRB-versie waarop elk object werd uitgelijnd, zodat de volgende run het kan gebruiken als [brdr_metadata-veld](#brdr_metadata-veld) en alleen de objecten bijwerkt waar het GRB sindsdien veranderde. Behoud dit veld wanneer je de resultaten in je eigen data overneemt. Zie [Metadata](concepts.qmd#metadata-brdr_metadata).
 
 De `brdrQ_RESULT_`- en `brdrQ_DIFF_`-lagen zijn de primaire tooloutput. Je kan die rechtstreeks gebruiken zonder iets met de `CORRECTION_`-laag te doen.
 
@@ -189,3 +181,7 @@ output = processing.run(
     },
 )
 ```
+
+## Uitvoervelden
+
+De velden in de uitvoerlagen worden uitgelegd op een aparte pagina: [Uitvoervelden](output-attributes.qmd). Voor de GRB Updater zijn vooral de velden in [Vergelijking met de vorige uitlijning](output-attributes.qmd#comparison-with-metadata) nuttig: ze vertellen of een object nog dezelfde GRB-objecten bedekt als vroeger.

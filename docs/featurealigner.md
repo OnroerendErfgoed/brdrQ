@@ -30,7 +30,6 @@ New to brdrQ? Read [Concepts](concepts.qmd) first, especially [relevant distance
 4. Choose the **feature(s)** to work on, in one of these ways:
    * pick a feature from the **Features** list (use the filter box to search);
    * click `Select feature(s) on map` and click one or more features on the map;
-   * click `Select partial area on map` and draw a polygon: only the part of the feature inside that polygon is aligned. See [Partial area](#partial-area).
 5. Click a feature in the list. brdrQ zooms to it, loads the reference around it and calculates the predictions. They appear in the **Prediction(s)** list, with the relevant distance of each prediction.
 6. Look at the predictions on the map: click them in the list, or move the slider or the distance box to see the result for any distance.
    * `Visualize` shows the predictions side by side;
@@ -39,6 +38,10 @@ New to brdrQ? Read [Concepts](concepts.qmd) first, especially [relevant distance
 8. Changed your mind? Click **`Reset Geometry`** to put the original geometry back. If the layer has a `brdrq_state` field, it becomes `to_update`.
 
 The **Log** box at the bottom shows what brdrQ is doing and why something did not work.
+
+<!-- Partial area: hidden while PARTIAL_AREA_ENABLED = False in plugin/brdrq/brdrq_dockwidget_featurealigner.py.
+Restore this section, and this bullet in step 4 of the step-by-step list, when the feature is switched on again:
+   * click `Select partial area on map` and draw a polygon: only the part of the feature inside that polygon is aligned. See [Partial area](#partial-area).
 
 ## Partial area: align only part of a feature {#partial-area}
 
@@ -69,24 +72,63 @@ While a partial area is active, the button reads **`Reset partial area`**. Click
 * A partial area is useful for large features (for example long roads or big parcels): only the part you are working on is calculated.
 * The partial area applies to every feature you calculate while it is active. Remove it when you want to align whole features again.
 
-## Settings
+-->
+
+## Settings {#settings}
 
 <img src="./figures/featurealigner_settings.png" width="50%" />
 
-| Setting | What it does |
+Click **Settings** in the panel. The settings are remembered in your QGIS project and in your QGIS user profile. A change applies to the next calculation: click the feature again to recalculate.
+
+### Reference layer, Local reference layer and its ID
+What the features are aligned to. See [Reference sources](concepts.qmd#reference-sources) and the [Reference choices of Autocorrectborders](autocorrectborders.md#reference).
+
+| Choice | What happens |
 | :--- | :--- |
-| Reference layer | The reference source: `LOCREF` for a layer in your project (then fill in the local reference layer and its unique ID), or a source that is downloaded on the fly. See [Reference sources](concepts.qmd#reference-sources). |
-| Maximal relevant distance (m) | The largest distance for which predictions are calculated. See [Relevant distance](concepts.qmd#relevant-distance). |
-| Processing - algorithm | The [processor](concepts.qmd#processor). Keep `AlignerGeometryProcessor` unless you have a reason to change it. |
-| OpenDomain Strategy | What happens with parts of the feature outside the reference. See [Open domain](concepts.qmd#open-domain). |
-| Snap Strategy (for lines/points) | Whether lines and points may snap anywhere on the reference, or should prefer reference vertices. |
-| FullReference Strategy | Whether predictions that consist of whole reference polygons get priority. See [Predictions](concepts.qmd#predictions-and-evaluation). |
-| Threshold value (%) | Fallback rule for reference polygons that cannot be decided on distance alone (default 50 %). |
-| Add brdr_metadata? | Also write `brdr_metadata` when you save a geometry, if the layer has that field. See [Metadata](concepts.qmd#metadata-brdr_metadata). |
+| `LOCREF` | A layer in your project. Fill in the local reference layer and its unique ID. It must be in the **same CRS** as the thematic layer. |
+| an on-the-fly source (GRB, ADPF, cadastral parcels, BRK, OSM) | The reference around the selected feature is downloaded each time you calculate a feature. Needs an internet connection. |
 
-The settings are remembered in your QGIS project and in your QGIS user profile, so they are filled in again the next time.
+### Maximal relevant distance (m)
+Default 5 m. The largest distance for which predictions are calculated: brdrQ calculates every distance from 0 up to this value, and you can look at the result for each of them with the slider.
 
-## Limits
+| Choice | Effect |
+| :--- | :--- |
+| small (1–3 m) | Fast; steps of 10 cm; only small corrections. |
+| medium (3–7.5 m) | Steps of 10 cm; covers most data. |
+| large (> 7.5 m) | Large corrections are possible, but the steps become 20 cm (above 7.5 m) or 50 cm (above 15 m), and the calculation takes longer. |
+
+See also [Limits](#limits).
+
+### Processing - algorithm
+The [processor](autocorrectborders.md#processor): `AlignerGeometryProcessor` (general choice, reset to this value at every start), `NetworkGeometryProcessor` (follow a line network) or `SnapGeometryProcessor` (snap vertices only).
+
+### OpenDomain Strategy
+Default `SNAP_ALL_SIDE`. What happens with the parts of the feature outside the reference polygons: `EXCLUDE` removes them, `AS_IS` keeps them as drawn, `SNAP_INNER_SIDE` keeps them but only moves borders inwards, `SNAP_ALL_SIDE` keeps them and moves borders inwards and outwards. See [Open Domain Strategy](autocorrectborders.md#open-domain-strategy).
+
+### Snap Strategy (for lines/points)
+Default `PREFER_VERTICES`. Where on the reference a vertex of a line or point may land: `ONLY_VERTICES`, `PREFER_VERTICES`, `PREFER_ENDS_AND_ANGLES` or `NO_PREFERENCE`. See [Snap Strategy](autocorrectborders.md#snap-strategy). Has no effect on polygons with the default processor.
+
+### FullReference Strategy
+Default `PREFER_FULL_REFERENCE`. Which predictions are listed, and in which order. The **Prediction(s)** list shows at most 4 predictions:
+
+| Choice | Effect in FeatureAligner |
+| :--- | :--- |
+| `ONLY_FULL_REFERENCE` | Only predictions that consist of whole reference polygons are listed. |
+| `PREFER_FULL_REFERENCE` (default) | All predictions are listed; full-reference predictions get a higher score. |
+| `NO_FULL_REFERENCE` | All predictions, no preference. |
+
+### Threshold value (%)
+Default 50. The fallback rule for reference polygons that cannot be decided on distance alone: such a polygon is included when at least this percentage of it is covered by the feature. Lower = results tend to be larger, higher = smaller. See [Threshold overlap percentage](autocorrectborders.md#threshold-overlap-percentage).
+
+### Add brdr_metadata?
+Default off. Whether the calculated results carry `brdr_metadata` (see [Metadata](concepts.qmd#metadata-brdr_metadata)).
+
+| Choice | Effect |
+| :--- | :--- |
+| on | When you save a geometry in a layer with a `brdr_metadata` field (every `CORRECTION_` layer has one), the metadata of the saved result is written to it. Switch it on when you want to update the data later with the [GRB Updater](autoupdateborders.md). |
+| off | Slightly faster. When the layer has a `brdr_metadata` field, `Save Geometry` empties it, because the old value no longer describes the new geometry. |
+
+## Limits {#limits}
 
 FeatureAligner calculates every distance step for one feature while you wait, so it has some limits to stay fast:
 
@@ -109,3 +151,7 @@ FeatureAligner calculates every distance step for one feature while you wait, so
 * Start with a small maximal relevant distance (for example 3 m); increase it only when the right result is not among the predictions.
 * The first prediction (0 m) is the original geometry. When you see only that one, the reference is too far away or the relevant distance is too small.
 * For many features at once, use [Autocorrectborders](autocorrectborders.md) first and come back to FeatureAligner only for the features with `to_review` or `to_update`.
+
+## Fields that FeatureAligner writes
+
+When you save or reset a geometry, FeatureAligner only changes the geometry and, when your layer has them, these fields: `brdrq_state` (`manual_updated` after Save, `to_update` after Reset), `brdrq_original_wkt` and `brdr_metadata`. See [Output attributes](output-attributes.qmd#workflow-fields).

@@ -107,11 +107,19 @@ FORM_CLASS, _ = uic.loadUiType(
 SELECTION_ALL = "ALL"
 SELECTION_SELECTED = "SELECTED"
 
+# Partial area ("Select partial area on map"): align only the part of a feature
+# inside a polygon drawn on the map (brdr `processing_area`). Switched off until
+# brdr gives better predictions with a processing area; set to True to show the
+# button and enable the functionality again.
+PARTIAL_AREA_ENABLED = False
+
 
 class brdrQDockWidgetFeatureAligner(
     QtWidgets.QDockWidget, FORM_CLASS, brdrQDockWidgetAligner
 ):
     closingPlugin = pyqtSignal()
+    # See PARTIAL_AREA_ENABLED; an instance can override it (e.g. in tests).
+    partial_area_enabled = PARTIAL_AREA_ENABLED
 
     def __init__(self, brdrqplugin, parent=None):
         """Constructor."""
@@ -269,6 +277,9 @@ class brdrQDockWidgetFeatureAligner(
 
     def _update_partial_button_state(self):
         if not hasattr(self, "pushButton_select_partial"):
+            return
+        self.pushButton_select_partial.setVisible(self.partial_area_enabled)
+        if not self.partial_area_enabled:
             return
         has_processing_area = self.processing_area_qgis is not None
         if has_processing_area:
@@ -946,6 +957,8 @@ class brdrQDockWidgetFeatureAligner(
         self.selectTool.featuresIdentified.connect(self.onFeaturesIdentified)
 
     def activate_partialSelectTool(self):
+        if not self.partial_area_enabled:
+            return
         # print ("currentlayer:" + str (self.mMapLayerComboBox.currentLayer()))
         if self.layer is None:
             self._set_user_feedback("Please select a layer to align in the upper combobox")
@@ -972,6 +985,8 @@ class brdrQDockWidgetFeatureAligner(
         self.listFeatures(features=identified_features, auto_activate_single=True)
 
     def handlePartialSelection(self, polygon_geom, layer, canvas):
+        if not self.partial_area_enabled:
+            return
         if polygon_geom is None or polygon_geom.isEmpty():
             self._set_user_feedback("No partial processing area selected")
             return

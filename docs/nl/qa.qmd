@@ -89,6 +89,8 @@ Bij de eerste start (en na een update die een nieuwere `brdr` nodig heeft) insta
 
 Herstart daarna QGIS.
 
+**Andere plugins met eigen Python-pakketten (bijvoorbeeld qpip).** Sommige plugins installeren pakketten in een map van je QGIS-profiel (qpip: `python/dependencies`) en zetten die vooraan in het Python-pad. brdrQ negeert zulke mappen: het installeert `brdr` en wat het nodig heeft op zijn eigen plaats, en herstelt een eerdere installatie die erop steunde (één keer, gevolgd door een herstart). Een kopie van `brdr` in zo'n map wordt vermeld in het logboek (`Beeld` → `Panelen` → `Logberichten`, tabblad *brdrQ*), maar niet gebruikt.
+
 **"Python still loads brdr x.y.z from ..."** Er wordt een oudere kopie van `brdr` gevonden vóór de nieuwe. Verwijder de map die in de melding staat (of voer `python -m pip uninstall brdr` uit in de OSGeo4W Shell) en herstart QGIS.
 
 ## CRS-fouten

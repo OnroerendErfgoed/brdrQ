@@ -1,0 +1,135 @@
+---
+title: "Output attributes"
+lang: en
+---
+
+# Output attributes: what brdrQ adds to your data
+
+brdrQ adds fields to the layers it creates. This page lists every field, what it means, when you get it, and what you can do with it. For the layers themselves, see [Results and workflow status](concepts.qmd#results-and-workflow-status).
+
+All fields that start with `brdr_` come from the calculation library *brdr*. Fields that start with `brdrq_` are added by brdrQ for the review workflow.
+
+## Which layer has which fields? {#fields-per-layer}
+
+| Field group | `RESULT_` | `DIFF_`, `DIFF_PLUS_`, `DIFF_MIN_` | `CORRECTION_` |
+| :--- | :---: | :---: | :---: |
+| [Identification and remarks](#identification) | always | always | – |
+| [Size and shape](#size-and-shape) | of the result | of the difference | – |
+| [Change compared to the original](#change-indexes) | always | always | only `brdr_sym_diff_area_index(_perc)` |
+| [Stability and predictions](#stability-and-predictions) | partly always, partly with predictions | idem | – |
+| [Comparison with the earlier alignment](#comparison-with-metadata) | with predictions | with predictions | – |
+| [`brdr_evaluation`](#brdr_evaluation) | with predictions | with predictions | always (`not_evaluated` without predictions) |
+| [`brdr_observations`, `brdr_metadata`](#traceability) | see there | see there | `brdr_metadata` always as field, filled when metadata is on |
+| [Workflow fields](#workflow-fields) `brdrq_state`, `brdrq_original_wkt` | – | – | always |
+| Your own attributes | Autocorrectborders with `Add ATTRIBUTES to output` | idem | always (it is a copy of your layer) |
+
+"With predictions" means: Autocorrectborders with `Use predictions = PREDICTIONS`, and always in the GRB Updater (AutoUpdateBorders), which always calculates predictions.
+
+::: {.callout-note}
+In the `DIFF_` layers, every row describes the **difference** geometry of one feature. The size and shape fields (`brdr_area`, `brdr_perimeter`, `brdr_shape_index`) describe that difference geometry; all other fields have the same value as in `RESULT_`. With predictions, a feature whose result is identical to the original has no row in the `DIFF_` layers.
+:::
+
+## Identification and remarks {#identification}
+
+| Field | Type | Meaning | What you can do with it |
+| :--- | :--- | :--- | :--- |
+| `brdr_id` | text | The value of the thematic ID of the feature (the field you chose as `Thematic ID`). | Join the result back to your original layer (`Join attributes by field value`, or a join in the layer properties). |
+| `brdr_remark` | text (list) | Remarks from the calculation, for example `resulting geometry equal to original geometry`, `circle detected: original geometry returned`, `invalid processing result: empty geometry returned`, `resulting (multi) geometry has different amount of geometries`, `MULTIPLE_PREDICTIONS_ORIGINAL_RETURNED`, `NOT_EVALUATED_ORIGINAL_RETURNED`. `[]` means no remarks. | Filter on `"brdr_remark" <> '[]'` to find the features where something special happened. A different amount of geometries (a part disappeared or was split) is worth a check. |
+
+## Size and shape {#size-and-shape}
+
+| Field | Type | Meaning | What you can do with it |
+| :--- | :--- | :--- | :--- |
+| `brdr_area` | number (m²) | Area of the geometry in this layer. | Compare with your own area field; in `DIFF_` layers: the size of the change. |
+| `brdr_perimeter` | number (m) | Length of the border (or of the line). | Detect results with many extra vertices or jagged borders: the perimeter rises while the area hardly changes. |
+| `brdr_shape_index` | number (0–1) | Compactness: 4π × area / perimeter². 1 is a circle, values near 0 are long and narrow or very irregular shapes. | In `DIFF_` layers, a very low value means the change is a thin strip along the border (a typical, harmless alignment). A higher value means a compact piece was added or removed, which is worth a look. |
+
+## Change compared to the original {#change-indexes}
+
+These fields measure how much the result differs from your original geometry. They are the most useful fields to decide what to check.
+
+| Field | Type | Meaning | What you can do with it |
+| :--- | :--- | :--- | :--- |
+| `brdr_sym_diff_area_index` | number (m²) | Area of the symmetrical difference: everything that was added **plus** everything that was removed. | The total amount of change. Sort on it to start with the largest changes. |
+| `brdr_sym_diff_area_index_perc` | number (%) | The symmetrical difference as a percentage of the original area. | The relative change. brdrQ compares this value with `REVIEW_PERCENTAGE` to set `to_review`. Use it to make your own selection, e.g. `"brdr_sym_diff_area_index_perc" > 5`. |
+| `brdr_diff_area_index` | number (m²) | Difference in area between original and result (absolute value). | A small value with a large symmetrical difference means the feature mostly *shifted*: as much was added as removed. |
+| `brdr_diff_area_index_perc` | number (%) | The area difference as a percentage of the original area. | Check whether the official area changes too much, e.g. for parcels or zones with a legal area. |
+| `brdr_diff_length_index` | number (m) | Difference in perimeter (or line length) between original and result (absolute value). | For lines this is the main change measure. |
+| `brdr_diff_length_index_perc` | number (%) | The length difference as a percentage of the original length. | Idem, relative. |
+
+In the `CORRECTION_` layer, `brdr_sym_diff_area_index` and `brdr_sym_diff_area_index_perc` are `-1` for features with `brdrq_state = to_update`: there is no usable result, so there is no change to measure.
+
+## Stability and predictions {#stability-and-predictions}
+
+See [Predictions and evaluation](concepts.qmd#predictions-and-evaluation) for the idea behind these fields.
+
+| Field | Type | When | Meaning | What you can do with it |
+| :--- | :--- | :--- | :--- | :--- |
+| `brdr_relevant_distance` | number (m) | always | The relevant distance of this result. Without predictions this is the distance you chose; with predictions it is the distance of the chosen prediction, which is often **smaller** than the maximum you set. | See how far a feature really had to move. Many results near the maximum suggest the maximum is too small (or the data does not match the reference). |
+| `brdr_nr_calculations` | integer | always | Number of distances that were calculated for this feature: 1 without predictions, e.g. 31 with predictions up to 3 m (0, 0.1, …, 3.0). | Check that the full range was scanned. |
+| `brdr_stability` | true/false | always | True when the result does not change when the distance changes a little: the result is *stable*. | An unstable result depends on the exact distance and is less trustworthy. In the `CORRECTION_` layer, an unstable polygon result gets `to_update`. |
+| `brdr_full_actual` | true/false | always (polygons) | True when the result consists entirely of whole reference polygons ("full reference"), for example exactly three complete parcels. | A full-reference result usually means a clean, logical result. Use it to accept results faster. |
+| `brdr_prediction_score` | number (0–100, or -1) | with predictions | How trustworthy the prediction is. The base score is the length of the stable range as a percentage of the scanned range: a result that stays the same from 0.5 m to 2.5 m out of 0–3 m scores about 67. A full-reference result gets +50 (max 100) unless `Full reference strategy = NO_FULL_REFERENCE`. A result that is identical to the earlier alignment (see below) gets 100. `-1` means no prediction was chosen and the original geometry was returned. | Sort or filter on it: high scores can be accepted with less checking, low scores deserve a look. |
+| `brdr_prediction_count` | number | with predictions | Number of predictions (stable ranges) found for this feature. Empty when none was found. | 1 = a unique answer. More than 1 means there were alternatives; with `Prediction strategy = BEST` you get the best one, with `ALL` you get them all. |
+
+## Comparison with the earlier alignment {#comparison-with-metadata}
+
+These fields are only filled when the feature has a `brdr_metadata` value from an earlier alignment, which is what the [GRB Updater](autoupdateborders.md) uses (field `brdr_metadata field`). They compare the new result with the earlier one. In Autocorrectborders they exist (with predictions) but stay empty.
+
+| Field | Type | Meaning | What you can do with it |
+| :--- | :--- | :--- | :--- |
+| `brdr_full_base` | true/false | Whether the earlier alignment was a full-reference result. | Together with `brdr_full_actual`: was full and is still full = the feature followed the reference before and still does. |
+| `brdr_equal_reference_features` | true/false | True when the new result uses the same reference features as the earlier alignment, each with the same full/partial status. | True means the feature still covers "the same parcels": an update you can usually accept. |
+| `brdr_od_alike` | true/false | True when the open-domain part (the part outside the reference) is about the same as before (less than 1 % difference). | False means the feature now covers more or less street/water/… than before. |
+| `brdr_diff_area` | number (m²) | Largest difference, over all reference features, between the overlap before and now. | How much the overlap with one reference feature changed at most. |
+| `brdr_diff_percentage` | number (%) | Idem, as a percentage of the earlier overlap. | Idem, relative. |
+
+## brdr_evaluation {#brdr_evaluation}
+
+The verdict of brdr on the chosen result.
+
+| Value | Meaning | What to do |
+| :--- | :--- | :--- |
+| `no_change` | The geometry does not need to change (for example, the GRB did not change around this feature). | Nothing. |
+| `equality_by_id_and_full_reference` | Same reference features as the earlier alignment, and both full reference. The most confident result. | Accept. |
+| `equality_by_id` | Same reference features and open domain as the earlier alignment. | Accept. |
+| `equality_by_full_reference` | Both the earlier and the new result are full reference. | Accept, or check a sample. |
+| `prediction_unique_full` | Exactly one prediction, and it is full reference. | Usually accept. |
+| `prediction_unique` | Exactly one prediction. | Usually accept; check when the change is large. |
+| `to_check_prediction_full` | A full-reference prediction was chosen, but there were alternatives. | Check. |
+| `to_check_prediction_multi` | More than one prediction; the best one was chosen (see `brdr_prediction_count`). | Check, and choose another prediction in FeatureAligner if needed. |
+| `to_check_prediction_multi_full` | More than one prediction, at least one full reference. | Check. |
+| `to_check_original` | More than one prediction and `Prediction strategy = ORIGINAL`: the original geometry was returned. | Choose a prediction in FeatureAligner. |
+| `to_check_no_prediction` | No stable result was found; the original geometry was returned. | Align by hand or in FeatureAligner. |
+| `not_evaluated` | No evaluation was done. This is normal without predictions. | Use `brdrq_state` and the change fields. |
+
+**How `brdrq_state` follows from it.** In the `CORRECTION_` layer, brdrQ sets the state per feature with these rules, in this order:
+
+1. `no_change` → `not_changed`; `equality_...` → `auto_updated`.
+2. Empty result, or an unstable result (`brdr_stability = false`) → `to_update`.
+3. A stable line or point result → `to_review` (lines and points are always checked).
+4. `brdr_sym_diff_area_index_perc` above `REVIEW_PERCENTAGE` → `to_review`.
+5. `brdr_sym_diff_area_index` below 0.01 m² → `not_changed`.
+6. Otherwise → `auto_updated`.
+
+## Traceability: brdr_observations and brdr_metadata {#traceability}
+
+| Field | Type | When | Meaning | What you can do with it |
+| :--- | :--- | :--- | :--- | :--- |
+| `brdr_observations` | text (JSON) | Autocorrectborders without predictions or with `Add METADATA to output`; always in AutoUpdateBorders | A short description of the result in terms of the reference: date of the alignment, brdr version, reference source, the reference features used (with their overlap and whether they are fully covered), the open-domain part and whether the result is full reference. | Look up which reference features (e.g. which CAPAKEYs) a feature covers, without a spatial query. |
+| `brdr_metadata` | text (JSON) | Autocorrectborders with `Add METADATA to output`; always in AutoUpdateBorders; FeatureAligner with `Add brdr_metadata?` | Complete traceability in the SOSA/SSN standard: the "actuation" (when, which software and version, which method and settings) and the observations, including the version date of the reference that was used. | **Keep this field** when you copy the result into your own data: the GRB Updater uses it later to update only the features whose reference changed since. See [Metadata](concepts.qmd#metadata-brdr_metadata). |
+
+## Workflow fields (CORRECTION layer) {#workflow-fields}
+
+| Field | Type | Meaning | What you can do with it |
+| :--- | :--- | :--- | :--- |
+| `brdrq_state` | text | The workflow status: `not_changed`, `auto_updated`, `to_review`, `to_update`, `manual_updated` (set by FeatureAligner) or `none`. See [Results and workflow status](concepts.qmd#results-and-workflow-status). | The layer is styled on this field. Filter on `to_review` and `to_update` to get your work list; follow the progress with the feature count per value. |
+| `brdrq_original_wkt` | text (WKT) | The original geometry, before the result was applied. | FeatureAligner shows it and `Reset Geometry` restores it, also in a later session. You can also make a layer of the original geometries with the expression `geom_from_wkt("brdrq_original_wkt")` (Geometry by expression). |
+
+## Tips for using the fields
+
+* **Work list**: in the `CORRECTION_` layer, filter on `"brdrq_state" IN ('to_review', 'to_update')` and open the features one by one in FeatureAligner.
+* **Biggest changes first**: sort `RESULT_` on `brdr_sym_diff_area_index` (descending).
+* **Spot checks of automatic results**: take a random sample of `auto_updated` features with a low `brdr_prediction_score` or `brdr_full_actual = false`.
+* **Report**: the `DIFF_PLUS_` and `DIFF_MIN_` layers with `brdr_area` give you, per feature, how much area was added and removed.
+* **Keep `brdr_metadata`** in your production data if you want to use the GRB Updater later.
