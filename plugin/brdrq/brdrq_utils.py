@@ -1328,7 +1328,7 @@ def _make_map(ax, processresult, thematic_dict, reference_dict):
             ax=ax,
             alpha=0.5,
             color="none",
-            hatch=" ",
+            hatch=None,
             edgecolor="green",
             linewidth=7.0,
             label="result",

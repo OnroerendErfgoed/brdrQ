@@ -59,6 +59,8 @@ from qgis.core import QgsProject
 from qgis.core import QgsStyle
 
 from .brdrq_algorithm_common import (
+    BATCH_SIZE_PREDICTIONS,
+    BATCH_SIZE_SINGLE,
     SettingSpec,
     assign_parameters,
     load_settings,
@@ -79,6 +81,8 @@ from .brdrq_algorithm_common import (
     validate_relevant_distance,
     processing_output_value,
     resolve_thematic_layer_and_crs,
+    results_to_geojson,
+    run_in_batches,
     sanitize_enum_defaults,
 )
 from .brdrq_utils import (
@@ -699,13 +703,21 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                 " - Predictions: " +
                 str(self.PREDICTIONS)
             )
+            thematic_ids = list(aligner.thematic_data.features.keys())
             if not self.PREDICTIONS:
                 relevant_distances = [self.RELEVANT_DISTANCE]
-                aligner_result = aligner.predict(
-                    relevant_distances=relevant_distances,
+                aligner_result = run_in_batches(
+                    lambda ids: aligner.predict(
+                        relevant_distances=relevant_distances,
+                        thematic_ids=ids,
+                    ),
+                    thematic_ids,
+                    feedback,
+                    BATCH_SIZE_SINGLE,
                 )
-                fcs = aligner_result.get_results_as_geojson(
-                    aligner=aligner,
+                fcs = results_to_geojson(
+                    aligner_result,
+                    aligner,
                     result_type=AlignerResultType.PROCESSRESULTS,
                     add_metadata=self.ADD_METADATA,
                     add_original_attributes=self.ATTRIBUTES,
@@ -718,14 +730,21 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                     get_prediction_strategy_options(self.PREDICTION_STRATEGY)
                 )
 
-                aligner_result = aligner.evaluate(
-                    relevant_distances=relevant_distances,
-                    max_predictions=max_predictions,
-                    multi_to_best_prediction=multi_to_best_prediction,
-                    full_reference_strategy=self.FULL_REFERENCE_STRATEGY,
+                aligner_result = run_in_batches(
+                    lambda ids: aligner.evaluate(
+                        relevant_distances=relevant_distances,
+                        thematic_ids=ids,
+                        max_predictions=max_predictions,
+                        multi_to_best_prediction=multi_to_best_prediction,
+                        full_reference_strategy=self.FULL_REFERENCE_STRATEGY,
+                    ),
+                    thematic_ids,
+                    feedback,
+                    BATCH_SIZE_PREDICTIONS,
                 )
-                fcs = aligner_result.get_results_as_geojson(
-                    aligner=aligner,
+                fcs = results_to_geojson(
+                    aligner_result,
+                    aligner,
                     result_type=AlignerResultType.EVALUATED_PREDICTIONS,
                     add_metadata=self.ADD_METADATA,
                     add_original_attributes=self.ATTRIBUTES,

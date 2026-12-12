@@ -64,6 +64,11 @@ class brdrQDockWidgetAligner(object):
             1000000  # maximum m² where the calculation will be done for
         )
         self.max_rel_dist_optimization = 7.5  # in meters
+        # From this maximal relevant distance (m) on, FeatureAligner shows that
+        # the calculation can take longer (as text, not as a dialog).
+        self.max_rel_dist_slow_warning = 25
+        # Above this maximal relevant distance (m), steps of 1 m.
+        self.max_rel_dist_huge_step = 50
         self.listed_features = None
         self.feature = None
         self.selectTool = None
@@ -364,10 +369,17 @@ class brdrQDockWidgetAligner(object):
         layout = QtWidgets.QVBoxLayout(dialog)
         text = QtWidgets.QPlainTextEdit(dialog)
         text.setReadOnly(True)
-        text.setLineWrapMode(QtWidgets.QPlainTextEdit.NoWrap)
+        # Qt5: QPlainTextEdit.NoWrap; Qt6 (QGIS 4) only the scoped enum.
+        no_wrap = getattr(QtWidgets.QPlainTextEdit, "NoWrap", None)
+        if no_wrap is None:
+            no_wrap = QtWidgets.QPlainTextEdit.LineWrapMode.NoWrap
+        text.setLineWrapMode(no_wrap)
         text.setPlainText(wkt_text)
         layout.addWidget(text)
-        button_box = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close, parent=dialog)
+        close_button = getattr(QtWidgets.QDialogButtonBox, "Close", None)
+        if close_button is None:
+            close_button = QtWidgets.QDialogButtonBox.StandardButton.Close
+        button_box = QtWidgets.QDialogButtonBox(close_button, parent=dialog)
         button_box.rejected.connect(dialog.reject)
         button_box.accepted.connect(dialog.accept)
         layout.addWidget(button_box)

@@ -89,13 +89,13 @@ Waarop de objecten uitgelijnd worden. Zie [Referentiebronnen](concepts.qmd#refer
 | een on-the-fly bron (GRB, ADPF, kadastrale percelen, BRK, OSM) | De referentie rond het geselecteerde object wordt gedownload telkens je een object berekent. Vraagt een internetverbinding. |
 
 ### Maximal relevant distance (m)
-Standaard 5 m. De grootste afstand waarvoor predictions berekend worden: brdrQ berekent elke afstand van 0 tot deze waarde, en met de schuifbalk kun je het resultaat voor elk ervan bekijken.
+Standaard 5 m, maximaal 100 m. De grootste afstand waarvoor predictions berekend worden: brdrQ berekent elke afstand van 0 tot deze waarde, en met de schuifbalk kun je het resultaat voor elk ervan bekijken.
 
 | Keuze | Effect |
 | :--- | :--- |
 | klein (1–3 m) | Snel; stappen van 10 cm; alleen kleine correcties. |
 | middel (3–7,5 m) | Stappen van 10 cm; dekt de meeste data. |
-| groot (> 7,5 m) | Grote correcties zijn mogelijk, maar de stappen worden 20 cm (boven 7,5 m) of 50 cm (boven 15 m), en de berekening duurt langer. |
+| groot (> 7,5 m) | Grote correcties zijn mogelijk, maar de stappen worden 20 cm (boven 7,5 m), 50 cm (boven 15 m) of 1 m (boven 50 m), en de berekening duurt langer. Vanaf 25 m toont brdrQ een melding dat de berekening langer kan duren: tot tientallen seconden voor een object met veel referentie-objecten rondom. |
 
 Zie ook [Beperkingen](#beperkingen).
 
@@ -135,7 +135,8 @@ FeatureAligner berekent elke afstandsstap voor één object terwijl je wacht. Om
 | Situatie | Wat er gebeurt |
 | :--- | :--- |
 | Object groter dan 0,1 km² (100 000 m²) | Predictions worden berekend in stappen van 50 cm in plaats van 10 cm. |
-| Maximale relevante afstand boven 7,5 m | Stappen van 20 cm; boven 15 m stappen van 50 cm. |
+| Maximale relevante afstand boven 7,5 m | Stappen van 20 cm; boven 15 m stappen van 50 cm; boven 50 m stappen van 1 m. |
+| Maximale relevante afstand van 25 m of meer | Een melding dat de berekening langer kan duren. |
 | Object groter dan 1 km² (1 000 000 m²) | Geen berekening. Gebruik [Autocorrectborders](autocorrectborders.md) voor dit object. |
 | Laag in bewerkingsmodus | Save en Reset worden geweigerd. Stop eerst met bewerken (en bewaar of verwerp je eigen wijzigingen). |
 | Laag zonder CRS, of met een geografisch CRS (graden) | De laag wordt geweigerd. Herprojecteer ze naar een geprojecteerd CRS in meter. |

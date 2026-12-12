@@ -86,9 +86,10 @@ Hoeveel gewicht een prediction krijgt die volledig uit hele GRB-polygonen bestaa
 | `NO_FULL_REFERENCE` (standaard) | Geen voorkeur; stabiliteit en de vergelijking met de vorige uitlijning tellen. | Data die door percelen snijdt. |
 
 ### Processor, Open Domain Strategy, Snap Strategy, Threshold overlap percentage
-Deze werken precies zoals in Autocorrectborders; zie [Processor](autocorrectborders.md#processor), [Open Domain Strategy](autocorrectborders.md#open-domain-strategy), [Snap Strategy](autocorrectborders.md#snap-strategy) en [Threshold overlap percentage](autocorrectborders.md#threshold-overlap-percentage).
 
-Gebruik voor een update **dezelfde instellingen als bij de oorspronkelijke uitlijning**: een andere open-domeinstrategie verandert het resultaat ook waar het GRB niet veranderde.
+::: {.callout-warning}
+In deze versie worden deze vier instellingen getoond, maar **niet gebruikt** door de GRB Updater: de update gebruikt altijd de standaardwaarden van brdr (`AlignerGeometryProcessor`, `SNAP_ALL_SIDE`, `PREFER_VERTICES`, 50 %). Werd je data met andere instellingen uitgelijnd, dan kan de update ook objecten veranderen waar het GRB niet veranderde.
+:::
 
 ### brdr_metadata-veld {#brdr_metadata-veld}
 - **Wat het is**: het veld met de `brdr_metadata` die brdrQ schreef toen de data eerder uitgelijnd werd: door een eerdere run van AutoUpdateBorders (die het altijd schrijft), of door Autocorrectborders met `Add METADATA to output` aan. Het bevat de datum van de GRB-versie waarop het object uitgelijnd werd, en welke GRB-objecten het bedekte.

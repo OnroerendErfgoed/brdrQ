@@ -89,9 +89,10 @@ How much weight a prediction gets that consists entirely of whole GRB polygons (
 | `NO_FULL_REFERENCE` (default) | No preference; stability and the comparison with the earlier alignment count. | Data that cuts through parcels. |
 
 ### Processor, Open Domain Strategy, Snap Strategy, Threshold overlap percentage
-These work exactly as in Autocorrectborders; see [Processor](autocorrectborders.md#processor), [Open Domain Strategy](autocorrectborders.md#open-domain-strategy), [Snap Strategy](autocorrectborders.md#snap-strategy) and [Threshold overlap percentage](autocorrectborders.md#threshold-overlap-percentage).
 
-For an update, use the **same settings as for the original alignment**: a different open-domain strategy changes the result even where the GRB did not change.
+::: {.callout-warning}
+In this version these four settings are shown, but **not used** by the GRB Updater: the update always uses the brdr defaults (`AlignerGeometryProcessor`, `SNAP_ALL_SIDE`, `PREFER_VERTICES`, 50 %). If your data was aligned with other settings, the update can also change features where the GRB did not change.
+:::
 
 ### brdr_metadata field {#brdr_metadata-field}
 - **What it is**: the field with the `brdr_metadata` that brdrQ wrote when the data was aligned earlier: by an earlier run of AutoUpdateBorders (which always writes it), or by Autocorrectborders with `Add METADATA to output` switched on. It contains the date of the GRB version the feature was aligned to, and which GRB features it covered.

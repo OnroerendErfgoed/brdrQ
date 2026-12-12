@@ -89,13 +89,13 @@ What the features are aligned to. See [Reference sources](concepts.qmd#reference
 | an on-the-fly source (GRB, ADPF, cadastral parcels, BRK, OSM) | The reference around the selected feature is downloaded each time you calculate a feature. Needs an internet connection. |
 
 ### Maximal relevant distance (m)
-Default 5 m. The largest distance for which predictions are calculated: brdrQ calculates every distance from 0 up to this value, and you can look at the result for each of them with the slider.
+Default 5 m, at most 100 m. The largest distance for which predictions are calculated: brdrQ calculates every distance from 0 up to this value, and you can look at the result for each of them with the slider.
 
 | Choice | Effect |
 | :--- | :--- |
 | small (1–3 m) | Fast; steps of 10 cm; only small corrections. |
 | medium (3–7.5 m) | Steps of 10 cm; covers most data. |
-| large (> 7.5 m) | Large corrections are possible, but the steps become 20 cm (above 7.5 m) or 50 cm (above 15 m), and the calculation takes longer. |
+| large (> 7.5 m) | Large corrections are possible, but the steps become 20 cm (above 7.5 m), 50 cm (above 15 m) or 1 m (above 50 m), and the calculation takes longer. From 25 m on, brdrQ shows a message that the calculation can take longer: up to tens of seconds for a feature with many reference features around it. |
 
 See also [Limits](#limits).
 
@@ -135,7 +135,8 @@ FeatureAligner calculates every distance step for one feature while you wait, so
 | Situation | What happens |
 | :--- | :--- |
 | Feature larger than 0.1 km² (100 000 m²) | Predictions are calculated in steps of 50 cm instead of 10 cm. |
-| Maximal relevant distance above 7.5 m | Steps of 20 cm; above 15 m, steps of 50 cm. |
+| Maximal relevant distance above 7.5 m | Steps of 20 cm; above 15 m, steps of 50 cm; above 50 m, steps of 1 m. |
+| Maximal relevant distance of 25 m or more | A message that the calculation can take longer. |
 | Feature larger than 1 km² (1 000 000 m²) | No calculation. Use [Autocorrectborders](autocorrectborders.md) for this feature. |
 | Layer in edit mode | Save and Reset are refused. Stop editing first (saving or discarding your own edits). |
 | Layer without CRS, or with a geographic CRS (degrees) | The layer is refused. Reproject it to a projected CRS in meters. |

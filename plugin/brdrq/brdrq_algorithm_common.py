@@ -2,7 +2,7 @@ import threading
 import time
 from pathlib import Path
 
-from brdr.aligner import Aligner
+from brdr.aligner import Aligner, AlignerResult
 from brdr.configs import AlignerConfig, ProcessorConfig
 from brdr.enums import PredictionStrategy
 from qgis.core import (
@@ -163,6 +163,106 @@ def build_processor(
     )
 
 
+# Passed as AlignerConfig.max_workers. None: brdr chooses itself and computes
+# the relevant distances of a feature in parallel threads. -1: sequential.
+# brdr 0.18.0/0.18.1 shared geometries between those threads, which crashed
+# QGIS (access violation in compare_to_reference); fixed in brdr 0.19.0.
+# Set to -1 to fall back to sequential processing.
+BRDR_MAX_WORKERS = None
+
+# Bulk runs (Autocorrectborders): True processes the thematic features in
+# batches, one brdr call per batch. Between the calls the progress bar is
+# updated, which keeps QGIS responsive and lets the user cancel. False makes
+# one brdr call for all features (as brdrQ 1.0.0): no progress until the end,
+# no cancel, but no per-call overhead and the widest use of brdr's threads.
+PROCESS_IN_BATCHES = False
+# Features per brdr call when PROCESS_IN_BATCHES is True.
+BATCH_SIZE_PREDICTIONS = 5
+BATCH_SIZE_SINGLE = 50
+
+
+def run_in_batches(run_batch, thematic_ids, feedback, batch_size):
+    """
+    Run an aligner call (`run_batch(ids)` returning an AlignerResult) per batch
+    of thematic ids and merge the results. Reports progress and stops when the
+    user cancels. With PROCESS_IN_BATCHES off: one call, `run_batch(None)`.
+
+    Only the batch's own ids are kept from each result: brdr's evaluate()
+    also returns every other loaded feature (original geometry, marked
+    NOT_EVALUATED), which would overwrite the results of earlier batches.
+    """
+    from qgis.core import QgsProcessingException
+
+    if not PROCESS_IN_BATCHES:
+        # One call for all features; thematic_ids=None is brdr's "all".
+        return run_batch(None)
+
+    ids = list(thematic_ids)
+    total = len(ids)
+    merged = {}
+    for start in range(0, total, batch_size):
+        if feedback is not None and feedback.isCanceled():
+            raise QgsProcessingException("Processing cancelled by the user.")
+        batch = ids[start:start + batch_size]
+        batch_results = run_batch(batch).results
+        merged.update(
+            {tid: batch_results[tid] for tid in batch if tid in batch_results}
+        )
+        if feedback is not None and total:
+            feedback.setProgress(100.0 * (start + len(batch)) / total)
+    return AlignerResult(merged)
+
+
+# Result geometries that brdrQ turns into layers. The first four are always
+# exported; the intermediate ones only when the processor provided them.
+MAIN_RESULT_GEOMETRIES = (
+    "result",
+    "result_diff",
+    "result_diff_plus",
+    "result_diff_min",
+)
+INTERMEDIATE_RESULT_GEOMETRIES = (
+    "result_relevant_intersection",
+    "result_relevant_diff",
+)
+
+
+def results_to_geojson(
+    aligner_result,
+    aligner,
+    result_type,
+    add_metadata=False,
+    add_original_attributes=False,
+):
+    """
+    One GeoJSON FeatureCollection per result geometry, with brdr's
+    `AlignerResult.to_geojson` (brdr caches the export, so asking for several
+    geometries costs one export).
+
+    Returns {} when there are no results. Intermediate geometries are only
+    included when they have features.
+    """
+    def export(geometry):
+        return aligner_result.to_geojson(
+            aligner,
+            result_type=result_type,
+            geometry=geometry,
+            include_metadata=add_metadata,
+            add_original_attributes=add_original_attributes,
+        )
+
+    if not aligner_result.results:
+        return {}
+    fcs = {name: export(name) for name in MAIN_RESULT_GEOMETRIES}
+    if not fcs["result"].get("features"):
+        return {}
+    for name in INTERMEDIATE_RESULT_GEOMETRIES:
+        fc = export(name)
+        if fc.get("features"):
+            fcs[name] = fc
+    return fcs
+
+
 def build_aligner(
     feedback,
     crs,
@@ -173,6 +273,7 @@ def build_aligner(
     aligner_config = AlignerConfig()
     aligner_config.log_metadata = log_metadata
     aligner_config.add_observations = add_observations
+    aligner_config.max_workers = BRDR_MAX_WORKERS
     return Aligner(
         feedback=feedback,
         crs=crs,

@@ -1,6 +1,7 @@
 import os
 import time
 import unittest
+from unittest import mock
 
 from matplotlib import pyplot as plt
 # sys.path.append("C:/Program Files/QGIS 3.38.1/apps/qgis/python/plugins")
@@ -16,6 +17,7 @@ from qgis.PyQt.QtWidgets import (
 from qgis.core import (
     QgsProject,
     QgsCoordinateReferenceSystem,
+    QgsCoordinateTransform,
     QgsGeometry,
     QgsRectangle,
     QgsVectorLayer,
@@ -24,10 +26,11 @@ from qgis.gui import QgsMapCanvas
 
 from .utilities import clear_settings_prefix, get_qgis_app
 from ..brdrq_dockwidget_featurealigner import (
-    PARTIAL_AREA_ENABLED,
     brdrQDockWidgetFeatureAligner,
 )
 from ..brdrq_plugin import BrdrQPlugin
+from ..qt_compat import qt_user_role
+from brdr.aligner import Aligner
 from ..brdrq_utils import (
     BRDRQ_ORIGINAL_WKT_FIELDNAME,
     geom_qgis_to_shapely,
@@ -157,6 +160,18 @@ class TestFlow(unittest.TestCase):
                 widget.onFeatureActivated(x)
             layers = project.mapLayers(validOnly=True)
             self.assertEqual(len(layers), initial_layer_count + 4)
+            # Predictions are sorted on score, highest first, and the first
+            # (best) one is selected.
+            table = widget.tablePredictions
+            scores = [
+                float(table.item(r, 2).data(qt_user_role()))
+                for r in range(table.rowCount())
+            ]
+            self.assertTrue(scores)
+            self.assertEqual(scores, sorted(scores, reverse=True))
+            self.assertEqual(
+                [i.row() for i in table.selectionModel().selectedRows()], [0]
+            )
             wkt = open_wkt_dialog_and_auto_close(widget, delay_ms=2000)
             print(wkt)
             widget.get_graphic()
@@ -217,9 +232,8 @@ class TestFlow(unittest.TestCase):
             project.removeAllMapLayers()
             widget.close()
 
-    def test_partial_area_disabled(self):
-        """With PARTIAL_AREA_ENABLED off, the button is hidden and does nothing."""
-        self.assertFalse(PARTIAL_AREA_ENABLED)
+    def test_partial_area_transformed_to_layer_crs(self):
+        """A partial area drawn in another map CRS is moved to the layer CRS."""
         project = QgsProject.instance()
         clear_settings_prefix("brdrqfeaturealigner")
         path = os.path.join(os.path.dirname(__file__), "themelayer_e2e.geojson")
@@ -227,6 +241,46 @@ class TestFlow(unittest.TestCase):
         project.addMapLayer(layer_theme)
         brdrqplugin = BrdrQPlugin(IFACE)
         widget = brdrQDockWidgetFeatureAligner(brdrqplugin, None)
+        widget.partial_area_enabled = True
+        map_crs = QgsCoordinateReferenceSystem.fromEpsgId(3857)
+        try:
+            widget._initialize()
+            widget.startDock()
+            widget.mMapLayerComboBox.setLayer(None)
+            widget.mMapLayerComboBox.setLayer(layer_theme)
+            layer_crs = layer_theme.sourceCrs()
+            self.assertNotEqual(layer_crs, map_crs)
+            CANVAS.setDestinationCrs(map_crs)
+            area_layer = QgsGeometry.fromRect(layer_theme.extent())
+            area_map = QgsGeometry(area_layer)
+            area_map.transform(
+                QgsCoordinateTransform(layer_crs, map_crs, QgsProject.instance())
+            )
+            widget.handlePartialSelection(area_map, layer_theme, CANVAS)
+            got = widget.processing_area_qgis.boundingBox()
+            expected = area_layer.boundingBox()
+            for a, b in (
+                (got.xMinimum(), expected.xMinimum()),
+                (got.yMinimum(), expected.yMinimum()),
+                (got.xMaximum(), expected.xMaximum()),
+                (got.yMaximum(), expected.yMaximum()),
+            ):
+                self.assertAlmostEqual(a, b, delta=1.0)
+        finally:
+            CANVAS.setDestinationCrs(QgsCoordinateReferenceSystem.fromEpsgId(31370))
+            project.removeAllMapLayers()
+            widget.close()
+
+    def test_partial_area_disabled(self):
+        """With the partial area switched off, the button is hidden and does nothing."""
+        project = QgsProject.instance()
+        clear_settings_prefix("brdrqfeaturealigner")
+        path = os.path.join(os.path.dirname(__file__), "themelayer_e2e.geojson")
+        layer_theme = QgsVectorLayer(path, "themelayer_e2e")
+        project.addMapLayer(layer_theme)
+        brdrqplugin = BrdrQPlugin(IFACE)
+        widget = brdrQDockWidgetFeatureAligner(brdrqplugin, None)
+        widget.partial_area_enabled = False
         try:
             widget._initialize()
             widget.startDock()
@@ -256,8 +310,8 @@ class TestFlow(unittest.TestCase):
 
         brdrqplugin = BrdrQPlugin(IFACE)
         widget = brdrQDockWidgetFeatureAligner(brdrqplugin, None)
-        # The partial area is switched off by default (PARTIAL_AREA_ENABLED):
-        # switch it on for this widget to test the functionality itself.
+        # The partial area can be switched off (PARTIAL_AREA_ENABLED): switch
+        # it on for this widget to test the functionality itself.
         widget.partial_area_enabled = True
         try:
             widget._initialize()
@@ -288,11 +342,19 @@ class TestFlow(unittest.TestCase):
             )
             self.assertGreaterEqual(widget.tableFeatures.rowCount(), 1)
 
-            for row in range(widget.tableFeatures.rowCount()):
-                widget.onFeatureActivated(row)
-                if widget.feature is not None and widget.feature.id() == feature.id():
-                    break
+            evaluate = Aligner.evaluate
+            with mock.patch.object(
+                Aligner, "evaluate", autospec=True, side_effect=evaluate
+            ) as evaluate_spy:
+                for row in range(widget.tableFeatures.rowCount()):
+                    widget.onFeatureActivated(row)
+                    if widget.feature is not None and widget.feature.id() == feature.id():
+                        break
             self.assertEqual(widget.feature.id(), feature.id())
+            # brdr gets the drawn polygon itself, not its intersection with
+            # the feature (whose edge would lie on the boundary to align).
+            passed_area = evaluate_spy.call_args.kwargs["processing_area"]
+            self.assertTrue(passed_area.equals(geom_qgis_to_shapely(area)))
             results = widget.dict_processresults[feature.id()]
             self.assertTrue(results)
 

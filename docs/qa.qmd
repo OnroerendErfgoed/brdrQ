@@ -78,12 +78,12 @@ At its first start (and after an update that needs a newer `brdr`), brdrQ instal
 * *Cancelled or stalled.* pip is stopped after 10 minutes without progress or 30 minutes in total. Restart QGIS to try again.
 * *No rights to write.* brdrQ installs into your own user folder, not into the QGIS program folder, so no administrator rights are needed. Some managed PCs block this; ask your IT department.
 
-**Manual installation.** When the automatic installation keeps failing, install `brdr` yourself with the Python of QGIS. Use the exact version your brdrQ needs: it is shown in the error message and in `About brdrQ` (brdrQ 1.1.0 uses brdr 0.18.0).
+**Manual installation.** When the automatic installation keeps failing, install `brdr` yourself with the Python of QGIS. Use the exact version your brdrQ needs: it is shown in the error message and in `About brdrQ` (brdrQ 1.1.0 uses brdr 0.19.0).
 
 * Windows: open the **OSGeo4W Shell** (in the QGIS folder of the Start menu) and run:
 
   ```
-  python -m pip install --user brdr==0.18.0
+  python -m pip install --user brdr==0.19.0
   ```
 
 * macOS and Linux: run the same command with the Python that QGIS uses.

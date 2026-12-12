@@ -71,6 +71,7 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
         self.small_step = 10
         self.mid_step = 20
         self.big_step = 50
+        self.huge_step = 100
         self.step = self.small_step
         self.relevant_distances = None
         self.threshold_overlap_percentage = None

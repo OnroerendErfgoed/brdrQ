@@ -37,7 +37,7 @@ from .qt_compat import (
 # https://github.com/qgis/QGIS/issues/45646
 
 
-brdr_version = "0.18.1"
+brdr_version = "0.19.0"
 BRDR_RESTART_REQUIRED_FLAG = "_brdrq_brdr_restart_required"
 
 # Install target for dependencies:

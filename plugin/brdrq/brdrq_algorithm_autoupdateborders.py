@@ -47,6 +47,7 @@ from qgis.core import (
 from qgis.core import QgsProject
 
 from .brdrq_algorithm_common import (
+    BRDR_MAX_WORKERS,
     SettingSpec,
     assign_parameters,
     load_settings,
@@ -513,6 +514,8 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                 max_predictions=max_predictions,
                 full_reference_strategy=self.FULL_REFERENCE_STRATEGY,
                 multi_to_best_prediction=multi_to_best_prediction,
+                # Threads or sequential: see BRDR_MAX_WORKERS.
+                max_workers=BRDR_MAX_WORKERS,
                 # brdr >= 0.18 defaults to EPSG:3812 and does not reproject:
                 # pass the CRS of the thematic data explicitly.
                 crs=self.CRS,

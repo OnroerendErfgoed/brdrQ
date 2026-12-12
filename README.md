@@ -46,7 +46,7 @@ Full documentation is available at <https://onroerenderfgoed.github.io/brdrQ/>.
    <img src="docs/figures/plugin_list.png" width="50%" />
 
 2. At its first start, brdrQ installs the Python library [`brdr`](https://github.com/OnroerendErfgoed/brdr) (the
-   calculation engine, brdrQ 1.1.0 uses brdr 0.18.0) and the packages it needs from PyPI. A progress window shows what is
+   calculation engine, brdrQ 1.1.0 uses brdr 0.19.0) and the packages it needs from PyPI. A progress window shows what is
    being installed; you can cancel it at any time.
 3. When the installation is done, brdrQ asks you to **restart QGIS**. The brdrQ tools stay disabled until you do.
 

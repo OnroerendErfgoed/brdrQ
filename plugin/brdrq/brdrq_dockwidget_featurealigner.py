@@ -42,6 +42,7 @@ from qgis.PyQt.QtGui import QColor
 from qgis.core import Qgis
 from qgis.core import QgsFeature, QgsWkbTypes, QgsProject
 from qgis.core import QgsFeatureRequest
+from qgis.core import QgsCoordinateTransform, QgsGeometry
 from qgis.gui import QgsMapToolPan
 from qgis.gui import QgsRubberBand
 from qgis.utils import OverrideCursor, iface
@@ -100,6 +101,8 @@ from .qt_compat import (
     set_map_layer_combo_filters,
 )
 
+from .brdrq_algorithm_common import BRDR_MAX_WORKERS, results_to_geojson
+
 FORM_CLASS, _ = uic.loadUiType(
     os.path.join(os.path.dirname(__file__), "brdrq_dockwidget_featurealigner.ui")
 )
@@ -111,7 +114,32 @@ SELECTION_SELECTED = "SELECTED"
 # inside a polygon drawn on the map (brdr `processing_area`). Switched off until
 # brdr gives better predictions with a processing area; set to True to show the
 # button and enable the functionality again.
-PARTIAL_AREA_ENABLED = False
+PARTIAL_AREA_ENABLED = True
+
+
+def _qt_descending_order():
+    from qgis.PyQt.QtCore import Qt
+
+    value = getattr(Qt, "DescendingOrder", None)
+    if value is None:
+        value = Qt.SortOrder.DescendingOrder
+    return value
+
+
+class NumericTableItem(QtWidgets.QTableWidgetItem):
+    """Table item that sorts on its numeric user-role value, not its text."""
+
+    def __lt__(self, other):
+        mine = self.data(qt_user_role())
+        theirs = other.data(qt_user_role())
+        if mine is None or theirs is None:
+            return super().__lt__(other)
+        return float(mine) < float(theirs)
+
+
+# Column of the predictions table that it is sorted on (descending) after an
+# alignment: the score, so the best prediction is on top.
+PREDICTIONS_SCORE_COLUMN = 2
 
 
 class brdrQDockWidgetFeatureAligner(
@@ -492,6 +520,20 @@ class brdrQDockWidgetFeatureAligner(
             bar.pushMessage(title, message, level=Qgis.Warning, duration=duration)
             return
         self._set_user_feedback(f"{title}: {message}")
+
+    def _with_search_buffer(self, loader):
+        """
+        Widen the search area of an on-the-fly reference loader by the maximal
+        relevant distance. brdr downloads the reference within a fixed buffer
+        (`reference_buffer`, 10 m) around the feature, so for a large relevant
+        distance reference features further away would be missing. (brdr's
+        OSMLoader uses a fixed buffer that cannot be changed.)
+        """
+        buffer = getattr(loader, "reference_buffer", None)
+        max_rel_dist = getattr(self.settingsDialog, "max_rel_dist", None)
+        if buffer is not None and max_rel_dist:
+            loader.reference_buffer = buffer + max_rel_dist
+        return loader
 
     def _set_user_feedback(self, message):
         if not hasattr(self, "textEdit_output") or self.textEdit_output is None:
@@ -991,8 +1033,18 @@ class brdrQDockWidgetFeatureAligner(
             self._set_user_feedback("No partial processing area selected")
             return
 
-        self.processing_area_qgis = polygon_geom
-        self.processing_area_shapely = geom_qgis_to_shapely(polygon_geom)
+        # The polygon is drawn in map (project) coordinates; brdr computes in
+        # the CRS of the thematic layer. The rubber band keeps the map polygon.
+        area_geom = QgsGeometry(polygon_geom)
+        if self.layer is not None and canvas is not None:
+            map_crs = canvas.mapSettings().destinationCrs()
+            layer_crs = self.layer.sourceCrs()
+            if map_crs.isValid() and layer_crs.isValid() and map_crs != layer_crs:
+                area_geom.transform(
+                    QgsCoordinateTransform(map_crs, layer_crs, QgsProject.instance())
+                )
+        self.processing_area_qgis = area_geom
+        self.processing_area_shapely = geom_qgis_to_shapely(area_geom)
         self._update_partial_button_state()
 
         if self._processing_area_rubber_band is not None:
@@ -1341,6 +1393,7 @@ class brdrQDockWidgetFeatureAligner(
         area = original_geometry.area()
         max_rel_dist = self.settingsDialog.max_rel_dist
         step = self.settingsDialog.small_step
+        messages = []
         if area > self.max_area_optimization:
             if area > self.max_area_limit:
                 msg = f"Very big feature ({area:,.0f} m², limit {self.max_area_limit:,.0f} m²): the calculation is blocked. Please use Autocorrectborders (bulk) for this feature"
@@ -1350,20 +1403,32 @@ class brdrQDockWidgetFeatureAligner(
                 self.tablePredictions.setRowCount(0)
                 return
             else:
-                big_step = self.settingsDialog.big_step
-                msg = f"Big feature ({area:,.0f} m²): to keep it fast, predictions are calculated in steps of {str(big_step)} cm"
-                self._set_user_feedback(f"{msg}")
-                step = big_step
-        if max_rel_dist > 2 * self.max_rel_dist_optimization:
-            big_step = self.settingsDialog.big_step
-            msg = f"Predictions will be based on steps of {str(big_step)} cm"
-            self._set_user_feedback(f"{msg}")
-            step = big_step
+                step = self.settingsDialog.big_step
+                messages.append(
+                    f"Big feature ({area:,.0f} m²): to keep it fast, predictions "
+                    f"are calculated in steps of {step} cm"
+                )
+        # The larger the maximal relevant distance, the larger the steps; a
+        # larger step for a big feature is kept.
+        if max_rel_dist > self.max_rel_dist_huge_step:
+            distance_step = self.settingsDialog.huge_step
+        elif max_rel_dist > 2 * self.max_rel_dist_optimization:
+            distance_step = self.settingsDialog.big_step
         elif max_rel_dist > self.max_rel_dist_optimization:
-            mid_step = self.settingsDialog.mid_step
-            msg = f"Predictions will be based on steps of {str(mid_step)} cm"
-            self._set_user_feedback(f"{msg}")
-            step = mid_step
+            distance_step = self.settingsDialog.mid_step
+        else:
+            distance_step = self.settingsDialog.small_step
+        if distance_step > step:
+            step = distance_step
+            messages.append(f"Predictions will be based on steps of {step} cm")
+        if max_rel_dist >= self.max_rel_dist_slow_warning:
+            messages.append(
+                f"Maximal relevant distance of {max_rel_dist} m: the calculation "
+                "can take longer (up to tens of seconds for a feature with many "
+                "reference features around it)"
+            )
+        if messages:
+            self._set_user_feedback("\n".join(messages))
 
         # adapt & reload settings (espacially relevant_distances) before alignment
         self.settingsDialog.step = step
@@ -1386,8 +1451,6 @@ class brdrQDockWidgetFeatureAligner(
             return
 
         # loop predictions & add prediction score & evaluation
-        best_index = 0
-        best_score = 0
         list_predictions = [k for k in (self.dict_evaluated_predictions[key]).keys()]
         valid_predictions = []
         list_predictions_features = []
@@ -1416,25 +1479,27 @@ class brdrQDockWidgetFeatureAligner(
             evaluation = self.dict_evaluated_predictions[key][k]["properties"][
                 EVALUATION_FIELD_NAME
             ]
-            distance_item = QtWidgets.QTableWidgetItem(str(k))
+            distance_item = NumericTableItem(str(k))
             distance_item.setData(qt_user_role(), float(k))
             evaluation_item = QtWidgets.QTableWidgetItem(
                 self._display_prediction_evaluation(evaluation)
             )
-            score_item = QtWidgets.QTableWidgetItem(str(score))
+            score_item = NumericTableItem(str(score))
             score_item.setData(qt_user_role(), float(score))
             self.tablePredictions.setItem(row, 0, distance_item)
             self.tablePredictions.setItem(row, 1, evaluation_item)
             self.tablePredictions.setItem(row, 2, score_item)
-            if score > best_score:
-                best_score = score
-                best_index = row
+        # Highest score on top (distance 0, the unchanged original, usually has
+        # a low score); the best prediction is then the first row.
         self.tablePredictions.setSortingEnabled(True)
+        self.tablePredictions.sortItems(
+            PREDICTIONS_SCORE_COLUMN, _qt_descending_order()
+        )
         self.tablePredictions.setFocus()
         self._resize_predictions_table_for_max_rows(4)
         if self.tablePredictions.rowCount() > 0:
-            self.tablePredictions.selectRow(best_index)
-            distance_item = self.tablePredictions.item(best_index, 0)
+            self.tablePredictions.selectRow(0)
+            distance_item = self.tablePredictions.item(0, 0)
             value = round(
                 float(distance_item.data(qt_user_role())), self.settingsDialog.DECIMAL
             )
@@ -1449,11 +1514,14 @@ class brdrQDockWidgetFeatureAligner(
             return
         if self.aligner is None:
             return
-        fcs = self.aligner_result.get_results_as_geojson(
-            aligner=self.aligner,
+        fcs = results_to_geojson(
+            self.aligner_result,
+            self.aligner,
             result_type=AlignerResultType.PROCESSRESULTS,
             add_metadata=self.metadata,
         )
+        if not fcs:
+            return
         result_diff = "result_diff"
         geojson_result_diff = fcs[result_diff]
         featurecollection_to_layer(
@@ -1609,6 +1677,8 @@ class brdrQDockWidgetFeatureAligner(
         aligner_config = AlignerConfig()
         aligner_config.log_metadata = self.metadata
         aligner_config.add_observations = self.metadata
+        # Threads or sequential: see BRDR_MAX_WORKERS.
+        aligner_config.max_workers = BRDR_MAX_WORKERS
         self.aligner = Aligner(
             crs=self.crs,
             processor=processor,
@@ -1625,10 +1695,12 @@ class brdrQDockWidgetFeatureAligner(
         if self.reference_choice in GRB_TYPES:
             try:
                 self.aligner.load_reference_data(
-                    GRBActualLoader(
-                        grb_type=GRBType[reference_choice_id],
-                        partition=1000,
-                        aligner=self.aligner,
+                    self._with_search_buffer(
+                        GRBActualLoader(
+                            grb_type=GRBType[reference_choice_id],
+                            partition=1000,
+                            aligner=self.aligner,
+                        )
                     )
                 )
             except Exception as e:
@@ -1640,8 +1712,12 @@ class brdrQDockWidgetFeatureAligner(
         elif self.reference_choice in ADPF_VERSIONS:
             try:
                 self.aligner.load_reference_data(
-                    GRBFiscalParcelLoader(
-                        year=reference_choice_id, aligner=self.aligner, partition=1000
+                    self._with_search_buffer(
+                        GRBFiscalParcelLoader(
+                            year=reference_choice_id,
+                            aligner=self.aligner,
+                            partition=1000,
+                        )
                     )
                 )
             except Exception as e:
@@ -1664,7 +1740,11 @@ class brdrQDockWidgetFeatureAligner(
                 return None
         elif self.reference_choice in BE_TYPES:
             try:
-                self.aligner.load_reference_data(BeCadastralParcelLoader(partition=1000, aligner=self.aligner))
+                self.aligner.load_reference_data(
+                    self._with_search_buffer(
+                        BeCadastralParcelLoader(partition=1000, aligner=self.aligner)
+                    )
+                )
             except Exception as e:
                 self._show_warning(
                     "Reference",
@@ -1674,7 +1754,13 @@ class brdrQDockWidgetFeatureAligner(
         elif self.reference_choice in NL_TYPES:
             try:
                 brk_type = BRKType[DICT_NL_TYPES[self.reference_choice]]
-                self.aligner.load_reference_data(BRKLoader(brk_type=brk_type, partition=1000, aligner=self.aligner))
+                self.aligner.load_reference_data(
+                    self._with_search_buffer(
+                        BRKLoader(
+                            brk_type=brk_type, partition=1000, aligner=self.aligner
+                        )
+                    )
+                )
             except Exception as e:
                 self._show_warning(
                     "Reference",
@@ -1765,13 +1851,15 @@ class brdrQDockWidgetFeatureAligner(
         try:
             processing_area = None
             if self.processing_area_qgis is not None:
-                scoped_qgis = original_geometry.intersection(self.processing_area_qgis)
-                if scoped_qgis is None or scoped_qgis.isEmpty():
+                if not original_geometry.intersects(self.processing_area_qgis):
                     self._set_user_feedback(
                         "Selected feature does not intersect the partial processing area."
                     )
                     return None
-                processing_area = geom_qgis_to_shapely(scoped_qgis)
+                # Pass the drawn polygon itself, not its intersection with the
+                # feature: the intersection's edge lies on the feature boundary,
+                # exactly the boundary brdr has to move.
+                processing_area = self.processing_area_shapely
             self.aligner_result = self.aligner.evaluate(
                 max_predictions=4,
                 relevant_distances=self.relevant_distances,

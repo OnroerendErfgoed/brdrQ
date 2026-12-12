@@ -1,6 +1,7 @@
 # v1.1.0
 
-- Upgrade to brdr release version 0.18.0
+- Upgrade to brdr release version 0.19.0
+- Uses the current brdr export API (`AlignerResult.to_geojson`) instead of the deprecated `get_results_as_geojson`, which is removed in brdr 0.20
 - Installation of brdr and its dependencies: progress dialog with cancel, time limits, clear restart message, no changes to the QGIS Python environment (user site on Windows, plugin `deps` folder on macOS/Linux) [#318 #321]
 - brdrQ always uses its own brdr installation: package folders of other plugins (such as the qpip dependencies folder) are ignored when installing, an installation that depended on them is repaired at startup, and another brdr copy there is mentioned in the log
 - Autocorrectborders/AutoUpdateBorders: new parameters `GENERATE_CORRECTION_LAYER` (optional review layer) and `LOAD_OUTPUT_LAYERS` (for Model Designer workflows)
@@ -10,6 +11,12 @@
 - Work folder: a relative path is placed in the project folder (or home folder); a warning is shown when a temporary folder is used; the log shows the output folder
 - FeatureAligner: Save and Reset write geometry and brdrQ fields in one edit session; Reset can no longer empty a geometry
 - FeatureAligner: a typed relevant distance snaps to the nearest calculated step
+- Fixed: QGIS could crash (access violation) during Autocorrectborders, AutoUpdateBorders and FeatureAligner: brdr 0.18.0/0.18.1 shared geometries between its parallel threads (fixed in brdr 0.19.0)
+- Autocorrectborders calculates in batches of features with a progress bar: QGIS stays responsive and the run can be cancelled
+- Fixed: the WKT output window failed to open on QGIS 4 (Qt6)
+- FeatureAligner: maximal relevant distance up to 100 m (was 25 m), with steps of 1 m above 50 m and a message from 25 m on that the calculation can take longer
+- FeatureAligner: on-the-fly references (GRB, ADPF, cadastral parcels, BRK) are downloaded within the maximal relevant distance around the feature, so reference features further than 10 m away are no longer missing
+- FeatureAligner: predictions are sorted on score (best first)
 - Fixed: FeatureAligner `Save Geometry` failed on a layer with a `brdr_metadata` field (such as a `CORRECTION_` layer) when `Add brdr_metadata?` was off; the field is now emptied instead
 - The available ADPF years are looked up in the background, without blocking QGIS
 - Fixed: plugin failed to load on Python 3.11; error when a feature had no result in the correction layer; saved settings with an out-of-range option
