@@ -20,7 +20,7 @@ jobs:
           - name: qgis3
             image: qgis/qgis:3.44
           - name: qgis4
-            image: qgis/qgis:nightly
+            image: ghcr.io/qgis/pyqgis4-checker:main-ubuntu
 
     steps:
       - name: Checkout
