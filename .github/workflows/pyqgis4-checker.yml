@@ -20,7 +20,7 @@ jobs:
       - name: Run pyqgis4-checker
         run: |
           set -euxo pipefail
-          IMAGE="ghcr.io/qgis/pyqgis4-checker:main"
+          IMAGE="ghcr.io/qgis/pyqgis4-checker:main-ubuntu"
           docker pull "$IMAGE"
           LOGFILE="${GITHUB_WORKSPACE}/pyqgis4-checker.log"
 
