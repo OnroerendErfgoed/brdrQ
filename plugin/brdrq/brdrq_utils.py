@@ -348,7 +348,8 @@ ENUM_PROCESSOR_OPTIONS = [
     Processor.AlignerGeometryProcessor.name,
     Processor.NetworkGeometryProcessor.name,
     Processor.SnapGeometryProcessor.name,
-]  # list with available processing-algorithm-options
+    Processor.DieussaertGeometryProcessor.name,
+]
 
 BRDRQ_ORIGINAL_WKT_FIELDNAME = "brdrq_original_wkt"
 BRDRQ_STATE_FIELDNAME = "brdrq_state"

@@ -70,9 +70,12 @@ The **processor** is the calculation method:
 
 | Processor | Use it for |
 | :--- | :--- |
-| `AlignerGeometryProcessor` (default) | The general choice. It looks at the geometry type (polygon, line, point) and uses the suitable method. Start with this one. |
-| `NetworkGeometryProcessor` | Aligning borders to a reference made of lines (a network, for example road axes or watercourses). Polygon borders are aligned as lines. |
-| `SnapGeometryProcessor` | Simply pulling the vertices of your features to the nearest reference border or vertex within the relevant distance. |
+| `AlignerGeometryProcessor` (default) | The general choice and recommended starting point. For polygon or multipolygon input aligned to polygon reference data, it delegates to `DieussaertGeometryProcessor`. For other geometry combinations, it delegates to `NetworkGeometryProcessor`. It also handles validation and special cases such as zero correction distance. |
+| `DieussaertGeometryProcessor` | Focused on polygon-to-polygon alignment. It decides which reference polygons to include, partly include, or exclude using overlap and area thresholds. It is often faster for parcel-like data. |
+| `NetworkGeometryProcessor` | Aligns points, lines, or polygon boundaries against a linear reference network. Polygon rings are split into linework, aligned to reference lines and points, then reconstructed. It is more flexible for mixed geometry and network workflows, usually at a higher processing cost. |
+| `SnapGeometryProcessor` | Directly snaps geometry vertices or segments to reference edges or vertices. Its behavior depends on the selected snap strategy; use it when explicit snapping behavior is desired. |
+
+For most work, leave the default selected. Choose `DieussaertGeometryProcessor` directly for focused polygon-to-polygon work, or `NetworkGeometryProcessor` when you need network behavior for other geometry combinations.
 
 The **snap strategy** (`ONLY_VERTICES`, `PREFER_VERTICES`, `PREFER_ENDS_AND_ANGLES`, `NO_PREFERENCE`) tells the line and point processors whether they may snap anywhere on a reference border or should prefer the reference vertices.
 

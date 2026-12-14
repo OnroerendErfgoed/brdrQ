@@ -70,9 +70,12 @@ De **processor** is de rekenmethode:
 
 | Processor | Gebruik hem voor |
 | :--- | :--- |
-| `AlignerGeometryProcessor` (standaard) | De algemene keuze. Hij kijkt naar het geometrietype (polygoon, lijn, punt) en gebruikt de geschikte methode. Begin met deze. |
-| `NetworkGeometryProcessor` | Grenzen uitlijnen op een referentie die uit lijnen bestaat (een netwerk, bijvoorbeeld wegassen of waterlopen). Polygoongrenzen worden als lijnen uitgelijnd. |
-| `SnapGeometryProcessor` | De hoekpunten van je objecten eenvoudig naar de dichtstbijzijnde referentiegrens of -hoekpunt trekken, binnen de relevante afstand. |
+| `AlignerGeometryProcessor` (standaard) | De algemene keuze en het aanbevolen startpunt. Bij polygonen of multipolygonen als invoer en polygonen als referentie schakelt hij door naar `DieussaertGeometryProcessor`. Bij andere geometriecombinaties gebruikt hij `NetworkGeometryProcessor`. Hij handelt ook controles en speciale gevallen af, zoals een correctieafstand van nul. |
+| `DieussaertGeometryProcessor` | Gericht op polygon-op-polygoonuitlijning. Op basis van overlap- en oppervlaktedrempels bepaalt hij welke referentiepolygonen volledig, gedeeltelijk of niet worden opgenomen. Vaak sneller voor perceelachtige gegevens. |
+| `NetworkGeometryProcessor` | Lijnt punten, lijnen of polygoongrenzen uit op een lineair referentienetwerk. Polygoonringen worden opgesplitst in lijnwerk, op referentielijnen en -punten uitgelijnd en daarna opnieuw opgebouwd. Geschikt voor gemengde geometrieën en netwerktoepassingen, meestal met meer rekentijd. |
+| `SnapGeometryProcessor` | Snapt geometriehoekpunten of segmenten rechtstreeks naar referentielijnen of -hoekpunten. Het resultaat hangt af van de gekozen snapstrategie; kies deze processor als je expliciet snapgedrag nodig hebt. |
+
+Laat de standaardprocessor voor de meeste toepassingen staan. Kies `DieussaertGeometryProcessor` rechtstreeks voor gerichte polygon-op-polygoonuitlijning, of `NetworkGeometryProcessor` als netwerkgedrag nodig is voor andere geometriecombinaties.
 
 De **snap strategy** (`ONLY_VERTICES`, `PREFER_VERTICES`, `PREFER_ENDS_AND_ANGLES`, `NO_PREFERENCE`) bepaalt of de lijn- en puntprocessors overal op een referentiegrens mogen snappen, of liever op de hoekpunten van de referentie.
 
