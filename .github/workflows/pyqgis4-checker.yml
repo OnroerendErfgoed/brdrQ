@@ -31,12 +31,19 @@ jobs:
 
           # The checker's normal mode returns a failing status when it finds
           # incompatibilities; edits remain confined to this disposable CI checkout.
+          set +e
           docker run --rm --platform linux/amd64 \
             --user "$(id -u):$(id -g)" \
             -v "${GITHUB_WORKSPACE}:/workspace" \
             -w /workspace \
             "$IMAGE" \
             pyqt5_to_pyqt6.py /workspace/plugin/brdrq
+          CHECKER_EXIT=$?
+          set -e
+          if [ "$CHECKER_EXIT" -ne 0 ]; then
+            cat "${GITHUB_WORKSPACE}/pyqgis4-checker.log"
+            exit "$CHECKER_EXIT"
+          fi
 
       - name: Upload checker report
         if: always()
