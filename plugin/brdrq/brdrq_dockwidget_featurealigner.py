@@ -22,6 +22,7 @@
  ***************************************************************************/
 """
 
+import contextlib
 import os
 import time
 
@@ -245,13 +246,11 @@ class brdrQDockWidgetFeatureAligner(
         app = QtWidgets.QApplication.instance()
         self._qt_app = app
         if app is not None:
-            try:
+            with contextlib.suppress(Exception):
                 # aboutToQuit plus the main-window filter below detect QGIS
                 # closing; an application-wide event filter would route every
                 # Qt event of QGIS through Python.
                 app.aboutToQuit.connect(self._onAppAboutToQuit)
-            except Exception:
-                pass
         if hasattr(self, "iface") and self.iface is not None:
             try:
                 self._main_window = self.iface.mainWindow()
@@ -259,15 +258,13 @@ class brdrQDockWidgetFeatureAligner(
                     self._main_window.installEventFilter(self)
             except Exception:
                 self._main_window = None
-        try:
+        with contextlib.suppress(Exception):
             project = QgsProject.instance()
             project.layersWillBeRemoved.connect(self._onProjectLayersWillBeRemoved)
             about_to_be_cleared = getattr(project, "aboutToBeCleared", None)
             if about_to_be_cleared is not None:
                 about_to_be_cleared.connect(self._onProjectAboutToBeCleared)
             project.cleared.connect(self._onProjectCleared)
-        except Exception:
-            pass
         self.topLevelChanged.connect(self._onDockStateChanged)
         self.dockLocationChanged.connect(self._onDockStateChanged)
 
@@ -296,10 +293,8 @@ class brdrQDockWidgetFeatureAligner(
         self.processing_area_qgis = None
         self.processing_area_shapely = None
         if self._processing_area_rubber_band is not None:
-            try:
-                self._processing_area_rubber_band.reset(QgsWkbTypes.PolygonGeometry)
-            except Exception:
-                pass
+            with contextlib.suppress(Exception):
+                self._processing_area_rubber_band.reset(QgsWkbTypes.GeometryType.PolygonGeometry)
             self._processing_area_rubber_band = None
         self._update_partial_button_state()
 
@@ -396,14 +391,12 @@ class brdrQDockWidgetFeatureAligner(
         self.wktButton.setText("WKT")
         self.wktButton.setToolTip("Show WKT for selected prediction")
         self.wktButton.clicked.connect(self.get_wkt)
-        try:
+        with contextlib.suppress(Exception):
             from qgis.core import QgsApplication
             icon = QgsApplication.getThemeIcon("/mActionOpenTable.svg")
             if icon.isNull():
                 icon = QgsApplication.getThemeIcon("/mActionCalculateField.svg")
             self.wktButton.setIcon(icon)
-        except Exception:
-            pass
         if hasattr(self, "horizontalLayout"):
             self.horizontalLayout.addWidget(self.wktButton)
         self._setup_feature_table()
@@ -517,7 +510,7 @@ class brdrQDockWidgetFeatureAligner(
             except Exception:
                 bar = None
         if bar is not None:
-            bar.pushMessage(title, message, level=Qgis.Warning, duration=duration)
+            bar.pushMessage(title, message, level=Qgis.MessageLevel.Warning, duration=duration)
             return
         self._set_user_feedback(f"{title}: {message}")
 
@@ -620,7 +613,7 @@ class brdrQDockWidgetFeatureAligner(
 
     def _state_filtered_features(self, state_value, filter_text):
         request = QgsFeatureRequest()
-        request.setFlags(QgsFeatureRequest.NoGeometry)
+        request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
         listed_features = []
         total_state_features = 0
         total_matches = 0
@@ -665,7 +658,7 @@ class brdrQDockWidgetFeatureAligner(
         elif selection is None or selection == SELECTION_ALL:
             total_input = self.layer.featureCount()
             request = QgsFeatureRequest()
-            request.setFlags(QgsFeatureRequest.NoGeometry)
+            request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
             matches = 0
             for feature in self.layer.getFeatures(request):
                 if filter_text and not self._feature_matches_filter(feature, filter_text):
@@ -681,7 +674,7 @@ class brdrQDockWidgetFeatureAligner(
             total_input = len(selected_ids)
             if filter_text:
                 request = QgsFeatureRequest().setFilterFids(selected_ids)
-                request.setFlags(QgsFeatureRequest.NoGeometry)
+                request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
                 matches = 0
                 for feature in self.layer.getFeatures(request):
                     if not self._feature_matches_filter(feature, filter_text):
@@ -693,7 +686,7 @@ class brdrQDockWidgetFeatureAligner(
             else:
                 listed_ids = selected_ids[:max_listed_features]
                 request = QgsFeatureRequest().setFilterFids(listed_ids)
-                request.setFlags(QgsFeatureRequest.NoGeometry)
+                request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
                 listed_features = list(self.layer.getFeatures(request))
                 total_for_counter = total_input
         elif selection in [str(e.value) for e in BrdrQState]:
@@ -877,27 +870,19 @@ class brdrQDockWidgetFeatureAligner(
             return
         self._shutdown_prepared = True
         self._is_closing = True
-        try:
+        with contextlib.suppress(Exception):
             # Ensure temporary partial-selection visuals/tooling are removed
             # when the dock closes.
             self.deactivateSelectTool()
-        except Exception:
-            pass
-        try:
+        with contextlib.suppress(Exception):
             self._clear_processing_area()
-        except Exception:
-            pass
-        try:
+        with contextlib.suppress(Exception):
             # Prevent any late UI-triggered callbacks during app/project teardown.
             self.setUpdatesEnabled(False)
             self.setEnabled(False)
             self.hide()
-        except Exception:
-            pass
-        try:
+        with contextlib.suppress(Exception):
             self._featureFilterTimer.stop()
-        except Exception:
-            pass
         # Disconnect active signals to avoid callbacks while QGIS is shutting down.
         for signal_obj, handler in (
             (self.mMapLayerComboBox.layerChanged, self.themeLayerChanged),
@@ -914,30 +899,22 @@ class brdrQDockWidgetFeatureAligner(
             (self.topLevelChanged, self._onDockStateChanged),
             (self.dockLocationChanged, self._onDockStateChanged),
         ):
-            try:
+            with contextlib.suppress(Exception):
                 signal_obj.disconnect(handler)
-            except Exception:
-                pass
-        try:
+        with contextlib.suppress(Exception):
             app = QtWidgets.QApplication.instance()
             if app is not None:
                 app.aboutToQuit.disconnect(self._onAppAboutToQuit)
-        except Exception:
-            pass
-        try:
+        with contextlib.suppress(Exception):
             if self._main_window is not None:
                 self._main_window.removeEventFilter(self)
-        except Exception:
-            pass
-        try:
+        with contextlib.suppress(Exception):
             project = QgsProject.instance()
             project.layersWillBeRemoved.disconnect(self._onProjectLayersWillBeRemoved)
             about_to_be_cleared = getattr(project, "aboutToBeCleared", None)
             if about_to_be_cleared is not None:
                 about_to_be_cleared.disconnect(self._onProjectAboutToBeCleared)
             project.cleared.disconnect(self._onProjectCleared)
-        except Exception:
-            pass
         self.feature = None
         self.layer = None
         self._theme_layer_id = None
@@ -1048,9 +1025,9 @@ class brdrQDockWidgetFeatureAligner(
         self._update_partial_button_state()
 
         if self._processing_area_rubber_band is not None:
-            self._processing_area_rubber_band.reset(QgsWkbTypes.PolygonGeometry)
+            self._processing_area_rubber_band.reset(QgsWkbTypes.GeometryType.PolygonGeometry)
         self._processing_area_rubber_band = QgsRubberBand(
-            canvas, QgsWkbTypes.PolygonGeometry
+            canvas, QgsWkbTypes.GeometryType.PolygonGeometry
         )
         self._processing_area_rubber_band.setToGeometry(polygon_geom, None)
         self._processing_area_rubber_band.setColor(QColor(0, 255, 0, 100))
@@ -1084,7 +1061,7 @@ class brdrQDockWidgetFeatureAligner(
                 return
             try:
                 self.crs = self.layer.sourceCrs().authid()
-            except:
+            except Exception:
                 self.crs = None
             if self.crs is None or str(self.crs) == "NULL" or str(self.crs) == "":
                 self._show_warning(
@@ -1772,7 +1749,7 @@ class brdrQDockWidgetFeatureAligner(
             # check the CRS of the local layer
             try:
                 reference_crs = self.reference_layer.sourceCrs().authid()
-            except:
+            except Exception:
                 reference_crs = None
             if reference_crs is None or str(reference_crs) == "NULL" or str(reference_crs) == "":
                 self._show_warning(

@@ -168,7 +168,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
     )
 
     def flags(self):
-        return super().flags() | QgsProcessingAlgorithm.FlagNoThreading
+        return super().flags() | QgsProcessingAlgorithm.Flag.FlagNoThreading
 
     @staticmethod
     def tr(string):
@@ -257,7 +257,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             algorithm=self,
             name=self.INPUT_THEMATIC,
             description='<b>THEMATIC DATA</b><br><i style="color: gray;">Choose your thematic layer to align and its unique ID</i><br><br>Thematic Layer',
-            geometry_types=[QgsProcessing.TypeVectorAnyGeometry],
+            geometry_types=[QgsProcessing.SourceType.TypeVectorAnyGeometry],
             default_value=self.default_theme_layer,
         )
         add_field_parameter(
@@ -278,7 +278,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             algorithm=self,
             name="RELEVANT_DISTANCE",
             description='<br><b>RELEVANT DISTANCE (units: meter)</b><br><i style="color: gray;">This distance in meters determines what the max amount of change will be allowed when aligning your data</i><br><br>Relevant distance (m)',
-            number_type=QgsProcessingParameterNumber.Double,
+            number_type=QgsProcessingParameterNumber.Type.Double,
             default_value=self.default_relevant_distance,
             min_value=0,
         )
@@ -328,7 +328,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             algorithm=self,
             name="THRESHOLD_OVERLAP_PERCENTAGE",
             description='<br>Threshold overlap percentage<br><i style="color: gray;">In the exceptional case that the algorithm cannot determine if a reference feature is relevant, this fallback-parameter is used to determine to include/exclude a reference based on overlap-percentage</i>',
-            number_type=QgsProcessingParameterNumber.Integer,
+            number_type=QgsProcessingParameterNumber.Type.Integer,
             default_value=self.default_threshold_overlap_percentage,
             min_value=0,
             max_value=100,
@@ -347,7 +347,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             algorithm=self,
             name="WORK_FOLDER",
             description='<br><b>OUTPUT SETTINGS</b><br><i style="color: gray;"> Settings to determine how the output will appear</i><br><br>Work Folder',
-            behavior=QgsProcessingParameterFile.Folder,
+            behavior=QgsProcessingParameterFile.Behavior.Folder,
             default_value=self.default_workfolder,
             optional=True,
             advanced=True,
@@ -356,7 +356,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             algorithm=self,
             name="REVIEW_PERCENTAGE",
             description='<br>REVIEW_PERCENTAGE (%)<br><i style="color: gray;">results with a higher change % move to review-list </i>',
-            number_type=QgsProcessingParameterNumber.Integer,
+            number_type=QgsProcessingParameterNumber.Type.Integer,
             default_value=self.default_review_percentage,
             min_value=0,
             max_value=100,

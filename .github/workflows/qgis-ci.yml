@@ -20,7 +20,7 @@ jobs:
           - name: qgis3
             image: qgis/qgis:3.44
           - name: qgis4
-            image: qgis/qgis:nightly
+            image: ghcr.io/qgis/pyqgis4-checker:main-ubuntu
 
     steps:
       - name: Checkout
@@ -30,15 +30,21 @@ jobs:
         run: |
           set -euxo pipefail
           IMAGE="${{ matrix.image }}"
+          HOST_UID="$(id -u)"
+          HOST_GID="$(id -g)"
           docker pull "$IMAGE"
           docker run --rm --platform linux/amd64 \
+            --user 0:0 \
             -e QT_QPA_PLATFORM=offscreen \
             -e PYTHONDONTWRITEBYTECODE=1 \
+            -e HOST_UID="$HOST_UID" \
+            -e HOST_GID="$HOST_GID" \
             -v "${GITHUB_WORKSPACE}:/workspace" \
             -w /workspace \
             "$IMAGE" \
             /bin/bash -lc '
               set -euxo pipefail
+              trap '\''chown -R "$HOST_UID:$HOST_GID" /workspace'\'' EXIT
               if command -v python3 >/dev/null 2>&1; then
                 PYBIN=python3
               elif command -v python >/dev/null 2>&1; then

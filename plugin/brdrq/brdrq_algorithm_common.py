@@ -422,7 +422,7 @@ def sanitize_enum_defaults(instance, enum_spec):
 def _add_parameter(algorithm, parameter, advanced=False):
     flags = parameter.flags()
     if advanced:
-        flags = flags | QgsProcessingParameterDefinition.FlagAdvanced
+        flags = flags | QgsProcessingParameterDefinition.Flag.FlagAdvanced
     parameter.setFlags(flags)
     algorithm.addParameter(parameter)
 
@@ -557,35 +557,35 @@ def add_standard_result_outputs(
         QgsProcessingOutputVectorLayer(
             "OUTPUT_RESULT",
             layer_result,
-            QgsProcessing.TypeVectorAnyGeometry,
+            QgsProcessing.SourceType.TypeVectorAnyGeometry,
         )
     )
     algorithm.addOutput(
         QgsProcessingOutputVectorLayer(
             "OUTPUT_RESULT_DIFF",
             layer_result_diff,
-            QgsProcessing.TypeVectorAnyGeometry,
+            QgsProcessing.SourceType.TypeVectorAnyGeometry,
         )
     )
     algorithm.addOutput(
         QgsProcessingOutputVectorLayer(
             "OUTPUT_RESULT_DIFF_PLUS",
             layer_result_diff_plus,
-            QgsProcessing.TypeVectorAnyGeometry,
+            QgsProcessing.SourceType.TypeVectorAnyGeometry,
         )
     )
     algorithm.addOutput(
         QgsProcessingOutputVectorLayer(
             "OUTPUT_RESULT_DIFF_MIN",
             layer_result_diff_min,
-            QgsProcessing.TypeVectorAnyGeometry,
+            QgsProcessing.SourceType.TypeVectorAnyGeometry,
         )
     )
     algorithm.addOutput(
         QgsProcessingOutputVectorLayer(
             "OUTPUT_CORRECTION",
             layer_correction,
-            QgsProcessing.TypeVectorAnyGeometry,
+            QgsProcessing.SourceType.TypeVectorAnyGeometry,
         )
     )
 

@@ -21,6 +21,7 @@
  *                                                                         *
  ***************************************************************************/
 """
+import contextlib
 import webbrowser
 
 from brdr.constants import METADATA_FIELD_NAME
@@ -53,7 +54,7 @@ class brdrQDockWidgetAligner(object):
 
     def __init__(self, brdrqplugin):
         self.brdrqplugin = brdrqplugin
-        if not brdrqplugin is None:
+        if brdrqplugin is not None:
             self.iface = self.brdrqplugin.iface
         self.layer = None
         self.crs = None
@@ -132,7 +133,7 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 msg,
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=5,
             )
             return True
@@ -157,7 +158,7 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 errormessage,
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=5,
             )
             return
@@ -197,7 +198,7 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 f"The geometry could not be saved: {e}",
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=8,
             )
             return
@@ -225,7 +226,7 @@ class brdrQDockWidgetAligner(object):
                 self.iface.messageBar().pushMessage(
                     "Warning",
                     errormessage,
-                    level=Qgis.Warning,
+                    level=Qgis.MessageLevel.Warning,
                     duration=5,
                 )
                 return
@@ -234,7 +235,7 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 "No original geometry available: reset cancelled.",
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=5,
             )
             return
@@ -262,7 +263,7 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 f"The geometry could not be reset: {e}",
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=8,
             )
             return
@@ -339,7 +340,7 @@ class brdrQDockWidgetAligner(object):
         if (
             key is None or
             self.dict_processresults is None or
-            not key in self.dict_processresults.keys()
+            key not in self.dict_processresults.keys()
         ):
             msg = f"No prediction-WKT of feature {str(key)}..."
             self._show_warning("WKT", msg)
@@ -400,11 +401,11 @@ class brdrQDockWidgetAligner(object):
                 },
             )
             return
-        except:
+        except Exception:
             self.iface.messageBar().pushMessage(
                 "Warning",
                 "No visualisation available",
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=5,
             )
             return
@@ -417,11 +418,11 @@ class brdrQDockWidgetAligner(object):
             key = feat.id()
             plot_series(self.relevant_distances, {key: self.diffs_dict[key]})
             return
-        except:
+        except Exception:
             self.iface.messageBar().pushMessage(
                 "Warning",
                 "No plot available",
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=5,
             )
             return
@@ -449,10 +450,8 @@ class brdrQDockWidgetAligner(object):
             | qt_window_flag("WindowSystemMenuHint")
             | qt_window_flag("WindowCloseButtonHint")
         )
-        try:
+        with contextlib.suppress(Exception):
             dialog.setAttribute(qt_widget_attribute("WA_TranslucentBackground"), False)
-        except Exception:
-            pass
         dialog.setStyleSheet("")
         dialog.setWindowModality(qt_application_modal())
         dialog.setModal(True)

@@ -1,3 +1,4 @@
+import contextlib
 import json
 import logging
 import os
@@ -177,7 +178,7 @@ for e in GRBType:
             "BE - GRB - " + e.name + SPLITTER + " " + e.value.split(" - ")[2]
         ] = e.name
 
-    except:
+    except Exception:
         DICT_GRB_TYPES["BE - GRB - " + e.name + SPLITTER + " " + e.value] = e.name
 ADPF_COLLECTIONS_URL = "https://geo.api.vlaanderen.be/Adpf/ogc/features/collections"
 _ADPF_COLLECTION_YEARS_CACHE = None
@@ -618,11 +619,9 @@ def _log_brdrq_warning(message, *args):
     """Write diagnostics to the QGIS log without relying on stdout/stderr."""
     if args:
         message = message % args
-    try:
+    # Avoid allowing diagnostic output to interrupt plugin workflows.
+    with contextlib.suppress(Exception):
         QgsMessageLog.logMessage(str(message), "brdrQ", Qgis.MessageLevel.Warning)
-    except Exception:
-        # Avoid allowing diagnostic output to interrupt plugin workflows.
-        pass
 
 
 def geom_shapely_to_qgis(geom_shapely):
@@ -767,12 +766,12 @@ def zoom_to_features(features, iface, marge_factor=0.1, features_crs=None):
     bbox.setXMaximum(bbox.xMaximum() + width * marge_factor)
     bbox.setYMinimum(bbox.yMinimum() - height * marge_factor)
     bbox.setYMaximum(bbox.yMaximum() + height * marge_factor)
-    if not features_crs is None:
+    if features_crs is not None:
         features_crs = QgsCoordinateReferenceSystem(features_crs)
     project_crs = QgsProject.instance().crs()
     if (
-        not features_crs is None and
-        not project_crs is None and
+        features_crs is not None and
+        project_crs is not None and
         features_crs != project_crs
     ):
         # Transformeer bbox naar project CRS
@@ -835,7 +834,7 @@ def move_to_group(thing, group, pos=0, expanded=False):
     if isinstance(thing, str):
         try:  # group name
             node_object = tree.findGroup(thing)
-        except:  # layer id
+        except Exception:  # layer id
             node_object = tree.findLayer(thing)
     elif isinstance(thing, QgsMapLayer):
         node_object = tree.findLayer(thing)
@@ -1293,11 +1292,9 @@ def _pyplot():
 
     if "qt" not in str(matplotlib.get_backend()).lower():
         for backend in ("QtAgg", "Qt5Agg"):
-            try:
+            with contextlib.suppress(Exception):
                 matplotlib.use(backend)
                 break
-            except Exception:
-                continue
     import matplotlib.pyplot as plt
 
     return plt
@@ -1547,9 +1544,9 @@ def save_layer_to_gpkg(layer, gpkg_path, layer_name=None):
     if folder and not os.path.exists(folder):
         os.makedirs(folder, exist_ok=True)
     if Path(path_str).exists():
-        options.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteLayer
+        options.actionOnExistingFile = QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteLayer
     else:
-        options.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteFile
+        options.actionOnExistingFile = QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteFile
 
     # 3. Write
     return QgsVectorFileWriter.writeAsVectorFormatV3(
@@ -1616,7 +1613,7 @@ def generate_correction_layer(
         id_diff_perc_index_map[key] = feat[SYMMETRICAL_AREA_PERCENTAGE_CHANGE]
         try:
             evaluation = Evaluation(feat[EVALUATION_FIELD_NAME])
-        except:
+        except Exception:
             evaluation = Evaluation.NOT_EVALUATED
         id_evaluation_map[key] = evaluation
         if evaluation == Evaluation.NO_CHANGE:
@@ -1806,9 +1803,9 @@ def style_outputlayer(layer, field_name):
     layer.setRenderer(renderer)
     # Blend mode keeps aerial/base map readable while preserving correction colors.
     try:
-        layer.setBlendMode(QPainter.CompositionMode_Multiply)
+        layer.setBlendMode(QPainter.CompositionMode.CompositionMode_Multiply)
     except Exception:
-        try:
+        with contextlib.suppress(Exception):
             composition_mode = getattr(QPainter, "CompositionMode", None)
             if composition_mode is not None and hasattr(
                 composition_mode, "CompositionMode_Multiply"
@@ -1826,8 +1823,6 @@ def style_outputlayer(layer, field_name):
                 composition_mode, "Overlay"
             ):
                 layer.setBlendMode(composition_mode.Overlay)
-        except Exception:
-            pass
     layer.triggerRepaint()
 
 
@@ -1905,7 +1900,7 @@ def thematic_preparation(input_thematic_layer, relevant_distance, context, feedb
     input_thematic_name = "thematic_preparation"
     outputs = {}
     # THEMATIC PREPARATION
-    context.setInvalidGeometryCheck(QgsFeatureRequest.GeometryNoCheck)
+    context.setInvalidGeometryCheck(QgsFeatureRequest.InvalidGeometryCheck.GeometryNoCheck)
 
     outputs[input_thematic_name + "_fixed"] = processing.run(
         "native:fixgeometries",
@@ -1985,7 +1980,7 @@ class SelectTool(QgsMapToolIdentifyFeature):
     def canvasPressEvent(self, event):
         x, y = map_mouse_event_xy(event)
         identified_features = self.identify(
-            x, y, [self.layer], QgsMapToolIdentify.TopDownAll
+            x, y, [self.layer], QgsMapToolIdentify.IdentifyMode.TopDownAll
         )
         identified_features = [f.mFeature for f in identified_features]
         self.featuresIdentified.emit(identified_features)
@@ -1998,7 +1993,7 @@ class PolygonSelectTool(QgsMapTool):
         self.layer = layer
         self.on_polygon_finished = on_polygon_finished  # callback functie
         self.points = []
-        self.rubber_band = QgsRubberBand(canvas, QgsWkbTypes.PolygonGeometry)
+        self.rubber_band = QgsRubberBand(canvas, QgsWkbTypes.GeometryType.PolygonGeometry)
         self.rubber_band.setColor(QColor(255, 0, 0, 100))
         self.rubber_band.setWidth(2)
 
@@ -2025,4 +2020,4 @@ class PolygonSelectTool(QgsMapTool):
 
     def reset(self):
         self.points = []
-        self.rubber_band.reset(QgsWkbTypes.PolygonGeometry)
+        self.rubber_band.reset(QgsWkbTypes.GeometryType.PolygonGeometry)

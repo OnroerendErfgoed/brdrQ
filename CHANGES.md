@@ -14,9 +14,11 @@
 - Fixed: QGIS could crash (access violation) during Autocorrectborders, AutoUpdateBorders and FeatureAligner: brdr 0.18.0/0.18.1 shared geometries between its parallel threads (fixed in brdr 0.19.0)
 - Autocorrectborders can optionally process features in batches, with progress updates and cancellation checks between batches; enable `PROCESS_IN_BATCHES` to use batches, or leave it off to process all features in one brdr call
 - Fixed: the WKT output window failed to open on QGIS 4 (Qt6)
+- QGIS 4: scoped Qt/QGIS enums throughout the plugin, so the pyqgis4-checker reports no warnings
 - FeatureAligner: maximal relevant distance up to 100 m (was 25 m), with steps of 1 m above 50 m and a message from 25 m on that the calculation can take longer
 - FeatureAligner: on-the-fly references (GRB, ADPF, cadastral parcels, BRK) are downloaded within the maximal relevant distance around the feature, so reference features further than 10 m away are no longer missing
 - FeatureAligner: predictions are sorted on score (best first)
+- FeatureAligner: align only a part of the selected feature by drawing a processing area on the map; outside this area the geometry stays unchanged
 - Fixed: FeatureAligner `Save Geometry` failed on a layer with a `brdr_metadata` field (such as a `CORRECTION_` layer) when `Add brdr_metadata?` was off; the field is now emptied instead
 - The available ADPF years are looked up in the background, without blocking QGIS
 - Fixed: plugin failed to load on Python 3.11; error when a feature had no result in the correction layer; saved settings with an out-of-range option

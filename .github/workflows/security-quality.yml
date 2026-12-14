@@ -1,0 +1,49 @@
+name: Security and Code Quality
+
+# Runs the same kind of checks as the QGIS plugin repository (Bandit and
+# Flake8) on the Python files that are packaged in the plugin zip.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "plugin/brdrq/**"
+      - ".github/workflows/security-quality.yml"
+  workflow_dispatch:
+
+jobs:
+  bandit-flake8:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Bandit and Flake8
+        run: python -m pip install bandit flake8
+
+      - name: Collect packaged Python files
+        id: files
+        working-directory: plugin/brdrq
+        run: |
+          # python_files in pb_tool.cfg is the list that goes into the zip.
+          files=$(grep -E '^python_files:' pb_tool.cfg | cut -d: -f2- | tr -d '\r' | tr ' ' '\n' | grep -E '\.py$' | tr '\n' ' ')
+          echo "Checking: $files"
+          echo "list=$files" >> "$GITHUB_OUTPUT"
+
+      - name: Bandit (security)
+        working-directory: plugin/brdrq
+        run: bandit ${{ steps.files.outputs.list }}
+
+      - name: Flake8 (code quality)
+        working-directory: plugin/brdrq
+        run: |
+          # Errors and statements the plugin repository reports
+          # (comparisons, bare except, syntax errors, undefined names).
+          flake8 --select=E7,E9,F63,F7,F82 --show-source ${{ steps.files.outputs.list }}
