@@ -12,7 +12,8 @@ import queue
 import re
 import shutil
 import site
-import subprocess
+# subprocess runs the local Python interpreter to probe it and to pip-install brdr
+import subprocess  # nosec B404
 import sys
 import sysconfig
 import tempfile
@@ -171,7 +172,8 @@ def find_python():
             checked.append("(search stopped after its 20-second time limit)")
             break
         try:
-            result = subprocess.check_output(
+            # No shell; candidate is a Python interpreter found on this machine.
+            result = subprocess.check_output(  # nosec B603
                 [candidate, "-c", runtime_probe],
                 stderr=subprocess.DEVNULL,
                 text=True,
@@ -531,7 +533,7 @@ def _qgis_distribution_version(name):
     """Version of a package QGIS provides (not one installed by brdrQ, nor
     one in the package folder of another plugin)."""
     own_dirs = _own_dirs()
-    try:
+    with contextlib.suppress(Exception):
         distributions = importlib.metadata.distributions(
             name=name, path=_clean_sys_path()
         )
@@ -539,8 +541,6 @@ def _qgis_distribution_version(name):
             location = _normalized_path(distribution.locate_file(""))
             if not location.startswith(own_dirs):
                 return distribution.version
-    except Exception:
-        pass
     return None
 
 
@@ -667,7 +667,8 @@ def _deps_site_dir(python_exe):
         "site.getusersitepackages(), sys.prefix != sys.base_prefix]))"
     )
     try:
-        output = subprocess.check_output(
+        # No shell; interpreter and probe are set by brdrQ, not by user input.
+        output = subprocess.check_output(  # nosec B603
             [interpreter, "-c", probe],
             env=env,
             stderr=subprocess.DEVNULL,
@@ -871,7 +872,8 @@ def _run_pip_subprocess(command, package, env=None):
     if sys.platform == "win32":
         # QGIS has no console: don't flash a console window for pip.
         extra["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    process = subprocess.Popen(
+    # No shell; command is the pip install command built by brdrQ.
+    process = subprocess.Popen(  # nosec B603
         command,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
