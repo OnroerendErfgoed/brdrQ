@@ -297,7 +297,7 @@ class brdrQDockWidgetFeatureAligner(
         self.processing_area_shapely = None
         if self._processing_area_rubber_band is not None:
             try:
-                self._processing_area_rubber_band.reset(QgsWkbTypes.PolygonGeometry)
+                self._processing_area_rubber_band.reset(QgsWkbTypes.GeometryType.PolygonGeometry)
             except Exception:
                 pass
             self._processing_area_rubber_band = None
@@ -517,7 +517,7 @@ class brdrQDockWidgetFeatureAligner(
             except Exception:
                 bar = None
         if bar is not None:
-            bar.pushMessage(title, message, level=Qgis.Warning, duration=duration)
+            bar.pushMessage(title, message, level=Qgis.MessageLevel.Warning, duration=duration)
             return
         self._set_user_feedback(f"{title}: {message}")
 
@@ -620,7 +620,7 @@ class brdrQDockWidgetFeatureAligner(
 
     def _state_filtered_features(self, state_value, filter_text):
         request = QgsFeatureRequest()
-        request.setFlags(QgsFeatureRequest.NoGeometry)
+        request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
         listed_features = []
         total_state_features = 0
         total_matches = 0
@@ -665,7 +665,7 @@ class brdrQDockWidgetFeatureAligner(
         elif selection is None or selection == SELECTION_ALL:
             total_input = self.layer.featureCount()
             request = QgsFeatureRequest()
-            request.setFlags(QgsFeatureRequest.NoGeometry)
+            request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
             matches = 0
             for feature in self.layer.getFeatures(request):
                 if filter_text and not self._feature_matches_filter(feature, filter_text):
@@ -681,7 +681,7 @@ class brdrQDockWidgetFeatureAligner(
             total_input = len(selected_ids)
             if filter_text:
                 request = QgsFeatureRequest().setFilterFids(selected_ids)
-                request.setFlags(QgsFeatureRequest.NoGeometry)
+                request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
                 matches = 0
                 for feature in self.layer.getFeatures(request):
                     if not self._feature_matches_filter(feature, filter_text):
@@ -693,7 +693,7 @@ class brdrQDockWidgetFeatureAligner(
             else:
                 listed_ids = selected_ids[:max_listed_features]
                 request = QgsFeatureRequest().setFilterFids(listed_ids)
-                request.setFlags(QgsFeatureRequest.NoGeometry)
+                request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
                 listed_features = list(self.layer.getFeatures(request))
                 total_for_counter = total_input
         elif selection in [str(e.value) for e in BrdrQState]:
@@ -1048,9 +1048,9 @@ class brdrQDockWidgetFeatureAligner(
         self._update_partial_button_state()
 
         if self._processing_area_rubber_band is not None:
-            self._processing_area_rubber_band.reset(QgsWkbTypes.PolygonGeometry)
+            self._processing_area_rubber_band.reset(QgsWkbTypes.GeometryType.PolygonGeometry)
         self._processing_area_rubber_band = QgsRubberBand(
-            canvas, QgsWkbTypes.PolygonGeometry
+            canvas, QgsWkbTypes.GeometryType.PolygonGeometry
         )
         self._processing_area_rubber_band.setToGeometry(polygon_geom, None)
         self._processing_area_rubber_band.setColor(QColor(0, 255, 0, 100))

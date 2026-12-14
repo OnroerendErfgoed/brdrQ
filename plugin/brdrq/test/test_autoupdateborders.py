@@ -131,7 +131,7 @@ class TestAutoUpdateBorders(unittest.TestCase):
         # make a selection of the first feature
         if (
             layer_theme and
-            layer_theme.type() == QgsMapLayer.VectorLayer and
+            layer_theme.type() == QgsMapLayer.LayerType.VectorLayer and
             layer_theme.featureCount() > 0
         ):
             first_feature = next(layer_theme.getFeatures())  # Haalt de eerste feature op

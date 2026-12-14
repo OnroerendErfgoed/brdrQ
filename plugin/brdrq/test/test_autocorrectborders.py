@@ -360,7 +360,7 @@ class TestAutoCorrectBorders(unittest.TestCase):
 
         if (
             layer_theme and
-            layer_theme.type() == QgsMapLayer.VectorLayer and
+            layer_theme.type() == QgsMapLayer.LayerType.VectorLayer and
             layer_theme.featureCount() > 0
         ):
             first_feature = next(

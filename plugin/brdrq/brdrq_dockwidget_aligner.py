@@ -132,7 +132,7 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 msg,
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=5,
             )
             return True
@@ -157,7 +157,7 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 errormessage,
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=5,
             )
             return
@@ -197,7 +197,7 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 f"The geometry could not be saved: {e}",
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=8,
             )
             return
@@ -225,7 +225,7 @@ class brdrQDockWidgetAligner(object):
                 self.iface.messageBar().pushMessage(
                     "Warning",
                     errormessage,
-                    level=Qgis.Warning,
+                    level=Qgis.MessageLevel.Warning,
                     duration=5,
                 )
                 return
@@ -234,7 +234,7 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 "No original geometry available: reset cancelled.",
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=5,
             )
             return
@@ -262,7 +262,7 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 f"The geometry could not be reset: {e}",
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=8,
             )
             return
@@ -404,7 +404,7 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 "No visualisation available",
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=5,
             )
             return
@@ -421,7 +421,7 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 "No plot available",
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=5,
             )
             return

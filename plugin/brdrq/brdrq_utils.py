@@ -1547,9 +1547,9 @@ def save_layer_to_gpkg(layer, gpkg_path, layer_name=None):
     if folder and not os.path.exists(folder):
         os.makedirs(folder, exist_ok=True)
     if Path(path_str).exists():
-        options.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteLayer
+        options.actionOnExistingFile = QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteLayer
     else:
-        options.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteFile
+        options.actionOnExistingFile = QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteFile
 
     # 3. Write
     return QgsVectorFileWriter.writeAsVectorFormatV3(
@@ -1806,7 +1806,7 @@ def style_outputlayer(layer, field_name):
     layer.setRenderer(renderer)
     # Blend mode keeps aerial/base map readable while preserving correction colors.
     try:
-        layer.setBlendMode(QPainter.CompositionMode_Multiply)
+        layer.setBlendMode(QPainter.CompositionMode.CompositionMode_Multiply)
     except Exception:
         try:
             composition_mode = getattr(QPainter, "CompositionMode", None)
@@ -1905,7 +1905,7 @@ def thematic_preparation(input_thematic_layer, relevant_distance, context, feedb
     input_thematic_name = "thematic_preparation"
     outputs = {}
     # THEMATIC PREPARATION
-    context.setInvalidGeometryCheck(QgsFeatureRequest.GeometryNoCheck)
+    context.setInvalidGeometryCheck(QgsFeatureRequest.InvalidGeometryCheck.GeometryNoCheck)
 
     outputs[input_thematic_name + "_fixed"] = processing.run(
         "native:fixgeometries",
@@ -1985,7 +1985,7 @@ class SelectTool(QgsMapToolIdentifyFeature):
     def canvasPressEvent(self, event):
         x, y = map_mouse_event_xy(event)
         identified_features = self.identify(
-            x, y, [self.layer], QgsMapToolIdentify.TopDownAll
+            x, y, [self.layer], QgsMapToolIdentify.IdentifyMode.TopDownAll
         )
         identified_features = [f.mFeature for f in identified_features]
         self.featuresIdentified.emit(identified_features)
@@ -1998,7 +1998,7 @@ class PolygonSelectTool(QgsMapTool):
         self.layer = layer
         self.on_polygon_finished = on_polygon_finished  # callback functie
         self.points = []
-        self.rubber_band = QgsRubberBand(canvas, QgsWkbTypes.PolygonGeometry)
+        self.rubber_band = QgsRubberBand(canvas, QgsWkbTypes.GeometryType.PolygonGeometry)
         self.rubber_band.setColor(QColor(255, 0, 0, 100))
         self.rubber_band.setWidth(2)
 
@@ -2025,4 +2025,4 @@ class PolygonSelectTool(QgsMapTool):
 
     def reset(self):
         self.points = []
-        self.rubber_band.reset(QgsWkbTypes.PolygonGeometry)
+        self.rubber_band.reset(QgsWkbTypes.GeometryType.PolygonGeometry)

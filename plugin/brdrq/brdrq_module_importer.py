@@ -618,7 +618,7 @@ def _log_other_brdr_copies():
     with contextlib.suppress(Exception):
         from qgis.core import Qgis, QgsMessageLog
 
-        QgsMessageLog.logMessage(message, "brdrQ", Qgis.Info)
+        QgsMessageLog.logMessage(message, "brdrQ", Qgis.MessageLevel.Info)
 
 
 def _protected_constraints(package):
