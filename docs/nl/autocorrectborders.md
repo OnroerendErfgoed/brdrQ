@@ -169,6 +169,14 @@ Standaard 10. Gebruikt voor de `CORRECTION_`-laag: een object waarvan het result
 
 Het verandert de berekende geometrie niet; alleen de workflowstatus.
 
+### Verwerk objecten in batches (`PROCESS_IN_BATCHES`)
+Standaard uit. Als je dit inschakelt, worden de thematische objecten verdeeld in kleinere groepen en wordt per groep één brdr-berekening uitgevoerd.
+
+* **Aan**: verwerkt 50 objecten per batch zonder predictions, of 5 objecten per batch met predictions. Tussen batches wordt de voortgang bijgewerkt en vóór de volgende batch wordt gecontroleerd of de gebruiker de verwerking heeft geannuleerd. Dit kan QGIS responsief houden bij grote verwerkingen.
+* **Uit (standaard)**: verwerkt alle objecten in één brdr-aanroep. Dat vermijdt overhead per batch, maar voortgang en annulering zijn pas beschikbaar wanneer die aanroep klaar is.
+
+De batchgrootte wordt door brdrQ bepaald. Deze keuze verandert het berekende resultaat niet.
+
 ### Generate CORRECTION review/workflow layer
 Standaard aan. Maakt de `CORRECTION_`-laag: een kopie van je laag met het resultaat als geometrie en de velden `brdrq_state`, `brdrq_original_wkt`, `brdr_evaluation`, `brdr_metadata` en het veranderingspercentage. Zie [Workflow: review met de CORRECTION-laag](#workflow-review-met-de-correction-laag).
 
@@ -322,6 +330,7 @@ params = {
     "THRESHOLD_OVERLAP_PERCENTAGE": 50,
     "REVIEW_PERCENTAGE": 10,
     "WORK_FOLDER": "D:/gis/brdrq_output",    # gebruik een volledig pad in scripts
+    "PROCESS_IN_BATCHES": False,              # zet aan om in batches te verwerken
     "GENERATE_CORRECTION_LAYER": True,
     "LOAD_OUTPUT_LAYERS": True,
     "ADD_METADATA": True,

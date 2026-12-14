@@ -181,7 +181,9 @@ BATCH_SIZE_PREDICTIONS = 5
 BATCH_SIZE_SINGLE = 50
 
 
-def run_in_batches(run_batch, thematic_ids, feedback, batch_size):
+def run_in_batches(
+    run_batch, thematic_ids, feedback, batch_size, process_in_batches=None
+):
     """
     Run an aligner call (`run_batch(ids)` returning an AlignerResult) per batch
     of thematic ids and merge the results. Reports progress and stops when the
@@ -193,7 +195,9 @@ def run_in_batches(run_batch, thematic_ids, feedback, batch_size):
     """
     from qgis.core import QgsProcessingException
 
-    if not PROCESS_IN_BATCHES:
+    if process_in_batches is None:
+        process_in_batches = PROCESS_IN_BATCHES
+    if not process_in_batches:
         # One call for all features; thematic_ids=None is brdr's "all".
         return run_batch(None)
 

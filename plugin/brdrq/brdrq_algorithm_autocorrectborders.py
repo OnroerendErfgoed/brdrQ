@@ -191,6 +191,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
     PREDICTIONS = None
     GENERATE_CORRECTION_LAYER = None
     LOAD_OUTPUT_LAYERS = None
+    PROCESS_IN_BATCHES = None
     LOG_INFO = None
     WORKFOLDER = None
 
@@ -220,6 +221,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         SettingSpec("default_review_percentage", "REVIEW_PERCENTAGE", "default_review_percentage", 10),
         SettingSpec("default_generate_correction_layer", "GENERATE_CORRECTION_LAYER", "default_generate_correction_layer", True),
         SettingSpec("default_load_output_layers", "LOAD_OUTPUT_LAYERS", "default_load_output_layers", True),
+        SettingSpec("default_process_in_batches", "PROCESS_IN_BATCHES", "default_process_in_batches", False),
         SettingSpec("default_add_metadata", "ADD_METADATA", "default_add_metadata", False),
         SettingSpec("default_add_attributes", "ADD_ATTRIBUTES", "default_add_attributes", False),
         SettingSpec("default_intermediate_layers", "SHOW_INTERMEDIATE_LAYERS", "default_intermediate_layers", False),
@@ -463,6 +465,19 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             default_value=self.default_review_percentage,
             min_value=0,
             max_value=100,
+            advanced=True,
+        )
+        add_boolean_parameter(
+            algorithm=self,
+            name="PROCESS_IN_BATCHES",
+            description="Process features in batches",
+            help_text=(
+                "Splits the thematic features into batches (50 features without "
+                "predictions, 5 with predictions), updates progress between "
+                "batches, and checks for cancellation between batches. Disable "
+                "to process all features in one brdr call."
+            ),
+            default_value=self.default_process_in_batches,
             advanced=True,
         )
         add_boolean_parameter(
@@ -714,6 +729,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                     thematic_ids,
                     feedback,
                     BATCH_SIZE_SINGLE,
+                    process_in_batches=self.PROCESS_IN_BATCHES,
                 )
                 fcs = results_to_geojson(
                     aligner_result,
@@ -741,6 +757,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                     thematic_ids,
                     feedback,
                     BATCH_SIZE_PREDICTIONS,
+                    process_in_batches=self.PROCESS_IN_BATCHES,
                 )
                 fcs = results_to_geojson(
                     aligner_result,
@@ -1071,6 +1088,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         self.ADD_METADATA = self.default_add_metadata
         self.ATTRIBUTES = self.default_add_attributes
         self.SHOW_INTERMEDIATE_LAYERS = self.default_intermediate_layers
+        self.PROCESS_IN_BATCHES = self.default_process_in_batches
         self.GENERATE_CORRECTION_LAYER = self.default_generate_correction_layer
         self.LOAD_OUTPUT_LAYERS = self.default_load_output_layers
         if self.default_predictions:

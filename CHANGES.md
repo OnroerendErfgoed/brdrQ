@@ -12,7 +12,7 @@
 - FeatureAligner: Save and Reset write geometry and brdrQ fields in one edit session; Reset can no longer empty a geometry
 - FeatureAligner: a typed relevant distance snaps to the nearest calculated step
 - Fixed: QGIS could crash (access violation) during Autocorrectborders, AutoUpdateBorders and FeatureAligner: brdr 0.18.0/0.18.1 shared geometries between its parallel threads (fixed in brdr 0.19.0)
-- Autocorrectborders calculates in batches of features with a progress bar: QGIS stays responsive and the run can be cancelled
+- Autocorrectborders can optionally process features in batches, with progress updates and cancellation checks between batches; enable `PROCESS_IN_BATCHES` to use batches, or leave it off to process all features in one brdr call
 - Fixed: the WKT output window failed to open on QGIS 4 (Qt6)
 - FeatureAligner: maximal relevant distance up to 100 m (was 25 m), with steps of 1 m above 50 m and a message from 25 m on that the calculation can take longer
 - FeatureAligner: on-the-fly references (GRB, ADPF, cadastral parcels, BRK) are downloaded within the maximal relevant distance around the feature, so reference features further than 10 m away are no longer missing

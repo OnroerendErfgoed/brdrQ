@@ -173,6 +173,14 @@ Default 10. Used for the `CORRECTION_` layer: a feature whose result differs mor
 
 It does not change the calculated geometry; only the workflow status.
 
+### Process features in batches (`PROCESS_IN_BATCHES`)
+Default off. When enabled, splits the thematic features into smaller groups and runs one brdr calculation per group.
+
+* **On**: processes 50 features per batch without predictions, or 5 features per batch with predictions. Progress is updated between batches, and cancellation is checked before starting each next batch. This can keep QGIS responsive during large runs.
+* **Off (default)**: processes all features in one brdr call. This avoids per-batch overhead, but progress and cancellation are unavailable until that call finishes.
+
+The batch size is fixed by brdrQ. The selected option does not change the calculated result.
+
 ### Generate CORRECTION review/workflow layer
 Default on. Creates the `CORRECTION_` layer: a copy of your layer with the result as geometry and the fields `brdrq_state`, `brdrq_original_wkt`, `brdr_evaluation`, `brdr_metadata` and the change percentage. See [Review with the CORRECTION layer](#workflow-review-with-the-correction-layer).
 
@@ -327,6 +335,7 @@ params = {
     "THRESHOLD_OVERLAP_PERCENTAGE": 50,
     "REVIEW_PERCENTAGE": 10,
     "WORK_FOLDER": "D:/gis/brdrq_output",    # use a full path in scripts
+    "PROCESS_IN_BATCHES": False,              # opt in to processing in batches
     "GENERATE_CORRECTION_LAYER": True,
     "LOAD_OUTPUT_LAYERS": True,
     "ADD_METADATA": True,
