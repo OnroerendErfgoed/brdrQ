@@ -38,6 +38,10 @@ from .qt_compat import (
 
 
 brdr_version = "0.19.0"
+BRDR_GITHUB_ARCHIVE_URL = (
+    "https://github.com/OnroerendErfgoed/brdr/archive/refs/tags/"
+    f"{brdr_version}.zip"
+)
 BRDR_RESTART_REQUIRED_FLAG = "_brdrq_brdr_restart_required"
 
 # Install target for dependencies:
@@ -978,7 +982,25 @@ def install_brdr(python_exe, restart_required, previous_version=None):
     if "brdr" in sys.modules:
         del sys.modules["brdr"]
         print("brdr removed from sys_module")
-    pipinstall_by_subprocess(python_exe, "brdr==" + brdr_version)
+    try:
+        pipinstall_by_subprocess(python_exe, "brdr==" + brdr_version)
+    except _PipInstallAborted:
+        raise
+    except RuntimeError as pypi_error:
+        print(
+            f"Could not install brdr {brdr_version} from PyPI; "
+            "trying the matching public GitHub tag."
+        )
+        try:
+            pipinstall_by_subprocess(python_exe, BRDR_GITHUB_ARCHIVE_URL)
+        except _PipInstallAborted:
+            raise
+        except RuntimeError as github_error:
+            raise RuntimeError(
+                f"Could not install brdr {brdr_version} from PyPI or its "
+                f"GitHub release archive.\n\nPyPI error:\n{pypi_error}"
+                f"\n\nGitHub error:\n{github_error}"
+            ) from github_error
     sys.modules.pop("brdr", None)
     import brdr
 

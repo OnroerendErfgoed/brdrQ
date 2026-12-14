@@ -46,7 +46,8 @@ Full documentation is available at <https://onroerenderfgoed.github.io/brdrQ/>.
    <img src="docs/figures/plugin_list.png" width="50%" />
 
 2. At its first start, brdrQ installs the Python library [`brdr`](https://github.com/OnroerendErfgoed/brdr) (the
-   calculation engine, brdrQ 1.1.0 uses brdr 0.19.0) and the packages it needs from PyPI. A progress window shows what is
+   calculation engine, brdrQ 1.1.0 uses brdr 0.19.0) and the packages it needs. It tries PyPI first; if that exact
+   `brdr` version is not available there, it tries the matching public GitHub tag. A progress window shows what is
    being installed; you can cancel it at any time.
 3. When the installation is done, brdrQ asks you to **restart QGIS**. The brdrQ tools stay disabled until you do.
 
@@ -115,8 +116,8 @@ brdrQ runs on QGIS 3 (Qt5) and QGIS 4 (Qt6). Always import Qt through `qgis.PyQt
 ### brdr
 
 brdrQ requires one exact `brdr` version, set in `brdr_version` in `plugin/brdrq/brdrq_module_importer.py`. At startup
-the plugin checks the loaded `brdr`: when it is missing or has another version, that exact version is installed from
-PyPI (see [Installation](#installation)).
+the plugin checks the loaded `brdr`: when it is missing or has another version, it installs that exact version from
+PyPI, then tries the matching public GitHub tag if the PyPI install fails (see [Installation](#installation)).
 
 To test brdrQ with a non-released (development) version of `brdr`, install it in the user site of the QGIS Python,
 for example from the **OSGeo4W Shell** on Windows:
