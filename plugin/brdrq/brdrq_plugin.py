@@ -30,6 +30,7 @@ __copyright__ = "(C) 2024 by Karel Dieussaert / Onroerend Erfgoed"
 
 __revision__ = "$Format:%H$"
 
+import contextlib
 import os
 
 from qgis import processing
@@ -191,11 +192,9 @@ class BrdrQPlugin(object):
 
     def unload(self):
         if self.dockwidget_featurealigner is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self.dockwidget_featurealigner.close()
                 self.dockwidget_featurealigner.deleteLater()
-            except Exception:
-                pass
             self.dockwidget_featurealigner = None
         if self.provider is not None:
             QgsApplication.processingRegistry().removeProvider(self.provider)
