@@ -20,58 +20,30 @@ jobs:
       - name: Run pyqgis4-checker
         run: |
           set -euxo pipefail
-          IMAGE="ghcr.io/qgis/pyqgis4-checker:main"
+          IMAGE="ghcr.io/qgis/pyqgis4-checker:main-ubuntu"
           docker pull "$IMAGE"
-          LOGFILE="${GITHUB_WORKSPACE}/pyqgis4-checker.log"
+          docker run --rm --platform linux/amd64 \
+            --user "$(id -u):$(id -g)" \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            -w /workspace \
+            "$IMAGE" \
+            pyqt5_to_pyqt6.py --dry_run --logfile /workspace/pyqgis4-checker.log /workspace/plugin/brdrq
 
-          # First try: use the image default entrypoint (most reliable when command name is unknown).
+          # The checker's normal mode returns a failing status when it finds
+          # incompatibilities; edits remain confined to this disposable CI checkout.
           set +e
           docker run --rm --platform linux/amd64 \
+            --user "$(id -u):$(id -g)" \
             -v "${GITHUB_WORKSPACE}:/workspace" \
             -w /workspace \
             "$IMAGE" \
-            /workspace/plugin/brdrq >"$LOGFILE" 2>&1
-          ENTRYPOINT_EXIT=$?
+            pyqt5_to_pyqt6.py /workspace/plugin/brdrq
+          CHECKER_EXIT=$?
           set -e
-
-          if [ "$ENTRYPOINT_EXIT" -eq 0 ]; then
-            cat "$LOGFILE"
-            exit 0
+          if [ "$CHECKER_EXIT" -ne 0 ]; then
+            cat "${GITHUB_WORKSPACE}/pyqgis4-checker.log"
+            exit "$CHECKER_EXIT"
           fi
-
-          # Fallback: run inside container and try known command/module names.
-          docker run --rm --platform linux/amd64 \
-            -v "${GITHUB_WORKSPACE}:/workspace" \
-            -w /workspace \
-            "$IMAGE" \
-            /bin/bash -lc '
-              set -euxo pipefail
-              CHECKER=""
-              for candidate in pyqgis4-checker pyqgis4_checker qgis4-checker; do
-                if command -v "$candidate" >/dev/null 2>&1; then
-                  CHECKER="$candidate"
-                  break
-                fi
-              done
-
-              if [ -n "$CHECKER" ]; then
-                "$CHECKER" /workspace/plugin/brdrq
-                exit 0
-              fi
-
-              for module in pyqgis4_checker pyqgis4checker qgis4_checker; do
-                if python3 -c "import ${module}" >/dev/null 2>&1; then
-                  python3 -m "$module" /workspace/plugin/brdrq
-                  exit 0
-                fi
-              done
-
-              echo "Unable to find checker executable or module in image."
-              echo "Known binaries containing checker:"
-              (compgen -c | grep -i checker || true) | sort -u
-              echo "Skipping pyqgis4-checker because checker tool is not available in this image."
-              exit 0
-            ' | tee "$LOGFILE"
 
       - name: Upload checker report
         if: always()

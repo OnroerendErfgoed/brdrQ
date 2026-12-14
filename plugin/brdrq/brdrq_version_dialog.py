@@ -24,15 +24,16 @@ class VersionInfoDialog(QDialog):
 
         # Version-information
 
-        brdrq_version_label = QLabel(f"<b>brdrQ Version:</b> {self.metadata.get("version")} - (<a href='https://onroerenderfgoed.github.io/brdrQ/'>brdrQ Documentation</a>)")
+        # Python 3.11 compatible: no reuse of the outer quote type inside f-strings.
+        brdrq_version_label = QLabel(f"<b>brdrQ Version:</b> {self.metadata.get('version')} - (<a href='https://onroerenderfgoed.github.io/brdrQ/'>brdrQ Documentation</a>)")
         brdrq_version_label.setOpenExternalLinks(True)
         brdr_version_label = QLabel(f"<b>brdr Version:</b> {brdr.__version__} - (<a href='https://onroerenderfgoed.github.io/brdr/'>brdr Documentation</a>)")
         brdr_version_label.setOpenExternalLinks(True)
         qgis_version_label = QLabel(f"<b>QGIS Version:</b> {Qgis.QGIS_VERSION}")
         python_version_label = QLabel(f"<b>Python Version:</b> {platform.python_version()}")
-        author = f"<b>Author:</b> {self.metadata.get("author")}  [{self.metadata.get("email")}]"
+        author = f"<b>Author:</b> {self.metadata.get('author')}  [{self.metadata.get('email')}]"
         author_label = QLabel(author)
-        poweredby_label = QLabel(f"<b>Powered by:</b> Athumi & Agentschap Onroerend Erfgoed")
+        poweredby_label = QLabel("<b>Powered by:</b> Athumi & Agentschap Onroerend Erfgoed")
 
         layout.addWidget(brdrq_version_label)
         layout.addWidget(brdr_version_label)
@@ -43,8 +44,8 @@ class VersionInfoDialog(QDialog):
 
         # Images
         image_layout = QHBoxLayout()
-        icon_athumi = os.path.join(os.path.join(cmd_folder, "icon_athumi.png"))
-        icon_oe = os.path.join(os.path.join(cmd_folder, "icon_oe.png"))
+        icon_athumi = os.path.join(cmd_folder, "icon_athumi.png")
+        icon_oe = os.path.join(cmd_folder, "icon_oe.png")
         pixmap1 = QPixmap(icon_athumi).scaledToHeight(60)
         pixmap2 = QPixmap(icon_oe).scaledToHeight(60)
 

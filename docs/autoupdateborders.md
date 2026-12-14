@@ -1,4 +1,13 @@
-﻿# Documentation of QGIS Python plugin brdrQ -  AutoUpdateBorders - GRB Updater (Flanders-specific dataset)
+---
+title: "GRB Updater"
+lang: en
+---
+
+# GRB Updater (AutoUpdateBorders): bring GRB-aligned data up to date
+
+*Flanders only.* The GRB (the large-scale reference map of Flanders) changes all the time. Data that was aligned to the GRB some years ago no longer fits the current GRB. The GRB Updater aligns that data again to the **current** GRB.
+
+New to brdrQ? Read [Concepts](concepts.qmd) first.
 
 <img src="./figures/autoupdateborders.png" width="50%" />
 
@@ -12,107 +21,137 @@ analysis).
 Because **AutoUpdateBorders** is exposed as a QGIS Processing algorithm, it is also available for use in the QGIS
 Model Designer.
 
+## Quick Start
+
+1. Use a thematic layer that was already aligned to an older GRB reference situation.
+2. Choose the correct GRB reference type for the update.
+3. Use `PREDICTION_STRATEGY=BEST` for a production-oriented update, or `ALL` when you first want to inspect all candidates.
+4. Decide whether your workflow uses the direct `brdrQ_RESULT_`/`brdrQ_DIFF_` output, or the optional `CORRECTION_` review layer.
+5. In Model Designer, set `LOAD_OUTPUT_LAYERS=False` when this algorithm is only an intermediate step.
+
+## How it works
+
+1. brdrQ reads the GRB version date of every feature from the [brdr_metadata field](#brdr_metadata-field).
+2. It asks the GRB service which GRB features of the chosen type changed **since the oldest of those dates**, and keeps only the features within the relevant distance of such a change. Without usable dates, every feature is processed.
+3. For those features, it calculates the result at the relevant distance. A feature whose result is identical to its current geometry gets `brdr_evaluation = no_change`.
+4. For the other features, it calculates and evaluates predictions for every distance from 0 to the relevant distance (steps of 10 cm), and compares them with the earlier alignment stored in `brdr_metadata`. A result that covers the same GRB features as before (`equality_...`) is the most trustworthy.
+
 ## Parameter Guide
 
+The parameters below follow the order of the tool window. Most of them are in the **Advanced parameters** part. Several parameters work as in Autocorrectborders; the explanation below focuses on what they mean for an update.
+
 ### Thematic Layer
-- **Definition**: Input geometry layer to be temporally updated.
-- **Why use it**: Defines which existing aligned features will be migrated to newer GRB geometry.
-- **Choices**: Projected CRS layer with stable geometry.
-- **Impact**: Bad source quality propagates into update uncertainty.
+The layer with features that were aligned to the GRB before. Polygons, lines or points, in a projected CRS in meters (Belgian Lambert 72 or 2008). Tick `Selected features only` to update only the selected features. Your input layer is never changed.
 
-### Thematic ID
-- **Definition**: Unique feature key.
-- **Why use it**: Maintains stable lineage over update cycles.
-- **Choices**: Unique text/numeric field.
-- **Impact**: Non-unique IDs reduce traceability and review clarity.
+### Thematic ID (unique!)
+A field with a unique, filled-in value for every feature. The tool stops and lists empty or duplicate values. Use the same ID as in your production data, so you can bring the update back to it.
 
-### Reference Layer
-- **Definition**: GRB source selection (ADP, GBG, KNW).
-- **Why use it**: Picks the target dataset type for update.
-- **Choices**: Match source to domain object type.
-- **Impact**: Wrong reference type leads to semantically wrong updates.
+### Reference (GRB type)
+The GRB layer your data follows. The list is read from the GRB service.
 
-### Relevant Distance (meters)
-- **Definition**: Maximum search shift for update candidates.
-- **Why use it**: Limits update aggressiveness.
-- **Choices**: 3-5 typical; higher for rough legacy datasets.
-- **Impact**: Higher distance finds more candidates but increases ambiguity.
+| Choice | When to use |
+| :--- | :--- |
+| `ADP` (administrative parcels) | Data drawn on parcels: parcel-based zones, permits, ownership, … The most used choice. |
+| `GBG` (buildings) | Data drawn on buildings. |
+| `KNW` (engineering structures) | Data drawn on bridges, tunnels, walls, … |
+| `WBN` (road surface), `WGO` (road division), other types | Data drawn on these GRB layers. |
+
+**Impact:** choose the type your data was aligned to. A wrong type finds other changes and pulls your borders to other objects.
+
+### Relevant distance (m)
+Default 3 m. Two roles:
+
+* **Which features are checked**: only features within this distance of a GRB change are processed.
+* **How far borders may move**: the maximum distance of the predictions (all distances from 0 up to this value are calculated, in steps of 10 cm).
+
+| Choice | Effect |
+| :--- | :--- |
+| small (1–2 m) | Only small GRB corrections are followed; fewer features are checked; faster. |
+| medium (2–5 m) | Typical GRB updates (re-measured parcel borders) are followed. Good start. |
+| large (> 5 m) | Large GRB changes are followed too (new parcel splits, re-drawn buildings), but more alternatives and more to review. |
 
 ### Prediction Strategy
-- **Definition**: Policy when multiple candidate updates exist.
-- **Why use it**: Controls determinism vs analysis.
-- **Choices**: BEST, ALL, ORIGINAL.
-- **Impact**: BEST is production default; ALL increases review scope; ORIGINAL is safe fallback.
+What to write when a feature has more than one prediction.
+
+| Choice | What happens | When to use |
+| :--- | :--- | :--- |
+| `BEST` (default) | One result per feature: the prediction with the highest score. | Production. |
+| `ALL` | Every prediction becomes a row (several rows per `brdr_id`). No `CORRECTION_` layer. | Analysis of difficult cases. |
+| `ORIGINAL` | When there is more than one prediction, the current geometry is kept (`to_check_original`). | When you only want certain updates applied automatically. |
 
 ### Full Reference Strategy
-- **Definition**: Preference strength for full-reference-overlap candidates.
-- **Why use it**: Enforces stricter topological confidence.
-- **Choices**: ONLY_FULL, PREFER_FULL, NO_FULL.
-- **Impact**: Stricter settings reduce risky updates but may hide alternatives.
+How much weight a prediction gets that consists entirely of whole GRB polygons (for example exactly three complete parcels).
 
-### Open Domain Strategy
-- **Definition**: Open Domain behavior outside reference coverage.
-- **Why use it**: Aligns result with policy on non-covered areas.
-- **Choices**: Strategy enum options.
-- **Impact**: Changes boundary inclusion/exclusion semantics.
+| Choice | What happens | When to use |
+| :--- | :--- | :--- |
+| `ONLY_FULL_REFERENCE` | Only full-reference predictions are kept; otherwise the current geometry is kept. | Data that must consist of whole parcels. |
+| `PREFER_FULL_REFERENCE` | Full-reference predictions get +50 on their score and usually win. | Data that usually follows whole parcels. |
+| `NO_FULL_REFERENCE` (default) | No preference; stability and the comparison with the earlier alignment count. | Data that cuts through parcels. |
 
-### Snap Strategy
-- **Definition**: Snap strictness to reference vertices.
-- **Why use it**: Controls structural fit in line/point situations.
-- **Choices**: NO_PREFERENCE, PREFER_VERTICES, ONLY_VERTICES.
-- **Impact**: Stricter settings improve vertex correctness but reduce flexibility.
+### Processor, Open Domain Strategy, Snap Strategy, Threshold overlap percentage
 
-### Processor
-- **Definition**: Processing backend selector.
-- **Why use it**: Runtime/performance optimization.
-- **Choices**: Prefer AlignerGeometryProcessor.
-- **Impact**: Better defaults reduce runtime variance.
+::: {.callout-warning}
+In this version these four settings are shown, but **not used** by the GRB Updater: the update always uses the brdr defaults (`AlignerGeometryProcessor`, `SNAP_ALL_SIDE`, `PREFER_VERTICES`, 50 %). If your data was aligned with other settings, the update can also change features where the GRB did not change.
+:::
 
-### Threshold overlap percentage (%)
-- **Definition**: Fallback overlap threshold for edge-case relevance.
-- **Why use it**: Stabilizes ambiguous relevance decisions.
-- **Choices**: 0-100.
-- **Impact**: Higher threshold = stricter acceptance.
+### brdr_metadata field {#brdr_metadata-field}
+- **What it is**: the field with the `brdr_metadata` that brdrQ wrote when the data was aligned earlier: by an earlier run of AutoUpdateBorders (which always writes it), or by Autocorrectborders with `Add METADATA to output` switched on. It contains the date of the GRB version the feature was aligned to, and which GRB features it covered.
+- **Why it matters**: with this date, the GRB Updater only re-aligns the features near GRB changes made **since** that date. All other features are kept as they are, which is faster and avoids needless changes. The stored GRB features are also used to recognise an update that covers the same parcels as before (`equality_by_id`), which can be accepted with confidence.
 
-### REVIEW_PERCENTAGE
-- **Definition**: Change threshold for review categorization.
-- **Why use it**: Tunes QA load.
-- **Choices**: Lower for strict control, higher for throughput.
-- **Impact**: Directly changes number of records to review.
+| Choice | What happens |
+| :--- | :--- |
+| `brdr_metadata` (default) or another field with brdr metadata | Only features near GRB changes since their date are processed; results are compared with the earlier alignment. |
+| empty, a missing field, or features without a usable date | **Every** feature is re-aligned to the current GRB, without comparison. That still works, but takes longer and may also change features where the GRB did not change. |
 
 ### Work Folder
-- **Definition**: Output folder for generated artifacts.
-- **Why use it**: Centralized run outputs/logs.
-- **Choices**: default local or explicit directory.
-- **Impact**: Improves reproducibility and auditability.
+Folder for the output files and log of each run: `<work folder>/brdrqautoupdateborders/<date-time>/`. Default `brdrQ`. A relative path is placed in the folder of your QGIS project (or your home folder when the project is not saved). When the folder cannot be written to, a temporary folder is used, with a warning. See [Output location](concepts.qmd#output-location).
 
-### brdr_metadata field
-- **Definition**: Field containing prior `brdr_metadata`.
-- **Why use it**: Provides temporal lineage context.
-- **Choices**: empty or existing metadata field.
-- **Impact**: Can improve prediction quality.
+### REVIEW_PERCENTAGE (%)
+Default 10. In the `CORRECTION_` layer, an update that changes a feature more than this percentage (`brdr_sym_diff_area_index_perc`) gets `to_review` instead of `auto_updated`. Lower = more to review, higher = more accepted automatically. It does not change the geometry.
+
+### Generate CORRECTION review/workflow layer
+Default on. Creates the `CORRECTION_` layer: a copy of your layer with the update applied and the fields `brdrq_state`, `brdrq_original_wkt`, `brdr_evaluation`, `brdr_metadata` and the change percentage. Switch it off when you only use `brdrQ_RESULT_` and `brdrQ_DIFF_`. Not created with `Prediction Strategy = ALL`.
+
+### Load created layers in QGIS project
+Default on. Switch it off in Model Designer when the outputs go to a next step and should not appear in the layer panel.
 
 ### Write extra logging (from brdr-log)
-- **Definition**: Extended log output.
-- **Why use it**: Diagnostics and troubleshooting.
-- **Choices**: False/True.
-- **Impact**: Better debugging, more log volume.
+Default off. Writes the detailed brdr log to a file in the work folder, to find out why a feature was (not) updated.
 
 ## Recommended Presets
-- **Stable Production Update**: PREDICTION_STRATEGY=BEST, FULL_REFERENCE_STRATEGY=PREFER_FULL, Relevant Distance=3-5.
-- **Strict Legal/Boundary QA**: FULL_REFERENCE_STRATEGY=ONLY_FULL, lower REVIEW_PERCENTAGE, conservative distance.
-- **Ambiguity Analysis**: PREDICTION_STRATEGY=ALL, higher distance, LOG_INFO=True.
-- **Safe Fallback**: PREDICTION_STRATEGY=ORIGINAL when preserving source geometry is preferred over uncertain shifts.
+- **Stable Production Update**: `PREDICTION_STRATEGY=BEST`, `FULL_REFERENCE_STRATEGY=PREFER_FULL_REFERENCE`, `Relevant Distance=3-5`.
+- **Strict Legal/Boundary QA**: `FULL_REFERENCE_STRATEGY=ONLY_FULL_REFERENCE`, lower `REVIEW_PERCENTAGE`, conservative distance.
+- **Ambiguity Analysis**: `PREDICTION_STRATEGY=ALL`, higher distance, `LOG_INFO=True`.
+- **Safe Fallback**: `PREDICTION_STRATEGY=ORIGINAL` when preserving source geometry is preferred over uncertain shifts.
+- **Direct Output Only**: `GENERATE_CORRECTION_LAYER=False` when downstream processing consumes only `brdrQ_RESULT_` and `brdrQ_DIFF_`.
+- **Model Designer intermediate step**: `LOAD_OUTPUT_LAYERS=False` so downstream model steps can use the outputs without filling the QGIS layer tree with intermediate layers.
 
 
 ### Output Parameters
 
-The script generates several output layers in the layer overview, combined into a group layer:
+With `LOAD_OUTPUT_LAYERS=True`, the script generates a group in the QGIS layer tree. Layer names get a suffix with this pattern: `_<reference>_<timestamp>`.
 
-* brdrQ_RESULT: resulting geometries after alignment
-* brdrQ_DIFF: differences (+ and -) between original and resulting geometry
-* brdrQ_DIFF_PLUS: differences (+) between original and resulting geometry
-* brdrQ_DIFF_MIN: differences (-) between original and resulting geometry
+With `LOAD_OUTPUT_LAYERS=False`, the same outputs are created and returned to QGIS Processing, but they are not automatically loaded into the project. This is useful when AutoUpdateBorders is an intermediate step in Model Designer.
+
+The main output layers are:
+
+* `brdrQ_RESULT_...`: resulting geometries after update.
+* `brdrQ_DIFF_...`: differences (+ and -) between original and resulting geometry.
+* `brdrQ_DIFF_PLUS_...`: differences (+) between original and resulting geometry.
+* `brdrQ_DIFF_MIN_...`: differences (-) between original and resulting geometry.
+* optional `CORRECTION_...`: workflow layer copied from the thematic layer, with updated geometries and `brdrq_state` for review.
+
+AutoUpdateBorders **always** adds the field `brdr_metadata` to its results (there is no option to switch it off). It records the GRB version date each feature was aligned to, so the next run can use it as [brdr_metadata field](#brdr_metadata-field) and only update the features where the GRB has changed since. Keep this field when you copy the results into your own data. See [Metadata](concepts.qmd#metadata-brdr_metadata).
+
+The `brdrQ_RESULT_` and `brdrQ_DIFF_` layers are the primary tool output. You can use them directly without using the `CORRECTION_` layer.
+
+The `CORRECTION_` layer is only generated when `GENERATE_CORRECTION_LAYER=True` and the output represents one selected result per feature. Use `PREDICTION_STRATEGY=ALL` for ambiguity analysis. In that mode no `CORRECTION_` layer is generated because the output contains all candidate predictions rather than one reviewable update proposal per feature.
+
+## Workflow Choices
+
+For direct processing, use `brdrQ_RESULT_...` as the updated geometry layer and the `brdrQ_DIFF_...` layers for QA, reporting, or filtering. Disable `GENERATE_CORRECTION_LAYER` when the extra review layer would not be used. In Model Designer, also set `LOAD_OUTPUT_LAYERS=False` when the next model step consumes the output and the layers should not appear in the project.
+
+For review in QGIS, enable the `CORRECTION_` layer and use `brdrq_state` to decide what needs human attention. The values have the same workflow meaning as in Autocorrectborders: `auto_updated` was applied automatically, `to_review` needs review, `to_update` still needs manual handling, and `manual_updated` is set by FeatureAligner after saving a selected prediction.
 
 ## Example of Usage
 
@@ -120,23 +159,30 @@ Here is an example of how to use the script in Python:
 
 ```python
 
+import processing
+
+# The list parameters take the position (index) of the option; print the
+# lists with processing.algorithmHelp("brdrqprovider:brdrqautoupdateborders").
+# The GRB types are read from the GRB service, so check ENUM_REFERENCE there.
 output = processing.run(
     "brdrqprovider:brdrqautoupdateborders",
     {
-        "INPUT_THEMATIC": themelayername,
+        "INPUT_THEMATIC": "themelayer",
         "COMBOBOX_ID_THEME": "theme_identifier",
-        "ENUM_REFERENCE": 0,
-        "METADATA_FIELD": "",
-        "RELEVANT_DISTANCE": 5,
-        "WORK_FOLDER": "",
-        "ENUM_OD_STRATEGY": 2,
+        "ENUM_REFERENCE": 0,                  # GRB type, e.g. ADP (administrative parcels)
+        "METADATA_FIELD": "brdr_metadata",    # empty: all features are re-aligned
+        "RELEVANT_DISTANCE": 5,               # meters
+        "WORK_FOLDER": "D:/gis/brdrq_output", # use a full path in scripts
+        "ENUM_OD_STRATEGY": 3,                # 0 = EXCLUDE, 1 = AS_IS, 2 = SNAP_INNER_SIDE, 3 = SNAP_ALL_SIDE
         "ENUM_SNAP_STRATEGY": 1,
-        "ENUM_PROCESSOR": 0,
+        "ENUM_PROCESSOR": 0,                  # 0 = AlignerGeometryProcessor
         "THRESHOLD_OVERLAP_PERCENTAGE": 50,
         "REVIEW_PERCENTAGE": 10,
-        "PREDICTION_STRATEGY": 2,
-        "FULL_REFERENCE_STRATEGY": 2,
-        "LOG_INFO": True,
+        "GENERATE_CORRECTION_LAYER": True,
+        "LOAD_OUTPUT_LAYERS": True,
+        "PREDICTION_STRATEGY": 1,             # 0 = ALL, 1 = BEST, 2 = ORIGINAL
+        "FULL_REFERENCE_STRATEGY": 2,         # 0 = ONLY_, 1 = PREFER_, 2 = NO_FULL_REFERENCE
+        "LOG_INFO": False,
     },
 )
 
@@ -148,3 +194,6 @@ output = processing.run(
 
 
 
+## Output fields
+
+The fields in the output layers are explained on a separate page: [Output attributes](output-attributes.qmd). For the GRB Updater, the fields in [Comparison with the earlier alignment](output-attributes.qmd#comparison-with-metadata) are especially useful: they tell you whether a feature still covers the same GRB features as before.

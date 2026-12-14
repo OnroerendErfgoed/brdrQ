@@ -30,28 +30,21 @@ __copyright__ = "(C) 2024 by Karel Dieussaert / Onroerend Erfgoed"
 
 __revision__ = "$Format:%H$"
 
-import inspect
 import os
-import sys
 
-import brdr
 from qgis import processing
 from qgis.PyQt.QtCore import QCoreApplication, QLocale, QTranslator, QSettings
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction, QMenu
-from qgis.core import Qgis
 from qgis.core import QgsApplication
 
-from .brdrq_dockwidget_bulkaligner import brdrQDockWidgetBulkAligner
 from .brdrq_dockwidget_featurealigner import brdrQDockWidgetFeatureAligner
 from .brdrq_provider import BrdrQProvider
 from .brdrq_version_dialog import VersionInfoDialog
+from .brdrq_utils import refresh_reference_options
 from .qt_compat import get_vector_menu, remove_plugin_menu_action
 
-cmd_folder = os.path.split(inspect.getfile(inspect.currentframe()))[0]
-
-if cmd_folder not in sys.path:
-    sys.path.insert(0, cmd_folder)
+cmd_folder = os.path.dirname(os.path.abspath(__file__))
 
 pluginname = "brdrQ"
 
@@ -59,17 +52,10 @@ pluginname = "brdrQ"
 class BrdrQPlugin(object):
 
     def __init__(self, iface):
-        print(f"init plugin {pluginname} with brdr-version {brdr.__version__}")
-        qgis_version = Qgis.QGIS_VERSION_INT
-        if Qgis.QGIS_VERSION_INT >= 40000:
-            print(f"Plugin has to be verified for qgis-version {str(qgis_version)}")
-        else:
-            print(f"Plugin compatible with qgis-version {str(qgis_version)}")
         self.translator = None
         self.provider = None
         self.iface = iface
         self.dockwidget_featurealigner = None
-        self.dockwidget_bulkaligner = None
         self.dialog = None
         self.actions = []
         self.toolbar = self.iface.addToolBar(pluginname)
@@ -91,9 +77,6 @@ class BrdrQPlugin(object):
         :rtype: QString
         """
         # noinspection PyTypeChecker,PyArgumentList,PyCallByClass
-        print(f"translation of message {message}")
-        print(QCoreApplication.translate(pluginname, message))
-        print(QCoreApplication.translate("BrdrQPlugin", message))
         return QCoreApplication.translate(self.__class__.__name__, message)
 
     def initProcessing(self):
@@ -104,16 +87,19 @@ class BrdrQPlugin(object):
 
     def initGui(self):
         self.init_locale()
+        # Ask the ADPF service in the background which years exist, so the
+        # reference options are up to date before a dialog is opened.
+        refresh_reference_options(use_remote=True)
         self.initProcessing()
 
         # Setup menu
-        icon_menu = QIcon(os.path.join(os.path.join(cmd_folder, "icon_base.svg")))
+        icon_menu = QIcon(os.path.join(cmd_folder, "icon_base.svg"))
         self.brdrq_menu.setIcon(icon_menu)
         if self.vector_menu is not None:
             self.vector_menu.addMenu(self.brdrq_menu)
 
         # FEATUREALIGNER
-        icon = os.path.join(os.path.join(cmd_folder, "icon_featurealigner.svg"))
+        icon = os.path.join(cmd_folder, "icon_featurealigner.svg")
         action_featurepredictor = QAction(
             QIcon(icon),
             "Feature Aligner (individual predictions)",
@@ -129,9 +115,7 @@ class BrdrQPlugin(object):
         self.actions.append(action_featurepredictor)
 
         # AUTOCORRECTBORDERS
-        icon_autocorrectborders = os.path.join(
-            os.path.join(cmd_folder, "icon_autocorrectborders.svg")
-        )
+        icon_autocorrectborders = os.path.join(cmd_folder, "icon_autocorrectborders.svg")
         action_autocorrectborders = QAction(
             QIcon(icon_autocorrectborders),
             "Autocorrectborders (bulk)",
@@ -145,9 +129,7 @@ class BrdrQPlugin(object):
         self.actions.append(action_autocorrectborders)
 
         # AUTOUPDATEBORDERS -GRBUPDATER
-        icon_autoupdateborders = os.path.join(
-            os.path.join(cmd_folder, "icon_grbupdater.svg")
-        )
+        icon_autoupdateborders = os.path.join(cmd_folder, "icon_grbupdater.svg")
         action_autoupdateborders = QAction(
             QIcon(icon_autoupdateborders),
             "GRB Updater (bulk) - Flanders specific",
@@ -160,7 +142,7 @@ class BrdrQPlugin(object):
         self.actions.append(action_autoupdateborders)
 
         # INFO - VERSION
-        icon_info = os.path.join(os.path.join(cmd_folder, "icon_info.svg"))
+        icon_info = os.path.join(cmd_folder, "icon_info.svg")
         action_info = QAction(
             QIcon(icon_info),
             self.tr("About brdrQ"),
@@ -183,10 +165,8 @@ class BrdrQPlugin(object):
             # print("QGIS uses system locale.")
             locale_code = QLocale.system().name()
         if not locale_code or str(locale_code) == "NULL":
-            print("fallback to system locale")
             locale_code = QLocale.system().name()
         locale_code = locale_code[:2]
-        print(f"locale {locale_code}")
         locale_path = os.path.join(os.path.dirname(__file__), "i18n")
         self.translator = QTranslator()
         loaded = self.translator.load(f"{pluginname}_{locale_code}.qm", locale_path)
@@ -194,7 +174,6 @@ class BrdrQPlugin(object):
             locale_code = "en"
             self.translator.load(f"{pluginname}_{locale_code}.qm", locale_path)
         QCoreApplication.installTranslator(self.translator)
-        print(f"translator loaded with locale {locale_code}")
 
     def openAutocorrectbordersscript(self):
         processing.execAlgorithmDialog("brdrqprovider:brdrqautocorrectborders")
@@ -218,38 +197,28 @@ class BrdrQPlugin(object):
             except Exception:
                 pass
             self.dockwidget_featurealigner = None
-        if self.dockwidget_bulkaligner is not None:
-            try:
-                self.dockwidget_bulkaligner.close()
-                self.dockwidget_bulkaligner.deleteLater()
-            except Exception:
-                pass
-            self.dockwidget_bulkaligner = None
-        QgsApplication.processingRegistry().removeProvider(self.provider)
+        if self.provider is not None:
+            QgsApplication.processingRegistry().removeProvider(self.provider)
+            self.provider = None
         for action in self.actions:
             self.iface.removeToolBarIcon(action)
             self.toolbar.removeAction(action)
             remove_plugin_menu_action(self.iface, pluginname, action)
-            del action
+            action.deleteLater()
+        self.actions = []
         if self.vector_menu is not None:
             self.vector_menu.removeAction(self.brdrq_menu.menuAction())
-        # remove the toolbar
-        del self.toolbar
-
-    def openDockBulkAligner(self):
-        print("openDockBulkAligner")
-        print(str(self.dockwidget_bulkaligner))
-        if self.dockwidget_bulkaligner is None:
-            # Create the dockwidget (after translation) and keep reference
-            self.dockwidget_bulkaligner = brdrQDockWidgetBulkAligner(self)
-            print("brdrQDockWidgetBulkAligner created")
-        print(str(self.dockwidget_bulkaligner.active))
-        if not self.dockwidget_bulkaligner.active:
-            self.dockwidget_bulkaligner.activate()
-        return
+        self.brdrq_menu.deleteLater()
+        # remove the toolbar from the main window (del alone keeps it visible)
+        if self.toolbar is not None:
+            self.iface.mainWindow().removeToolBar(self.toolbar)
+            self.toolbar.deleteLater()
+            self.toolbar = None
+        if self.translator is not None:
+            QCoreApplication.removeTranslator(self.translator)
+            self.translator = None
 
     def openDockFeatureAligner(self):
-        print("openDockFeatureAligner")
         recreate = self.dockwidget_featurealigner is None
         if not recreate:
             try:
@@ -262,22 +231,19 @@ class BrdrQPlugin(object):
         if recreate:
             # Create the dockwidget (after translation) and keep reference
             self.dockwidget_featurealigner = brdrQDockWidgetFeatureAligner(self)
-            print("brdrQDockWidgetFeatureAligner created")
-        else:
-            print("brdrQDockWidgetFeatureAligner reused")
         self.dockwidget_featurealigner.startDock()
         return
 
     def get_metadata(self):
         metadata = {}
         try:
-            metadata_path = os.path.join(os.path.join(cmd_folder, "metadata.txt"))
+            metadata_path = os.path.join(cmd_folder, "metadata.txt")
             with open(metadata_path, "r", encoding="utf-8") as f:
                 for line in f:
                     if "=" in line:
                         key, value = line.strip().split("=", 1)
                         metadata[key.strip()] = value.strip()
-        except:
+        except OSError:
             metadata = {
                 "version": "N/A",
                 "author": "N/A",

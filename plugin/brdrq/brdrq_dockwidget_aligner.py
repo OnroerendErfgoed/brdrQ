@@ -28,7 +28,6 @@ from qgis.PyQt import QtWidgets
 from qgis.core import Qgis
 from qgis.core import edit
 
-from .brdrq_help import brdrQHelp
 from .brdrq_settings import brdrQSettings
 from .brdrq_utils import (
     plot_series,
@@ -53,7 +52,6 @@ from .qt_compat import (
 class brdrQDockWidgetAligner(object):
 
     def __init__(self, brdrqplugin):
-        print("init brdrQDockWidgetAligner")
         self.brdrqplugin = brdrqplugin
         if not brdrqplugin is None:
             self.iface = self.brdrqplugin.iface
@@ -66,6 +64,11 @@ class brdrQDockWidgetAligner(object):
             1000000  # maximum m² where the calculation will be done for
         )
         self.max_rel_dist_optimization = 7.5  # in meters
+        # From this maximal relevant distance (m) on, FeatureAligner shows that
+        # the calculation can take longer (as text, not as a dialog).
+        self.max_rel_dist_slow_warning = 25
+        # Above this maximal relevant distance (m), steps of 1 m.
+        self.max_rel_dist_huge_step = 50
         self.listed_features = None
         self.feature = None
         self.selectTool = None
@@ -103,7 +106,6 @@ class brdrQDockWidgetAligner(object):
         self.LAYER_RESULT_DIFF_PLUS = "DIFF_PLUS"  # parameter that holds the TOC layername of the resulting diff_plus
         self.LAYER_RESULT_DIFF_MIN = "DIFF_MIN"  # parameter that holds the TOC layername of the resulting diff_min
 
-        self.helpDialog = brdrQHelp()
         self._is_closing = False
 
     def closeEvent(self, event):
@@ -112,9 +114,7 @@ class brdrQDockWidgetAligner(object):
         event.accept()
 
     def _listItemActivated(self, currentItem):
-        print("_listItemActivated")
         if currentItem is None:
-            print("currentitem zero")
             return
         # print("item activated with rd: " + currentItem.text())
         value = currentItem.text()
@@ -132,7 +132,7 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 msg,
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=5,
             )
             return True
@@ -154,45 +154,53 @@ class brdrQDockWidgetAligner(object):
             resulting_geom = result["result"]
         else:
             errormessage = f"Relevant_distance_result not calculated for: {str(relevant_distance)}.Error saving geometry"
-            print(errormessage)
             self.iface.messageBar().pushMessage(
                 "Warning",
                 errormessage,
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=5,
             )
             return
         qgis_geom = geom_shapely_to_qgis(resulting_geom)
 
-        with edit(layer):
-            layer.changeGeometry(feat.id(), qgis_geom)
+        # Keep the first known original geometry, so Reset can always go back
+        # to it (also when the field was still empty for this feature).
+        original_geometry = get_original_geometry(feat, BRDRQ_ORIGINAL_WKT_FIELDNAME)
+        if original_geometry is None:
+            original_geometry = feat.geometry()
+
+        ix_brdrq_state = layer.fields().indexOf(BRDRQ_STATE_FIELDNAME)
+        ix_brdrq_original_wkt = layer.fields().indexOf(BRDRQ_ORIGINAL_WKT_FIELDNAME)
+        ix_brdr_metadata_fieldname = layer.fields().indexOf(METADATA_FIELD_NAME)
         try:
-            ix_brdrq_state = layer.fields().indexOf(BRDRQ_STATE_FIELDNAME)
-            ix_brdrq_original_wkt = layer.fields().indexOf(BRDRQ_ORIGINAL_WKT_FIELDNAME)
-            ix_brdr_metadata_fieldname = layer.fields().indexOf(METADATA_FIELD_NAME)
+            # One edit session: geometry and brdrQ attributes are saved together.
             with edit(layer):
+                layer.changeGeometry(feat.id(), qgis_geom)
                 if ix_brdrq_state >= 0:
                     layer.changeAttributeValue(
                         feat.id(), ix_brdrq_state, str(BrdrQState.MANUAL_UPDATED.value)
                     )
-                if ix_brdrq_original_wkt >= 0:
+                if ix_brdrq_original_wkt >= 0 and original_geometry is not None:
                     layer.changeAttributeValue(
-                        feat.id(),
-                        ix_brdrq_original_wkt,
-                        str(feat[ix_brdrq_original_wkt]),
+                        feat.id(), ix_brdrq_original_wkt, original_geometry.asWkt()
                     )
                 if ix_brdr_metadata_fieldname >= 0:
+                    # Without 'Add brdr_metadata?' the result has no metadata:
+                    # clear the field, as the old value no longer describes
+                    # the saved geometry (same as Reset).
                     layer.changeAttributeValue(
-                        feat.id(), ix_brdr_metadata_fieldname, str(result["metadata"])
+                        feat.id(),
+                        ix_brdr_metadata_fieldname,
+                        str(result.get("metadata") or {}),
                     )
-        except:
-            errormessage = "state/original_wkt/metadata could not be updated, please check brdrq-columns for these data."
+        except Exception as e:
             self.iface.messageBar().pushMessage(
                 "Warning",
-                errormessage,
-                level=Qgis.Warning,
-                duration=5,
+                f"The geometry could not be saved: {e}",
+                level=Qgis.MessageLevel.Warning,
+                duration=8,
             )
+            return
         layer.triggerRepaint()
         self.iface.messageBar().pushMessage(
             "geometry saved",
@@ -214,23 +222,30 @@ class brdrQDockWidgetAligner(object):
                 original_geometry = geom_shapely_to_qgis(result["result"])
             else:
                 errormessage = f"problem resetting for reldist {str(relevant_distance)}"
-                print(errormessage)
                 self.iface.messageBar().pushMessage(
                     "Warning",
                     errormessage,
-                    level=Qgis.Warning,
+                    level=Qgis.MessageLevel.Warning,
                     duration=5,
                 )
                 return
 
-        with edit(layer):
-            layer.changeGeometry(feat.id(), original_geometry)
+        if original_geometry is None or original_geometry.isNull():
+            self.iface.messageBar().pushMessage(
+                "Warning",
+                "No original geometry available: reset cancelled.",
+                level=Qgis.MessageLevel.Warning,
+                duration=5,
+            )
+            return
 
+        ix_brdrq_state = layer.fields().indexOf(BRDRQ_STATE_FIELDNAME)
+        ix_brdrq_original_wkt = layer.fields().indexOf(BRDRQ_ORIGINAL_WKT_FIELDNAME)
+        ix_brdr_metadata_fieldname = layer.fields().indexOf(METADATA_FIELD_NAME)
         try:
-            ix_brdrq_state = layer.fields().indexOf(BRDRQ_STATE_FIELDNAME)
-            ix_brdrq_original_wkt = layer.fields().indexOf(BRDRQ_ORIGINAL_WKT_FIELDNAME)
-            ix_brdr_metadata_fieldname = layer.fields().indexOf(METADATA_FIELD_NAME)
+            # One edit session: geometry and brdrQ attributes are reset together.
             with edit(layer):
+                layer.changeGeometry(feat.id(), original_geometry)
                 if ix_brdrq_state >= 0:
                     layer.changeAttributeValue(
                         feat.id(), ix_brdrq_state, str(BrdrQState.TO_UPDATE.value)
@@ -243,21 +258,20 @@ class brdrQDockWidgetAligner(object):
                     layer.changeAttributeValue(
                         feat.id(), ix_brdr_metadata_fieldname, str({})
                     )
-        except:
-            errormessage = "state/original_wkt/metadata could not be reset, please check brdrq-columns for these data."
+        except Exception as e:
             self.iface.messageBar().pushMessage(
                 "Warning",
-                errormessage,
-                level=Qgis.Warning,
-                duration=5,
+                f"The geometry could not be reset: {e}",
+                level=Qgis.MessageLevel.Warning,
+                duration=8,
             )
+            return
         layer.triggerRepaint()
         self.iface.messageBar().pushMessage("geometry reset", duration=5)
 
     def onSliderChange(self, index):
         if self._is_closing:
             return
-        print("onSliderChange: index -> " + str(index))
         value = self.relevant_distances[index]
         value = round(value, self.settingsDialog.DECIMAL)
         self.doubleSpinBox.setValue(value)
@@ -276,9 +290,13 @@ class brdrQDockWidgetAligner(object):
             # Layer was removed from project (e.g. project close / app exit).
             return
         value = round(value, self.settingsDialog.DECIMAL)
+        if value not in self.relevant_distances:
+            # A typed value between the calculated steps: use the nearest step.
+            value = min(self.relevant_distances, key=lambda d: abs(d - value))
+            self.doubleSpinBox.setValue(value)
+            return
         index = self.relevant_distances.index(value)
         self.horizontalSlider.setValue(index)
-        print("onSpinboxChange: value -> " + str(value))
         if self.feature is None or self.dict_processresults is None:
             return
 
@@ -351,10 +369,17 @@ class brdrQDockWidgetAligner(object):
         layout = QtWidgets.QVBoxLayout(dialog)
         text = QtWidgets.QPlainTextEdit(dialog)
         text.setReadOnly(True)
-        text.setLineWrapMode(QtWidgets.QPlainTextEdit.NoWrap)
+        # Qt5: QPlainTextEdit.NoWrap; Qt6 (QGIS 4) only the scoped enum.
+        no_wrap = getattr(QtWidgets.QPlainTextEdit, "NoWrap", None)
+        if no_wrap is None:
+            no_wrap = QtWidgets.QPlainTextEdit.LineWrapMode.NoWrap
+        text.setLineWrapMode(no_wrap)
         text.setPlainText(wkt_text)
         layout.addWidget(text)
-        button_box = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close, parent=dialog)
+        close_button = getattr(QtWidgets.QDialogButtonBox, "Close", None)
+        if close_button is None:
+            close_button = QtWidgets.QDialogButtonBox.StandardButton.Close
+        button_box = QtWidgets.QDialogButtonBox(close_button, parent=dialog)
         button_box.rejected.connect(dialog.reject)
         button_box.accepted.connect(dialog.accept)
         layout.addWidget(button_box)
@@ -379,7 +404,7 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 "No visualisation available",
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=5,
             )
             return
@@ -388,7 +413,6 @@ class brdrQDockWidgetAligner(object):
         try:
             feat = self.feature
             if feat is None:
-                print("no feature")
                 return
             key = feat.id()
             plot_series(self.relevant_distances, {key: self.diffs_dict[key]})
@@ -397,19 +421,16 @@ class brdrQDockWidgetAligner(object):
             self.iface.messageBar().pushMessage(
                 "Warning",
                 "No plot available",
-                level=Qgis.Warning,
+                level=Qgis.MessageLevel.Warning,
                 duration=5,
             )
             return
 
     def show_help_dialog(self):
-        print("show help dialog")
         # Open link to documentation
         webbrowser.open("https://onroerenderfgoed.github.io/brdrQ/featurealigner.html")
-        # self.helpDialog.show()
 
     def show_settings_dialog(self):
-        print("show_settings_dialog")
         dialog = self.settingsDialog
 
         # Attach to QGIS main window and open as true modal dialog:

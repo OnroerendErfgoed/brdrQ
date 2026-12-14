@@ -8,7 +8,17 @@ This page lists the answers on FAQ's & brdrQ - errors/warnings.
 # FAQ
 
 ## **Q: Does brdrQ modify the original data?**
-A: When using Autocorrectborders or Autoupdateborders, the original data is not affected and an new layer is returned. When using the FeatureAligner, the data in the selected layer can be changed by saving the predicted geometry
+A: When using Autocorrectborders or Autoupdateborders, the original data is not affected and one or more new output layers are returned. When using FeatureAligner, the data in the selected layer can be changed by saving the predicted geometry.
+
+## **Q: Do I have to use the `CORRECTION_` layer?**
+A: No. The bulk tools calculate `RESULT_` and `DIFF_` layers as primary output. Use those directly when your own workflow or downstream process only needs the aligned geometry and the differences.
+
+The `CORRECTION_` layer is an optional review/workflow layer. Enable it when you want brdrQ to add `brdrq_state` and prepare features for manual follow-up in QGIS or FeatureAligner. Disable `GENERATE_CORRECTION_LAYER` when that extra layer is not useful.
+
+## **Q: Can I use Autocorrectborders or AutoUpdateBorders in Model Designer without loading all intermediate layers in QGIS?**
+A: Yes. Set `LOAD_OUTPUT_LAYERS=False` when the algorithm is used as an intermediate step in a QGIS model. The `RESULT_`, `DIFF_`, and optional `CORRECTION_` outputs are still created and returned to Processing, so the next model step can consume them. They are just not automatically added to the QGIS project/layer tree.
+
+This is different from `SHOW_INTERMEDIATE_LAYERS`, which controls extra diagnostic processor layers, and from `GENERATE_CORRECTION_LAYER`, which controls whether the optional `CORRECTION_` review/workflow layer is created.
 
 ## **Q: What types of geometries are supported?**
 A: The brdr-library is initially developed to align (Multi-)Polygons to (Multi-)Polygons. However the plugin can also be used for other types of input/reference (Points & Linestrings).
@@ -33,18 +43,79 @@ How to add a Spatial Index in QGIS: Creating an index is a quick process that ca
 * Look for the Geometry section.
 * Click the Create Spatial Index button. (If the button is greyed out, an index is already present).
 
+## **Q: What do the values in `brdrq_state` mean?**
+A: `brdrq_state` is a brdrQ workflow status in the optional `CORRECTION_` layer. It is not a brdr evaluation score.
 
-# Warnings/Errors
+* `not_changed`: the feature is considered unchanged.
+* `auto_updated`: brdrQ found a usable result and automatically wrote the geometry into the correction layer.
+* `to_review`: a result or proposal exists, but the feature needs review.
+* `to_update`: no automatically applicable result could be determined; the original geometry remains visible and the user must handle it further.
+* `manual_updated`: a user selected and saved a predicted geometry in FeatureAligner with `Save Geometry`.
+* `none`: technical initial value; it should normally not remain as final output.
 
-## Installation error
-A: brdrQ needs brdr to do the processing. The right version of brdr will be installed automatically when installing brdrQ. In some cases this automatic install of brdr can fail. 
-A solution is to install the specific version of brdr manually into your QGIS environment:
+## **Q: Why is `brdr_evaluation` always `not_evaluated`?**
+A: `brdr_evaluation` comes from the evaluation phase of the underlying `brdr` library. With `PREDICTIONS=NO_PREDICTIONS`, Autocorrectborders performs a quick calculation for the configured relevant distance without fully evaluating and selecting all candidate predictions. In that workflow, `not_evaluated` is normal.
+
+Choose `PREDICTIONS=PREDICTIONS` if you need evaluations such as `prediction_unique`, `to_check_prediction_multi`, or `no_change`. That full scan is slower.
+
+## **Q: Can I use brdr or Autocorrectborders from FME?**
+A: For FME or other ETL software, the recommended approach is to call the Python library `brdr` directly, for example through an FME PythonCaller or a custom transformer. Autocorrectborders is the QGIS Processing wrapper around `brdr`; it is useful inside QGIS, but it makes an FME integration depend on QGIS.
+
+The bulk functionality can be reproduced with direct `brdr` calls and the same conceptual parameters, such as thematic geometry, reference geometry, relevant distance, and prediction/evaluation strategy. There is no separate brdrQ API that FME needs to call.
 
 
-``` python
-pip install --user brdr==x.x.x
-```
-(where x.x.x is the specific version of brdr that is used by your brdrQ)
+# Warnings and errors
 
-## CRS error
-A: Please check if the CRS is set on the thematic layer and reference layer, and they use the same projected CRS (in units: meter)
+## Installation problems {#installation-problems}
+
+At its first start (and after an update that needs a newer `brdr`), brdrQ installs the Python library `brdr` and the packages it needs with `pip`. A progress window shows what is happening.
+
+**"brdrQ dependency updated" / restart QGIS.** This is not an error: the packages were installed, but QGIS still has older versions loaded. Close and reopen QGIS. The brdrQ tools stay disabled until you do.
+
+**The installation fails or stops.** The most common causes:
+
+* *No internet, or a proxy.* pip needs access to `https://pypi.org`. Behind a company proxy, set the environment variable `HTTPS_PROXY` (for example `http://proxy.example.com:8080`) in `Settings` → `Options` → `System` → `Environment`, restart QGIS and try again.
+* *Cancelled or stalled.* pip is stopped after 10 minutes without progress or 30 minutes in total. Restart QGIS to try again.
+* *No rights to write.* brdrQ installs into your own user folder, not into the QGIS program folder, so no administrator rights are needed. Some managed PCs block this; ask your IT department.
+
+**Manual installation.** When the automatic installation keeps failing, install `brdr` yourself with the Python of QGIS. Use the exact version your brdrQ needs: it is shown in the error message and in `About brdrQ` (brdrQ 1.1.0 uses brdr 0.19.0).
+
+* Windows: open the **OSGeo4W Shell** (in the QGIS folder of the Start menu) and run:
+
+  ```
+  python -m pip install --user brdr==0.19.0
+  ```
+
+* macOS and Linux: run the same command with the Python that QGIS uses.
+
+Then restart QGIS.
+
+**Other plugins with their own Python packages (for example qpip).** Some plugins install packages in a folder of your QGIS profile (qpip: `python/dependencies`) and put it in front of the Python path. brdrQ ignores such folders: it installs `brdr` and what it needs in its own location, and repairs an earlier installation that relied on them (once, followed by a restart). A `brdr` copy in such a folder is mentioned in the log (`View` → `Panels` → `Log Messages`, tab *brdrQ*), but not used.
+
+**"Python still loads brdr x.y.z from ..."** An older copy of `brdr` is found before the new one. Delete the folder named in the message (or run `python -m pip uninstall brdr` in the OSGeo4W Shell) and restart QGIS.
+
+## CRS errors
+
+brdrQ calculates in meters. The thematic layer must have a CRS, and it must be a **projected** CRS in meters (for example EPSG:31370 or EPSG:3812 in Belgium, EPSG:28992 in the Netherlands). A layer in degrees (for example EPSG:4326) is refused. Reproject it with `Vector` → `Data Management Tools` → `Reproject Layer` and use the new layer.
+
+* The bulk tools reproject a local reference layer to the CRS of the thematic layer.
+* FeatureAligner needs the local reference layer in the same CRS as the thematic layer.
+* The on-the-fly reference sources only support some CRSs; see [Reference sources](concepts.qmd#reference-sources).
+
+## "Thematic ID ... is empty or not unique"
+
+Every feature needs a unique, filled-in value in the thematic ID field. The message lists the problem values. Choose another field, or add one with the field calculator (for example with the expression `$id`), and run again.
+
+For a local reference layer, features with an empty or duplicate reference ID are skipped, with a warning in the log.
+
+## "The area of all unioned thematic geometries is bigger than threshold"
+
+On-the-fly reference downloads are limited to 550 km² of thematic area. Download or prepare the reference data for your area once, load it in QGIS and use it with `LOCREF`. This is also much faster when you run the tool more than once.
+
+## The reference could not be loaded
+
+On-the-fly sources depend on online services (GRB, ADPF, OSM, Belgian and Dutch cadastre). When a service is down or slow, the tool stops with a message. Try again later, or use a local reference layer.
+
+## "Work folder ... is not writable"
+
+brdrQ could not write to the work folder and used a temporary folder instead; QGIS removes it when it closes. Choose a folder you can write to in the `Work folder` parameter. See [Output location](concepts.qmd#output-location).

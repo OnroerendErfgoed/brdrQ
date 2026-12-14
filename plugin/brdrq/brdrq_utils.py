@@ -1,5 +1,5 @@
-import copy
 import json
+import logging
 import os
 import re
 from enum import Enum
@@ -28,11 +28,10 @@ from brdr.processor import (
 from brdr.utils import (
     write_featurecollection_to_geopackage,
 )
-from qgis.PyQt.QtCore import QUrl
+from qgis.PyQt.QtCore import QByteArray, QUrl
 from qgis.PyQt.QtGui import QColor, QPainter
-from qgis.PyQt.QtNetwork import QNetworkRequest
-from qgis.core import Qgis
-from qgis.core import QgsBlockingNetworkRequest
+from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
+from qgis.core import Qgis, QgsMessageLog
 from qgis.core import (
     QgsCategorizedSymbolRenderer,
     QgsRendererCategory,
@@ -52,17 +51,6 @@ from qgis.core import QgsVectorFileWriter, QgsProject, QgsVectorLayer
 from qgis.core import QgsWkbTypes
 from qgis.gui import QgsMapTool
 from qgis.gui import QgsRubberBand
-
-try:
-    import brdr
-except:
-    import brdr
-try:
-    import geojson
-    from geojson import dump
-except:
-    import geojson
-    from geojson import dump
 
 import datetime
 from math import ceil
@@ -93,7 +81,7 @@ from qgis.core import (
 )
 from qgis.core import QgsStyle
 from qgis.utils import iface
-from shapely import to_wkt, from_wkt, make_valid
+from shapely import from_wkb, to_wkb
 from .qt_compat import (
     is_return_or_enter_key,
     map_mouse_event_pos,
@@ -103,6 +91,45 @@ from .qt_compat import (
 )
 
 GPKG_FILENAME = "brdrq.gpkg"
+
+
+class _QgisBrdrLogHandler(logging.Handler):
+    """Forward brdr warnings to QGIS instead of a possibly closed console stream."""
+
+    def emit(self, record):
+        try:
+            level = (
+                Qgis.MessageLevel.Critical
+                if record.levelno >= logging.ERROR
+                else Qgis.MessageLevel.Warning
+            )
+            QgsMessageLog.logMessage(self.format(record), "brdr", level)
+        except Exception:
+            self.handleError(record)
+
+
+def _configure_brdr_logging():
+    brdr_logger = logging.getLogger("BRDR")
+    if any(getattr(handler, "_brdrq_qgis_handler", False) for handler in brdr_logger.handlers):
+        return
+
+    # brdr installs a StreamHandler(sys.stdout) at import time. In QGIS that
+    # stream can be closed, producing logging errors from worker threads.
+    for handler in list(brdr_logger.handlers):
+        if isinstance(handler, logging.StreamHandler):
+            brdr_logger.removeHandler(handler)
+            handler.close()
+
+    qgis_handler = _QgisBrdrLogHandler()
+    qgis_handler._brdrq_qgis_handler = True
+    qgis_handler.setLevel(logging.WARNING)
+    qgis_handler.setFormatter(logging.Formatter("%(message)s"))
+    brdr_logger.addHandler(qgis_handler)
+    brdr_logger.setLevel(logging.WARNING)
+    brdr_logger.propagate = False
+
+
+_configure_brdr_logging()
 
 
 class Processor(str, Enum):
@@ -154,6 +181,8 @@ for e in GRBType:
         DICT_GRB_TYPES["BE - GRB - " + e.name + SPLITTER + " " + e.value] = e.name
 ADPF_COLLECTIONS_URL = "https://geo.api.vlaanderen.be/Adpf/ogc/features/collections"
 _ADPF_COLLECTION_YEARS_CACHE = None
+_ADPF_REMOTE_LOOKUP_DONE = False
+_ADPF_PENDING_REPLY = None
 DICT_ADPF_VERSIONS = dict()
 
 DICT_OSM_TYPES = dict()
@@ -181,56 +210,86 @@ NL_TYPES = list(DICT_NL_TYPES.keys())
 ENUM_REFERENCE_OPTIONS = list(DICT_REFERENCE_OPTIONS.keys())
 
 
-def get_available_adpf_years(limit=5, use_remote=True, timeout_ms=3000):
-    global _ADPF_COLLECTION_YEARS_CACHE
-    if _ADPF_COLLECTION_YEARS_CACHE is not None:
-        return _ADPF_COLLECTION_YEARS_CACHE[:limit]
+ADPF_YEAR_COUNT = 5  # fixed length keeps the reference enum indexes stable
 
-    if use_remote:
-        previous_timeout = None
-        timeout_adjusted = False
-        try:
-            try:
-                previous_timeout = QgsNetworkAccessManager.timeout()
-                QgsNetworkAccessManager.setTimeout(timeout_ms)
-                timeout_adjusted = True
-            except Exception as exc:
-                print(f"QGIS network timeout hook unavailable: {exc}")
-            request = QNetworkRequest(QUrl(ADPF_COLLECTIONS_URL))
-            request.setRawHeader(b"Accept", b"application/json")
-            network_request = QgsBlockingNetworkRequest()
-            error = network_request.get(request)
-            reply = network_request.reply()
-            if error != QgsBlockingNetworkRequest.NoError:
-                raise RuntimeError(network_request.errorMessage() or reply.errorString())
-            data = json.loads(bytes(reply.content()).decode("utf-8"))
-            years = []
-            for collection in data.get("collections", []):
-                collection_id = collection.get("id", "")
-                match = re.fullmatch(r"Adpf(\d{4})", collection_id)
-                if match:
-                    years.append(int(match.group(1)))
-            years = sorted(set(years), reverse=True)
-            if years:
-                _ADPF_COLLECTION_YEARS_CACHE = years
-                return years[:limit]
-        except Exception as exc:
-            print(f"ADPF collections lookup failed: {exc}")
-        finally:
-            if timeout_adjusted:
-                try:
-                    QgsNetworkAccessManager.setTimeout(previous_timeout)
-                except Exception as exc:
-                    print(f"QGIS network timeout restore failed: {exc}")
 
+def _fallback_adpf_years(limit=ADPF_YEAR_COUNT):
     current_year = datetime.datetime.today().year
     return [current_year - i for i in range(limit)]
 
 
+def _parse_adpf_years(payload):
+    data = json.loads(bytes(payload).decode("utf-8"))
+    years = set()
+    for collection in data.get("collections", []):
+        match = re.fullmatch(r"Adpf(\d{4})", collection.get("id", ""))
+        if match:
+            years.add(int(match.group(1)))
+    return sorted(years, reverse=True)
+
+
+def get_available_adpf_years(limit=ADPF_YEAR_COUNT):
+    """ADPF years known in this session: from the web service once its answer
+    arrived (see request_adpf_years_async), otherwise the last years."""
+    if _ADPF_COLLECTION_YEARS_CACHE:
+        years = list(_ADPF_COLLECTION_YEARS_CACHE[:limit])
+        # Pad with older years so the number of options never changes.
+        while len(years) < limit:
+            years.append(years[-1] - 1)
+        return years
+    return _fallback_adpf_years(limit)
+
+
+def request_adpf_years_async(timeout_ms=5000):
+    """Ask the ADPF service which years exist, without blocking QGIS. Done
+    once per session; the reference options are updated when the answer
+    arrives (also when it fails, the fallback years simply stay)."""
+    global _ADPF_REMOTE_LOOKUP_DONE, _ADPF_PENDING_REPLY
+    if _ADPF_REMOTE_LOOKUP_DONE:
+        return
+    _ADPF_REMOTE_LOOKUP_DONE = True
+    try:
+        request = QNetworkRequest(QUrl(ADPF_COLLECTIONS_URL))
+        request.setRawHeader(b"Accept", b"application/json")
+        try:
+            # Timeout for this request only (Qt >= 5.15).
+            request.setTransferTimeout(timeout_ms)
+        except AttributeError:
+            pass
+        reply = QgsNetworkAccessManager.instance().get(request)
+    except Exception as exc:
+        _log_brdrq_warning("ADPF collections lookup failed: %s", exc)
+        return
+    _ADPF_PENDING_REPLY = reply  # keep a reference until it has finished
+    reply.finished.connect(lambda: _on_adpf_reply_finished(reply))
+
+
+def _network_no_error():
+    # Qt5 exposes QNetworkReply.NoError, Qt6 only the scoped enum.
+    no_error = getattr(QNetworkReply, "NoError", None)
+    if no_error is None:
+        no_error = QNetworkReply.NetworkError.NoError
+    return no_error
+
+
+def _on_adpf_reply_finished(reply):
+    global _ADPF_COLLECTION_YEARS_CACHE, _ADPF_PENDING_REPLY
+    try:
+        if reply.error() != _network_no_error():
+            raise RuntimeError(reply.errorString())
+        years = _parse_adpf_years(reply.readAll())
+        if years:
+            _ADPF_COLLECTION_YEARS_CACHE = years
+            set_available_adpf_years(get_available_adpf_years())
+    except Exception as exc:
+        _log_brdrq_warning("ADPF collections lookup failed: %s", exc)
+    finally:
+        _ADPF_PENDING_REPLY = None
+        reply.deleteLater()
+
+
 def set_available_adpf_years(years):
-    global _ADPF_COLLECTION_YEARS_CACHE
-    years = sorted({int(year) for year in years}, reverse=True)[:5]
-    _ADPF_COLLECTION_YEARS_CACHE = years
+    years = sorted({int(year) for year in years}, reverse=True)[:ADPF_YEAR_COUNT]
     adpf_versions = dict()
 
     for year in years:
@@ -258,9 +317,10 @@ def set_available_adpf_years(years):
 
 
 def refresh_reference_options(use_remote=True):
-    set_available_adpf_years(
-        get_available_adpf_years(limit=5, use_remote=use_remote, timeout_ms=3000)
-    )
+    """Update the reference options; never blocks on the network."""
+    if use_remote:
+        request_adpf_years_async()
+    set_available_adpf_years(get_available_adpf_years())
 
 
 refresh_reference_options(use_remote=False)
@@ -288,7 +348,8 @@ ENUM_PROCESSOR_OPTIONS = [
     Processor.AlignerGeometryProcessor.name,
     Processor.NetworkGeometryProcessor.name,
     Processor.SnapGeometryProcessor.name,
-]  # list with available processing-algorithm-options
+    Processor.DieussaertGeometryProcessor.name,
+]
 
 BRDRQ_ORIGINAL_WKT_FIELDNAME = "brdrq_original_wkt"
 BRDRQ_STATE_FIELDNAME = "brdrq_state"
@@ -386,7 +447,7 @@ def write_setting(prefix, key, value, scope="both"):
             serializable_data = serialize_value(value)
             storage_value = json.dumps(serializable_data)
         except Exception as e:
-            print(f"Error serializing key {key}: {e}")
+            _log_brdrq_warning("Error serializing setting %s: %s", key, e)
             return
     else:
         storage_value = value
@@ -396,7 +457,7 @@ def write_setting(prefix, key, value, scope="both"):
         try:
             QgsProject.instance().writeEntry(prefix, key, storage_value)
         except Exception as e:
-            print(f"Error writing key {key} to Project: {e}")
+            _log_brdrq_warning("Error writing setting %s to the project: %s", key, e)
 
     # 3. Write to Global Settings (QgsSettings)
     if scope in ["both", "global"]:
@@ -404,7 +465,7 @@ def write_setting(prefix, key, value, scope="both"):
             settings = QgsSettings()
             settings.setValue(f"{prefix}/{key}", storage_value)
         except Exception as e:
-            print(f"Error writing key {key} to Global Settings: {e}")
+            _log_brdrq_warning("Error writing setting %s to the QGIS settings: %s", key, e)
 
     return
 
@@ -421,6 +482,12 @@ def deserialize_setting(raw_value, default=None, enum_classes=None):
     # 2. If it's not our special JSON format, it's a standard type (str, int, bool)
     if not isinstance(raw_value, str):
         return raw_value
+    if isinstance(default, bool):
+        normalized_value = raw_value.strip().lower()
+        if normalized_value in ("true", "1", "yes", "on"):
+            return True
+        if normalized_value in ("false", "0", "no", "off"):
+            return False
     try:
         data = json.loads(raw_value)
         return _reconstruct_object(data, enum_classes)
@@ -547,13 +614,60 @@ def get_string_type(val):
             return "string"
 
 
+def _log_brdrq_warning(message, *args):
+    """Write diagnostics to the QGIS log without relying on stdout/stderr."""
+    if args:
+        message = message % args
+    try:
+        QgsMessageLog.logMessage(str(message), "brdrQ", Qgis.MessageLevel.Warning)
+    except Exception:
+        # Avoid allowing diagnostic output to interrupt plugin workflows.
+        pass
+
+
 def geom_shapely_to_qgis(geom_shapely):
     """
     Method to convert a Shapely-geometry to a QGIS geometry
     """
-    wkt = to_wkt(make_valid(geom_shapely), rounding_precision=-1, output_dimension=2)
-    geom_qgis = QgsGeometry.fromWkt(wkt)
-    return geom_qgis
+    if geom_shapely is None:
+        return QgsGeometry()
+
+    if geom_shapely.geom_type == "GeometryCollection":
+        component_types = {}
+        for component in geom_shapely.geoms:
+            component_types[component.geom_type] = (
+                component_types.get(component.geom_type, 0) + 1
+            )
+        _log_brdrq_warning(
+            "Converting Shapely GeometryCollection to QGIS: "
+            "components=%s, is_empty=%s, is_valid=%s",
+            component_types,
+            geom_shapely.is_empty,
+            geom_shapely.is_valid,
+        )
+
+    geom_qgis = QgsGeometry()
+    wkb = QByteArray(to_wkb(geom_shapely, output_dimension=2))
+    if geom_qgis.fromWkb(wkb):
+        return geom_qgis
+
+    # Some Shapely WKB variants are rejected by the QGIS/GDAL combination
+    # bundled with older QGIS releases. WKT provides a compatible fallback.
+    _log_brdrq_warning(
+        "QGIS rejected Shapely WKB (geometry_type=%s, is_empty=%s); "
+        "retrying conversion with WKT.",
+        geom_shapely.geom_type,
+        geom_shapely.is_empty,
+    )
+    geom_qgis = QgsGeometry.fromWkt(geom_shapely.wkt)
+    if not geom_qgis.isNull():
+        return geom_qgis
+
+    raise ValueError(
+        "Could not convert Shapely geometry to QGIS geometry "
+        f"(geometry_type={geom_shapely.geom_type}, "
+        f"is_empty={geom_shapely.is_empty}, is_valid={geom_shapely.is_valid})"
+    )
 
 
 def remove_group_layer(group_layer_name):
@@ -576,9 +690,8 @@ def geom_qgis_to_shapely(geom_qgis):
     """
     if geom_qgis.isNull() or geom_qgis.isEmpty():
         return None
-    wkt = geom_qgis.asWkt()
-    geom_shapely = from_wkt(wkt)
-    return make_valid(geom_shapely)
+    geom_shapely = from_wkb(bytes(geom_qgis.asWkb()))
+    return geom_shapely
 
 
 def add_field_to_layer(layer, fieldname, fieldtype, default_value):
@@ -600,8 +713,32 @@ def get_layer_by_name(layer_name):
     if len(layers) > 0:
         return layers[0]
     else:
-        print(f"Layer not found for layername {str(layer_name)}")
         return None
+
+
+def get_layer_by_name_or_geometry_splits(layer_name):
+    """Return a layer and its type-split children, if present."""
+    exact_layers = QgsProject.instance().mapLayersByName(layer_name)
+    if exact_layers:
+        return exact_layers
+
+    geometry_types = (
+        "Point",
+        "MultiPoint",
+        "LineString",
+        "MultiLineString",
+        "Polygon",
+        "MultiPolygon",
+        "GeometryCollection",
+    )
+    layers = []
+    for geometry_type in geometry_types:
+        layers.extend(
+            QgsProject.instance().mapLayersByName(
+                f"{layer_name}_{geometry_type}"
+            )
+        )
+    return layers
 
 
 def zoom_to_features(features, iface, marge_factor=0.1, features_crs=None):
@@ -753,7 +890,13 @@ def get_symbol(geojson, resulttype):
 
     feature_types = get_geojson_type(geojson)
     if len(feature_types) > 1:
-        raise TypeError("Geojson multiple types detected. Not supported")
+        _log_brdrq_warning(
+            "Cannot apply brdrQ result styling: multiple geometry types %s "
+            "were found for result type %s. Using the layer's default renderer.",
+            feature_types,
+            resulttype,
+        )
+        return None
     if len(feature_types) == 1:
         geometrytype = feature_types[0]
     else:
@@ -808,7 +951,13 @@ def get_symbol(geojson, resulttype):
         else:
             return QgsStyle.defaultStyle().symbol("dot blue")
     else:
-        raise TypeError("Unknown GeometryType")
+        _log_brdrq_warning(
+            "Cannot apply brdrQ result styling: unsupported geometry type %r "
+            "was found for result type %s. Using the layer's default renderer.",
+            geometrytype,
+            resulttype,
+        )
+        return None
 
 
 def get_geojson_type(geojson):
@@ -841,7 +990,7 @@ def gpkg_layer_to_map(name, gpkg_path, layer_name, symbol, visible, group):
     vl = QgsVectorLayer(uri, name, "ogr")
 
     if not vl.isValid():
-        print(f"Fout: Laag {layer_name} kon niet worden geladen uit {gpkg_path}")
+        _log_brdrq_warning("Layer %s could not be loaded from %s", layer_name, gpkg_path)
         return None
 
     # 4. Styling (overgenomen uit je originele code)
@@ -873,12 +1022,62 @@ def gpkg_layer_to_map(name, gpkg_path, layer_name, symbol, visible, group):
     return vl
 
 
+def _iter_geojson_geometry_components(geometry):
+    """Yield non-collection geometries recursively from a GeoJSON geometry."""
+    if not isinstance(geometry, dict):
+        return
+    if geometry.get("type") == "GeometryCollection":
+        for component in geometry.get("geometries", []) or []:
+            yield from _iter_geojson_geometry_components(component)
+        return
+    if not geometry.get("coordinates"):
+        return
+    yield geometry
+
+
+def _expand_geometry_collections(featurecollection):
+    """Flatten non-empty collections and represent empty ones as null geometry."""
+    if not isinstance(featurecollection, dict):
+        return featurecollection
+    features = featurecollection.get("features")
+    if not isinstance(features, list):
+        return featurecollection
+
+    expanded_features = []
+    changed = False
+    for feature in features:
+        geometry = feature.get("geometry")
+        if not isinstance(geometry, dict) or geometry.get("type") != "GeometryCollection":
+            expanded_features.append(feature)
+            continue
+
+        components = list(_iter_geojson_geometry_components(geometry))
+        if not components:
+            # An empty GeometryCollection is an empty feature, not a geometry
+            # type of its own. Keeping it as a null geometry lets it remain in
+            # the same typed layer as the non-empty features in the collection.
+            expanded_features.append(dict(feature, geometry=None))
+            changed = True
+            continue
+
+        changed = True
+        # Shallow copies: only the geometry differs between the parts.
+        for component in components:
+            expanded_features.append(dict(feature, geometry=component))
+
+    if not changed:
+        return featurecollection
+
+    return dict(featurecollection, features=expanded_features)
+
+
 def featurecollection_to_layer(
-    name, featurecollection, symbol, visible, group, tempfolder
+    name, featurecollection, symbol, visible, group, tempfolder, add_to_project=True
 ):
     """
     Add a featurecollection to a QGIS-layer to add it to the TOC. If featurecollection has multiple types (point,line, polygon) these types are added seperately.
     """
+    featurecollection = _expand_geometry_collections(featurecollection)
     featurecollection = featurecollection_to_multi(featurecollection)
     feature_types = get_geojson_type(featurecollection)
     if len(feature_types) > 1:
@@ -886,7 +1085,13 @@ def featurecollection_to_layer(
             name_x = name + "_" + str(x)
             geojson_x = filter_geojson_by_geometry_type(featurecollection, x)
             featurecollection_to_layer(
-                name_x, geojson_x, symbol, visible, group, tempfolder
+                name_x,
+                geojson_x,
+                symbol,
+                visible,
+                group,
+                tempfolder,
+                add_to_project=add_to_project,
             )
         return
 
@@ -922,20 +1127,21 @@ def featurecollection_to_layer(
         vl.renderer().setSymbol(symbol)
     # vl.setOpacity(0.5)
 
-    # adding layer to TOC
-    qinst.addMapLayer(
-        vl, False
-    )  # False so that it doesn't get inserted at default position
+    if add_to_project:
+        # adding layer to TOC
+        qinst.addMapLayer(
+            vl, False
+        )  # False so that it doesn't get inserted at default position
 
-    root.insertLayer(0, vl)
+        root.insertLayer(0, vl)
 
-    moved_node, _ = move_to_group(vl, group)
-    if moved_node is not None and hasattr(moved_node, "setItemVisibilityChecked"):
-        moved_node.setItemVisibilityChecked(bool(visible))
+        moved_node, _ = move_to_group(vl, group)
+        if moved_node is not None and hasattr(moved_node, "setItemVisibilityChecked"):
+            moved_node.setItemVisibilityChecked(bool(visible))
 
-    vl.triggerRepaint()
-    if iface is not None:
-        iface.layerTreeView().refreshLayerSymbology(vl.id())
+        vl.triggerRepaint()
+        if iface is not None:
+            iface.layerTreeView().refreshLayerSymbology(vl.id())
     return vl
 
 
@@ -952,12 +1158,10 @@ def filter_geojson_by_geometry_type(input_geojson, geometry_type):
     filtered_features = [
         feature
         for feature in input_geojson.get("features", [])
-        if feature.get("geometry", {}).get("type") == geometry_type
+        if (feature.get("geometry") or {}).get("type") == geometry_type
     ]
-    output_geojson = copy.deepcopy(input_geojson)
-    output_geojson["features"] = filtered_features
-    # Create new GeoJSON structure
-    return output_geojson
+    # Shallow copy: the features themselves are shared, not duplicated.
+    return dict(input_geojson, features=filtered_features)
 
 
 def set_layer_visibility(layer: QgsMapLayer, visible: bool):
@@ -969,14 +1173,11 @@ def set_layer_visibility(layer: QgsMapLayer, visible: bool):
         visible (bool): True to make the layer visible, False to hide it.
     """
     if not layer:
-        print("No valid layer provided.")
         return
 
     layer_tree = QgsProject.instance().layerTreeRoot().findLayer(layer.id())
     if layer_tree is not None:
         layer_tree.setItemVisibilityChecked(bool(visible))
-    else:
-        print("Layer not found in the layer tree.")
 
 
 def remove_layer_by_name(layer_name):
@@ -994,11 +1195,23 @@ def remove_layer_by_name(layer_name):
             project.removeMapLayer(layer.id())
             return
 
-    print(f"Layer '{layer_name}' not found.")
 
 
 def is_field_in_layer(fieldname, layer):
     return fieldname in [field.name() for field in layer.fields()]
+
+
+def _workfolder_base():
+    """Folder that relative work folders are resolved against: the folder of
+    the saved QGIS project, otherwise the user's home folder (never the
+    working directory of the QGIS process, which is often not writable)."""
+    try:
+        home_path = QgsProject.instance().homePath()
+    except Exception:
+        home_path = ""
+    if home_path and os.path.isdir(home_path):
+        return home_path
+    return os.path.expanduser("~")
 
 
 def get_workfolder(folderpath="", name="", temporary=False):
@@ -1006,7 +1219,9 @@ def get_workfolder(folderpath="", name="", temporary=False):
     Creates a workfolder-path
     *temporary:
         *If temporary =True, a temporary folder will be generated that will be removed when Qgis is closed
-        *If temporary = False. The folderpath and name is used to build the foldername
+        *If temporary = False. The folderpath and name is used to build the foldername:
+         <folderpath>/<name>/<timestamp>. A relative folderpath is resolved
+         against the project folder (or the home folder for an unsaved project).
     """
     if name is None or name == "":
         name = ""
@@ -1016,20 +1231,29 @@ def get_workfolder(folderpath="", name="", temporary=False):
         foldername = foldername.generateTemporaryDestination()
         return foldername
     if folderpath is None or str(folderpath) == "NULL" or str(folderpath) == "":
-        folderpath = ""
+        folderpath = "brdrQ"
+    folderpath = os.path.expanduser(str(folderpath))
+    if not os.path.isabs(folderpath):
+        folderpath = os.path.join(_workfolder_base(), folderpath)
     now = datetime.datetime.now()
     date_string = now.strftime("%Y%m%d%H%M%S")
     foldername = os.path.join(folderpath, name, date_string)
     try:
         test_path_file = os.path.join(foldername, "test.txt")
-        parent = os.path.dirname(test_path_file)
-        os.makedirs(parent, exist_ok=True)
+        os.makedirs(foldername, exist_ok=True)
         with open(test_path_file, "w") as f:
-            dump({}, f, default=str)
+            f.write("")
         os.remove(test_path_file)
-    except:
-        print("folder not writable; creating temporary folder")
-        return get_workfolder(folderpath="", name=name, temporary=True)
+    except OSError as exc:
+        temporary_folder = get_workfolder(folderpath="", name=name, temporary=True)
+        _log_brdrq_warning(
+            "Work folder %s is not writable (%s); output is written to the "
+            "temporary folder %s, which QGIS removes when it closes.",
+            foldername,
+            exc,
+            temporary_folder,
+        )
+        return temporary_folder
     return foldername
 
 
@@ -1062,6 +1286,23 @@ def featurecollection_to_multi(geojson):
     return geojson
 
 
+def _pyplot():
+    """matplotlib.pyplot with a Qt backend, selected only when a plot is made
+    (not at import, so other plugins keep their own matplotlib backend)."""
+    import matplotlib
+
+    if "qt" not in str(matplotlib.get_backend()).lower():
+        for backend in ("QtAgg", "Qt5Agg"):
+            try:
+                matplotlib.use(backend)
+                break
+            except Exception:
+                continue
+    import matplotlib.pyplot as plt
+
+    return plt
+
+
 def _make_map(ax, processresult, thematic_dict, reference_dict):
     """
     Fills an ax with a map:
@@ -1074,7 +1315,8 @@ def _make_map(ax, processresult, thematic_dict, reference_dict):
     """
     try:
         import geopandas as gpd
-        import matplotlib.pyplot as plt
+
+        plt = _pyplot()
 
         dicts = _processresult_to_dicts(processresult)
         results = dicts[0]
@@ -1087,7 +1329,7 @@ def _make_map(ax, processresult, thematic_dict, reference_dict):
             ax=ax,
             alpha=0.5,
             color="none",
-            hatch=" ",
+            hatch=None,
             edgecolor="green",
             linewidth=7.0,
             label="result",
@@ -1142,7 +1384,7 @@ def _make_map(ax, processresult, thematic_dict, reference_dict):
         # zoom map to saved extent
         ax.axis(axis_extent)
     except Exception:  # noqa
-        print("make_map: Error while making map")
+        _log_brdrq_warning("Could not draw the brdrQ map")
     return ax
 
 
@@ -1154,13 +1396,12 @@ def show_map(
     """
     Show results on a map
     """
-    import matplotlib.pyplot as plt
+    plt = _pyplot()
 
     dict_results_by_distance = {}
     for theme_id, dist_result in dict_results.items():
         for rel_dist, processresults in dist_result.items():
-            dict_results_by_distance[rel_dist] = {}
-            dict_results_by_distance[rel_dist][theme_id] = processresults
+            dict_results_by_distance.setdefault(rel_dist, {})[theme_id] = processresults
 
     len_series = len(dict_results_by_distance.keys())
     i = 0
@@ -1189,7 +1430,7 @@ def plot_series(
     ylabel="difference (m²)",
     title="Relevant distance vs difference",
 ):
-    import matplotlib.pyplot as plt
+    plt = _pyplot()
 
     for key in dictionary:
         if len(dictionary[key]) == len(series):
@@ -1242,16 +1483,13 @@ def _processresult_to_dicts(processresult):
     results_diff_min = {}
     results_relevant_intersection = {}
     results_relevant_diff = {}
-    for key in processresult:
-        processresult = processresult[key]
-        results[key] = processresult["result"]
-        results_diff[key] = processresult["result_diff"]
-        results_diff_plus[key] = processresult["result_diff_plus"]
-        results_diff_min[key] = processresult["result_diff_min"]
-        results_relevant_intersection[key] = processresult[
-            "result_relevant_intersection"
-        ]
-        results_relevant_diff[key] = processresult["result_relevant_diff"]
+    for key, result in processresult.items():
+        results[key] = result["result"]
+        results_diff[key] = result["result_diff"]
+        results_diff_plus[key] = result["result_diff_plus"]
+        results_diff_min[key] = result["result_diff_min"]
+        results_relevant_intersection[key] = result["result_relevant_intersection"]
+        results_relevant_diff[key] = result["result_relevant_diff"]
 
     return (
         results,
@@ -1267,12 +1505,23 @@ def get_original_geometry(feature, fieldname):
     """
     Tries to read the original wkt string form a feature (if exists). Else the feature-geometry is returned
     """
-    original_geometry = None
     try:
-        if fieldname in feature.fields().names():
-            original_geometry = QgsGeometry.fromWkt(feature[fieldname])
-    except:
-        original_geometry = None
+        if fieldname not in feature.fields().names():
+            return None
+        wkt = feature[fieldname]
+        if not isinstance(wkt, str) or not wkt.strip():
+            return None
+        original_geometry = QgsGeometry.fromWkt(wkt)
+    except Exception:
+        return None
+    # Invalid WKT (e.g. the text "NULL") gives a null geometry: never use that
+    # as "original", it would wipe the geometry on reset.
+    if (
+        original_geometry is None
+        or original_geometry.isNull()
+        or original_geometry.isEmpty()
+    ):
+        return None
     return original_geometry
 
 
@@ -1298,14 +1547,22 @@ def save_layer_to_gpkg(layer, gpkg_path, layer_name=None):
     if folder and not os.path.exists(folder):
         os.makedirs(folder, exist_ok=True)
     if Path(path_str).exists():
-        options.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteLayer
+        options.actionOnExistingFile = QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteLayer
     else:
-        options.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteFile
+        options.actionOnExistingFile = QgsVectorFileWriter.ActionOnExistingFile.CreateOrOverwriteFile
 
     # 3. Write
     return QgsVectorFileWriter.writeAsVectorFormatV3(
         layer, path_str, QgsProject.instance().transformContext(), options
     )
+
+
+def _as_float(value, default):
+    """Numeric attribute value, or default for NULL/non-numeric values."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
 
 
 def generate_correction_layer(
@@ -1340,9 +1597,9 @@ def generate_correction_layer(
     id_diff_perc_index_map = {}
     id_metadata_map = {}
     id_evaluation_map = {}
-    ids_to_review = []
-    ids_to_align = []
-    ids_not_changed = []
+    ids_to_review = set()
+    ids_to_align = set()
+    ids_not_changed = set()
     stability_field_available = False
     if is_field_in_layer(STABILITY, results_layer):
         stability_field_available = True
@@ -1351,7 +1608,7 @@ def generate_correction_layer(
         geom = feat.geometry()
         if key in id_geom_map:
             # when key not unique and multiple predictions, the last prediction is added to the list and the status is set to review
-            ids_to_review.append(key)
+            ids_to_review.add(key)
         id_geom_map[key] = geom
         if add_metadata:
             id_metadata_map[key] = feat[METADATA_FIELD_NAME]
@@ -1363,7 +1620,7 @@ def generate_correction_layer(
             evaluation = Evaluation.NOT_EVALUATED
         id_evaluation_map[key] = evaluation
         if evaluation == Evaluation.NO_CHANGE:
-            ids_not_changed.append(key)
+            ids_not_changed.add(key)
         elif evaluation in (
             Evaluation.EQUALITY_BY_ID,
             Evaluation.EQUALITY_BY_FULL_REFERENCE,
@@ -1371,25 +1628,25 @@ def generate_correction_layer(
         ):
             pass
         elif geom is None or geom.isEmpty():
-            ids_to_align.append(key)
+            ids_to_align.add(key)
         elif (
             geom_type != Qgis.GeometryType.Polygon and
             stability_field_available and
             not feat[STABILITY]
         ):
-            ids_to_align.append(key)
+            ids_to_align.add(key)
         elif (
             geom_type != Qgis.GeometryType.Polygon and
             stability_field_available and
             feat[STABILITY]
         ):
-            ids_to_review.append(key)
+            ids_to_review.add(key)
         elif stability_field_available and not feat[STABILITY]:
-            ids_to_align.append(key)
-        elif feat[SYMMETRICAL_AREA_PERCENTAGE_CHANGE] > review_percentage:
-            ids_to_review.append(key)
-        elif feat[SYMMETRICAL_AREA_CHANGE] < 0.01:
-            ids_not_changed.append(key)
+            ids_to_align.add(key)
+        elif _as_float(feat[SYMMETRICAL_AREA_PERCENTAGE_CHANGE], 0.0) > review_percentage:
+            ids_to_review.add(key)
+        elif _as_float(feat[SYMMETRICAL_AREA_CHANGE], 0.0) < 0.01:
+            ids_not_changed.add(key)
 
     # 4. Update geometries in duplicated layer
     fields_to_add = [
@@ -1405,13 +1662,8 @@ def generate_correction_layer(
     for field in fields_to_add:
         # Check if exists
         if correction_layer.fields().indexFromName(field.name()) == -1:
-            success = correction_layer.dataProvider().addAttributes([field])
-            if success:
-                print(f"Field '{field.name()}' succesfully added.")
-            else:
-                print(f"Error adding field '{field.name()}'.")
-        else:
-            print(f"Field '{field.name()}' already exists...")
+            if not correction_layer.dataProvider().addAttributes([field]):
+                _log_brdrq_warning("Error adding field %s", field.name())
 
     # Update Fields-cache
     correction_layer.updateFields()
@@ -1431,10 +1683,22 @@ def generate_correction_layer(
         provider_fid = feat.id()
 
         state = str(BrdrQState.NONE.value)
+        if theme_id not in id_geom_map:
+            # No result for this feature (e.g. empty geometry or empty id):
+            # keep the original geometry and mark it for manual handling.
+            attrs = {
+                field_idx[EVALUATION_FIELD_NAME]: str(Evaluation.NOT_EVALUATED.value),
+                field_idx[SYMMETRICAL_AREA_CHANGE]: -1,
+                field_idx[SYMMETRICAL_AREA_PERCENTAGE_CHANGE]: -1,
+                field_idx[BRDRQ_ORIGINAL_WKT_FIELDNAME]: feat.geometry().asWkt(),
+                field_idx[BRDRQ_STATE_FIELDNAME]: str(BrdrQState.TO_UPDATE.value),
+            }
+            attr_changes[provider_fid] = attrs
+            continue
         diff_value = id_diff_index_map[theme_id]
         diff_perc_value = id_diff_perc_index_map[theme_id]
 
-        if theme_id in id_geom_map and theme_id not in ids_to_align:
+        if theme_id not in ids_to_align:
             geometry_changes[provider_fid] = id_geom_map[theme_id]
             state = str(BrdrQState.AUTO_UPDATED.value)
         if theme_id in ids_not_changed:
@@ -1542,7 +1806,7 @@ def style_outputlayer(layer, field_name):
     layer.setRenderer(renderer)
     # Blend mode keeps aerial/base map readable while preserving correction colors.
     try:
-        layer.setBlendMode(QPainter.CompositionMode_Multiply)
+        layer.setBlendMode(QPainter.CompositionMode.CompositionMode_Multiply)
     except Exception:
         try:
             composition_mode = getattr(QPainter, "CompositionMode", None)
@@ -1574,7 +1838,6 @@ def get_reference_params(ref, layer_reference, id_reference_fieldname, thematic_
         selected_reference = GRBType[ref_id]
         layer_reference_name = GRBType[ref_id].name
         ref_suffix = str(ref_id)
-        print(selected_reference)
     elif ref in ADPF_VERSIONS:
         selected_reference = ref
         layer_reference_name = ref
@@ -1584,7 +1847,6 @@ def get_reference_params(ref, layer_reference, id_reference_fieldname, thematic_
         layer_reference_name = ref
         ref_suffix = str(ref)
     else:
-        print("idref: " + str(id_reference_fieldname))
         selected_reference = 0
         if (
             layer_reference is None or
@@ -1596,43 +1858,54 @@ def get_reference_params(ref, layer_reference, id_reference_fieldname, thematic_
             )
         layer_reference_name = layer_reference.name()
         ref_suffix = PREFIX_LOCAL_LAYER + "_" + layer_reference_name
-        if layer_reference.sourceCrs().authid() != thematic_crs:
+        # A reference in another CRS is reprojected to the thematic CRS during
+        # the reference preparation; only a reference without CRS is refused.
+        if not layer_reference.sourceCrs().isValid():
             raise QgsProcessingException(
-                "Thematic layer and ReferenceLayer are in a different CRS. "
-                "Please provide them in the same CRS, with units in meter (f.e. For Belgium in EPSG:31370 or EPSG:3812)"
+                "The reference layer has no CRS. Please define its CRS "
+                "(with units in meter, f.e. for Belgium EPSG:31370 or EPSG:3812)."
             )
     return selected_reference, layer_reference_name, ref_suffix
 
 
+def _layers_from_name_or_layer(layer_or_name):
+    """A layer object as-is (it may not be in the project), or for a name the
+    layer and its geometry-type splits (name_Point, name_Polygon, ...)."""
+    if layer_or_name is None or layer_or_name == "":
+        return []
+    if isinstance(layer_or_name, str):
+        return get_layer_by_name_or_geometry_splits(layer_or_name)
+    return [layer_or_name]
+
+
 def setFilterOnLayer(layername, filter):
-    layer = get_layer_by_name(layername)
-    if not layer is None:
-        layer.setSubsetString(filter)
-    return
+    layers = _layers_from_name_or_layer(layername)
+    if not layers:
+        return False
+    results = [layer.setSubsetString(filter) for layer in layers]
+    return all(results)
 
 
 def remove_empty_features_from_diff_layers(layers_to_filter):
     supported_geom_types = [Qgis.GeometryType.Line, Qgis.GeometryType.Polygon]
     filter = (
-        f"brdr_perimeter != 0"  # we use brdr_perimeter so it works for polygons & lines
+        "brdr_perimeter != 0"  # we use brdr_perimeter so it works for polygons & lines
     )
     for lyr in layers_to_filter:
-        if not lyr:
-            continue
-        try:
-            g_type = get_layer_by_name(lyr).geometryType()
-        except:
-            g_type = Qgis.GeometryType.Unknown
-
-        if g_type in supported_geom_types:
-            setFilterOnLayer(lyr, filter)
+        for layer in _layers_from_name_or_layer(lyr):
+            try:
+                g_type = layer.geometryType()
+            except Exception:
+                g_type = Qgis.GeometryType.Unknown
+            if g_type in supported_geom_types:
+                layer.setSubsetString(filter)
 
 
 def thematic_preparation(input_thematic_layer, relevant_distance, context, feedback):
     input_thematic_name = "thematic_preparation"
     outputs = {}
     # THEMATIC PREPARATION
-    context.setInvalidGeometryCheck(QgsFeatureRequest.GeometryNoCheck)
+    context.setInvalidGeometryCheck(QgsFeatureRequest.InvalidGeometryCheck.GeometryNoCheck)
 
     outputs[input_thematic_name + "_fixed"] = processing.run(
         "native:fixgeometries",
@@ -1646,13 +1919,19 @@ def thematic_preparation(input_thematic_layer, relevant_distance, context, feedb
         is_child_algorithm=True,
     )
     thematic = context.getMapLayer(outputs[input_thematic_name + "_fixed"]["OUTPUT"])
-    crs = (
-        thematic.sourceCrs().authid()
-    )  # set CRS for the calculations, based on the THEMATIC input layer
-    if crs is None or str(crs) == "NULL":
+    # set CRS for the calculations, based on the THEMATIC input layer
+    source_crs = thematic.sourceCrs()
+    crs = source_crs.authid()
+    if not source_crs.isValid() or crs is None or str(crs) in ("", "NULL"):
         raise QgsProcessingException(
             "Thematic layer does not have a defined CRS attached to it. "
             "Please define a CRS to the Thematic layer, with units in meter (f.e. For Belgium in EPSG:31370 or EPSG:3812)"
+        )
+    if source_crs.isGeographic():
+        raise QgsProcessingException(
+            f"Thematic layer uses a geographic CRS ({crs}, units: degrees). brdrQ "
+            "works with distances in meter: reproject the layer to a projected CRS "
+            "(f.e. For Belgium EPSG:31370 or EPSG:3812) and run the tool again."
         )
     outputs[input_thematic_name + "_dropMZ"] = processing.run(
         "native:dropmzvalues",
@@ -1691,42 +1970,6 @@ def thematic_preparation(input_thematic_layer, relevant_distance, context, feedb
     return thematic, thematic_buffered, crs
 
 
-# https://www.pythonguis.com/tutorials/plotting-matplotlib/
-try:
-    import matplotlib
-
-    try:
-        matplotlib.use("QtAgg")
-    except Exception:
-        matplotlib.use("Qt5Agg")
-
-    try:
-        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
-    except Exception:
-        from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg
-    from matplotlib.figure import Figure
-except Exception:
-    FigureCanvasQTAgg = None
-    Figure = None
-
-
-if FigureCanvasQTAgg is not None and Figure is not None:
-
-    class MplCanvas(FigureCanvasQTAgg):
-
-        def __init__(self, parent=None, width=5, height=4, dpi=100):
-            fig = Figure(figsize=(width, height), dpi=dpi)
-            self.axes = fig.add_subplot(111)
-            super(MplCanvas, self).__init__(fig)
-
-else:
-
-    class MplCanvas:
-
-        def __init__(self, parent=None, width=5, height=4, dpi=100):
-            raise RuntimeError("Matplotlib Qt backend is not available")
-
-
 from qgis.gui import QgsMapToolIdentifyFeature, QgsMapToolIdentify
 
 
@@ -1742,13 +1985,10 @@ class SelectTool(QgsMapToolIdentifyFeature):
     def canvasPressEvent(self, event):
         x, y = map_mouse_event_xy(event)
         identified_features = self.identify(
-            x, y, [self.layer], QgsMapToolIdentify.TopDownAll
+            x, y, [self.layer], QgsMapToolIdentify.IdentifyMode.TopDownAll
         )
         identified_features = [f.mFeature for f in identified_features]
         self.featuresIdentified.emit(identified_features)
-
-    def deactivate(self):
-        print("deactivate")
 
 
 class PolygonSelectTool(QgsMapTool):
@@ -1758,7 +1998,7 @@ class PolygonSelectTool(QgsMapTool):
         self.layer = layer
         self.on_polygon_finished = on_polygon_finished  # callback functie
         self.points = []
-        self.rubber_band = QgsRubberBand(canvas, QgsWkbTypes.PolygonGeometry)
+        self.rubber_band = QgsRubberBand(canvas, QgsWkbTypes.GeometryType.PolygonGeometry)
         self.rubber_band.setColor(QColor(255, 0, 0, 100))
         self.rubber_band.setWidth(2)
 
@@ -1785,4 +2025,4 @@ class PolygonSelectTool(QgsMapTool):
 
     def reset(self):
         self.points = []
-        self.rubber_band.reset(QgsWkbTypes.PolygonGeometry)
+        self.rubber_band.reset(QgsWkbTypes.GeometryType.PolygonGeometry)

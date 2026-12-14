@@ -1,4 +1,4 @@
-﻿import os
+import os
 import unittest
 
 import processing
@@ -17,6 +17,7 @@ from qgis.core import QgsSettings
 from qgis.gui import QgsMapCanvas
 
 from .utilities import (
+    clear_settings_prefix,
     find_reference_option_index,
     get_qgis_app,
     run_processing_or_skip,
@@ -30,6 +31,9 @@ Processing.initialize()
 
 class TestAutoCorrectBorders(unittest.TestCase):
     def setUp(self):
+        # Algorithms store their last parameters (e.g. LOAD_OUTPUT_LAYERS) as
+        # defaults: start every test from the plugin defaults.
+        clear_settings_prefix("brdrqautocorrectborders")
         self.provider = BrdrQProvider()
         QGISAPP.processingRegistry().addProvider(self.provider)
 
@@ -88,6 +92,174 @@ class TestAutoCorrectBorders(unittest.TestCase):
         for o in output.values():
             assert isinstance(o,QgsVectorLayer)
             assert o.featureCount()==featurecount
+
+    def test_autocorrectborders_without_correctionlayer(self):
+        foldername = QgsProcessingParameterFolderDestination(name="brdrQ").generateTemporaryDestination()
+
+        path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")
+        themelayername = "themelayer_test"
+        layer_theme = QgsVectorLayer(path, themelayername)
+        QgsProject.instance().addMapLayer(layer_theme)
+
+        path = os.path.join(os.path.dirname(__file__), "referencelayer_test.geojson")
+        referencelayername = "referencelayer_test"
+        layer_reference = QgsVectorLayer(path, referencelayername)
+        QgsProject.instance().addMapLayer(layer_reference)
+
+        output = run_processing_or_skip(
+            "brdrqprovider:brdrqautocorrectborders",
+            {
+                "INPUT_THEMATIC": themelayername,
+                "COMBOBOX_ID_THEME": "theme_identifier",
+                "RELEVANT_DISTANCE": 2,
+                "ENUM_REFERENCE": 0,
+                "INPUT_REFERENCE": referencelayername,
+                "COMBOBOX_ID_REFERENCE": "CAPAKEY",
+                "WORK_FOLDER": foldername,
+                "ENUM_OD_STRATEGY": 1,
+                "ENUM_SNAP_STRATEGY": 1,
+                "ENUM_PROCESSOR": 0,
+                "THRESHOLD_OVERLAP_PERCENTAGE": 50,
+                "FULL_REFERENCE_STRATEGY": 2,
+                "PREDICTION_STRATEGY": 0,
+                "REVIEW_PERCENTAGE": 10,
+                "GENERATE_CORRECTION_LAYER": False,
+                "ADD_METADATA": True,
+                "STABILITY": True,
+                "ADD_ATTRIBUTES": True,
+                "SHOW_INTERMEDIATE_LAYERS": True,
+                "PREDICTIONS": 0,
+                "LOG_INFO": False,
+            },
+        )
+
+        featurecount = layer_theme.featureCount()
+        assert len(output)==5
+        assert output["OUTPUT_CORRECTION"] is None
+        for output_name in [
+            "OUTPUT_RESULT",
+            "OUTPUT_RESULT_DIFF",
+            "OUTPUT_RESULT_DIFF_PLUS",
+            "OUTPUT_RESULT_DIFF_MIN",
+        ]:
+            layer = output[output_name]
+            assert isinstance(layer,QgsVectorLayer)
+            assert layer.featureCount()==featurecount
+
+    def test_autocorrectborders_local_reference_other_crs(self):
+        # A local reference layer in another CRS is reprojected to the CRS of
+        # the thematic layer, so the result equals that of the same reference
+        # in the thematic CRS.
+        path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")
+        themelayername = "themelayer_test"
+        layer_theme = QgsVectorLayer(path, themelayername)
+        QgsProject.instance().addMapLayer(layer_theme)
+
+        path = os.path.join(os.path.dirname(__file__), "referencelayer_test.geojson")
+        layer_reference = QgsVectorLayer(path, "referencelayer_test")
+        QgsProject.instance().addMapLayer(layer_reference)
+        layer_reference_3812 = processing.run(
+            "native:reprojectlayer",
+            {
+                "INPUT": layer_reference,
+                "TARGET_CRS": "EPSG:3812",
+                "OUTPUT": "memory:referencelayer_3812",
+            },
+        )["OUTPUT"]
+        assert layer_reference_3812.crs().authid() == "EPSG:3812"
+        QgsProject.instance().addMapLayer(layer_reference_3812)
+
+        def result_areas(reference_layer):
+            output = run_processing_or_skip(
+                "brdrqprovider:brdrqautocorrectborders",
+                {
+                    "INPUT_THEMATIC": themelayername,
+                    "COMBOBOX_ID_THEME": "theme_identifier",
+                    "RELEVANT_DISTANCE": 2,
+                    "ENUM_REFERENCE": 0,
+                    "INPUT_REFERENCE": reference_layer,
+                    "COMBOBOX_ID_REFERENCE": "CAPAKEY",
+                    "WORK_FOLDER": QgsProcessingParameterFolderDestination(
+                        name="brdrQ"
+                    ).generateTemporaryDestination(),
+                    "GENERATE_CORRECTION_LAYER": False,
+                    "LOAD_OUTPUT_LAYERS": False,
+                    "PREDICTIONS": 0,
+                },
+            )
+            output_ref = output["OUTPUT_RESULT"]
+            result = QgsVectorLayer(
+                output_ref, output_ref.split("|layername=", 1)[1], "ogr"
+            )
+            assert result.isValid()
+            assert result.crs().authid() == "EPSG:31370"
+            return sorted(f.geometry().area() for f in result.getFeatures())
+
+        areas_same_crs = result_areas(layer_reference)
+        areas_other_crs = result_areas(layer_reference_3812)
+        assert len(areas_same_crs) == len(areas_other_crs) == layer_theme.featureCount()
+        for a, b in zip(areas_same_crs, areas_other_crs):
+            # reprojection changes coordinates slightly; areas stay equal
+            assert abs(a - b) < 1, (a, b)
+
+    def test_autocorrectborders_without_loading_output_layers(self):
+        foldername = QgsProcessingParameterFolderDestination(name="brdrQ").generateTemporaryDestination()
+
+        path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")
+        themelayername = "themelayer_test"
+        layer_theme = QgsVectorLayer(path, themelayername)
+        QgsProject.instance().addMapLayer(layer_theme)
+
+        path = os.path.join(os.path.dirname(__file__), "referencelayer_test.geojson")
+        referencelayername = "referencelayer_test"
+        layer_reference = QgsVectorLayer(path, referencelayername)
+        QgsProject.instance().addMapLayer(layer_reference)
+
+        output = run_processing_or_skip(
+            "brdrqprovider:brdrqautocorrectborders",
+            {
+                "INPUT_THEMATIC": themelayername,
+                "COMBOBOX_ID_THEME": "theme_identifier",
+                "RELEVANT_DISTANCE": 2,
+                "ENUM_REFERENCE": 0,
+                "INPUT_REFERENCE": referencelayername,
+                "COMBOBOX_ID_REFERENCE": "CAPAKEY",
+                "WORK_FOLDER": foldername,
+                "ENUM_OD_STRATEGY": 1,
+                "ENUM_SNAP_STRATEGY": 1,
+                "ENUM_PROCESSOR": 0,
+                "THRESHOLD_OVERLAP_PERCENTAGE": 50,
+                "FULL_REFERENCE_STRATEGY": 2,
+                "PREDICTION_STRATEGY": 0,
+                "REVIEW_PERCENTAGE": 10,
+                "GENERATE_CORRECTION_LAYER": False,
+                "LOAD_OUTPUT_LAYERS": False,
+                "ADD_METADATA": True,
+                "STABILITY": True,
+                "ADD_ATTRIBUTES": True,
+                "SHOW_INTERMEDIATE_LAYERS": False,
+                "PREDICTIONS": 0,
+                "LOG_INFO": False,
+            },
+        )
+
+        featurecount = layer_theme.featureCount()
+        assert len(output)==5
+        assert output["OUTPUT_CORRECTION"] is None
+        for output_name in [
+            "OUTPUT_RESULT",
+            "OUTPUT_RESULT_DIFF",
+            "OUTPUT_RESULT_DIFF_PLUS",
+            "OUTPUT_RESULT_DIFF_MIN",
+        ]:
+            output_ref = output[output_name]
+            assert isinstance(output_ref, str)
+            layer_name = output_ref.split("|layername=", 1)[1]
+            layer = QgsVectorLayer(output_ref, layer_name, "ogr")
+            assert layer.isValid()
+            assert isinstance(layer,QgsVectorLayer)
+            assert layer.featureCount()==featurecount
+            assert QgsProject.instance().mapLayersByName(layer_name) == []
 
     def test_autocorrectborders_fiscal(self):
         # See https://gis.stackexchange.com/a/276979/4972 for a list of algorithms
@@ -188,7 +360,7 @@ class TestAutoCorrectBorders(unittest.TestCase):
 
         if (
             layer_theme and
-            layer_theme.type() == QgsMapLayer.VectorLayer and
+            layer_theme.type() == QgsMapLayer.LayerType.VectorLayer and
             layer_theme.featureCount() > 0
         ):
             first_feature = next(
@@ -469,10 +641,10 @@ class TestAutoCorrectBorders(unittest.TestCase):
         featurecount = layer_theme.featureCount()
         assert len(output)==5
         for o in output.values():
-            for feature in o.getFeatures():
-                # Haal de geometrie op en converteer naar WKT
-                wkt = feature.geometry().asWkt()
-                print(wkt)
             assert isinstance(o,QgsVectorLayer)
-            assert o.featureCount()==featurecount
+            assert 0 <= o.featureCount() <= featurecount
+
+        # The main result retains the input record. Difference layers can be
+        # empty when BRDR returns no added or removed geometry for this case.
+        assert output["OUTPUT_RESULT"].featureCount() == featurecount
 

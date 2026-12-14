@@ -47,6 +47,12 @@ from qgis.core import (
 from qgis.core import QgsProject
 
 from .brdrq_algorithm_common import (
+    BRDR_MAX_WORKERS,
+    SettingSpec,
+    assign_parameters,
+    load_settings,
+    save_settings,
+    IdChecker,
     add_boolean_parameter,
     add_enum_parameter,
     add_feature_source_parameter,
@@ -54,15 +60,14 @@ from .brdrq_algorithm_common import (
     add_file_parameter,
     add_number_parameter,
     add_standard_result_outputs,
-    apply_saved_settings,
-    assign_parameter_values,
     build_aligner,
     build_processor,
     get_log_feedback,
     get_prediction_strategy_options,
-    initialize_default_attributes,
+    validate_relevant_distance,
+    processing_output_value,
     resolve_thematic_layer_and_crs,
-    write_saved_settings,
+    sanitize_enum_defaults,
 )
 from .brdrq_utils import (
     geom_qgis_to_shapely,
@@ -113,6 +118,8 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
     WORKFOLDER = None
     PREDICTION_STRATEGY = None
     FULL_REFERENCE_STRATEGY = None
+    GENERATE_CORRECTION_LAYER = None
+    LOAD_OUTPUT_LAYERS = None
     LOG_INFO = None
     METADATA_FIELDNAME = None
 
@@ -139,8 +146,29 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
     )
     GROUP_LAYER = PREFIX + "GRB_UPDATE"
 
+    # Every setting of this algorithm, described once: attribute, processing
+    # parameter, saved-settings key, built-in default (see SettingSpec).
+    SETTINGS = (
+        SettingSpec("default_theme_layer", "INPUT_THEMATIC", "theme_layer", "themelayer"),
+        SettingSpec("default_theme_layer_id", "COMBOBOX_ID_THEME", "default_theme_layer_id", "id"),
+        SettingSpec("default_reference", "ENUM_REFERENCE", "default_reference", 0),
+        SettingSpec("default_relevant_distance", "RELEVANT_DISTANCE", "relevant_distance", 3, cast=float),
+        SettingSpec("default_prediction_strategy", "PREDICTION_STRATEGY", "default_prediction_strategy", 1),
+        SettingSpec("default_full_reference_strategy", "FULL_REFERENCE_STRATEGY", "default_full_reference_strategy", 2),
+        SettingSpec("default_processor", "ENUM_PROCESSOR", "default_processor", 0),
+        SettingSpec("default_od_strategy", "ENUM_OD_STRATEGY", "default_od_strategy", 3),
+        SettingSpec("default_snap_strategy", "ENUM_SNAP_STRATEGY", "default_snap_strategy", 1),
+        SettingSpec("default_threshold_overlap_percentage", "THRESHOLD_OVERLAP_PERCENTAGE", "default_threshold_overlap_percentage", 50),
+        SettingSpec("default_workfolder", "WORK_FOLDER", "default_workfolder", "brdrQ", global_only=True),
+        SettingSpec("default_review_percentage", "REVIEW_PERCENTAGE", "default_review_percentage", 10),
+        SettingSpec("default_generate_correction_layer", "GENERATE_CORRECTION_LAYER", "default_generate_correction_layer", True),
+        SettingSpec("default_load_output_layers", "LOAD_OUTPUT_LAYERS", "default_load_output_layers", True),
+        SettingSpec("default_metadata_field", "METADATA_FIELD", "default_metadata_field", BASE_METADATA_FIELD_NAME),
+        SettingSpec("default_extra_logging", "LOG_INFO", "default_extra_logging", False),
+    )
+
     def flags(self):
-        return super().flags() | QgsProcessingAlgorithm.FlagNoThreading
+        return super().flags() | QgsProcessingAlgorithm.Flag.FlagNoThreading
 
     @staticmethod
     def tr(string):
@@ -229,7 +257,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             algorithm=self,
             name=self.INPUT_THEMATIC,
             description='<b>THEMATIC DATA</b><br><i style="color: gray;">Choose your thematic layer to align and its unique ID</i><br><br>Thematic Layer',
-            geometry_types=[QgsProcessing.TypeVectorAnyGeometry],
+            geometry_types=[QgsProcessing.SourceType.TypeVectorAnyGeometry],
             default_value=self.default_theme_layer,
         )
         add_field_parameter(
@@ -250,8 +278,9 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             algorithm=self,
             name="RELEVANT_DISTANCE",
             description='<br><b>RELEVANT DISTANCE (units: meter)</b><br><i style="color: gray;">This distance in meters determines what the max amount of change will be allowed when aligning your data</i><br><br>Relevant distance (m)',
-            number_type=QgsProcessingParameterNumber.Double,
+            number_type=QgsProcessingParameterNumber.Type.Double,
             default_value=self.default_relevant_distance,
+            min_value=0,
         )
 
         # ADVANCED INPUT
@@ -299,7 +328,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             algorithm=self,
             name="THRESHOLD_OVERLAP_PERCENTAGE",
             description='<br>Threshold overlap percentage<br><i style="color: gray;">In the exceptional case that the algorithm cannot determine if a reference feature is relevant, this fallback-parameter is used to determine to include/exclude a reference based on overlap-percentage</i>',
-            number_type=QgsProcessingParameterNumber.Integer,
+            number_type=QgsProcessingParameterNumber.Type.Integer,
             default_value=self.default_threshold_overlap_percentage,
             min_value=0,
             max_value=100,
@@ -318,7 +347,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             algorithm=self,
             name="WORK_FOLDER",
             description='<br><b>OUTPUT SETTINGS</b><br><i style="color: gray;"> Settings to determine how the output will appear</i><br><br>Work Folder',
-            behavior=QgsProcessingParameterFile.Folder,
+            behavior=QgsProcessingParameterFile.Behavior.Folder,
             default_value=self.default_workfolder,
             optional=True,
             advanced=True,
@@ -327,10 +356,34 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             algorithm=self,
             name="REVIEW_PERCENTAGE",
             description='<br>REVIEW_PERCENTAGE (%)<br><i style="color: gray;">results with a higher change % move to review-list </i>',
-            number_type=QgsProcessingParameterNumber.Integer,
+            number_type=QgsProcessingParameterNumber.Type.Integer,
             default_value=self.default_review_percentage,
             min_value=0,
             max_value=100,
+            advanced=True,
+        )
+        add_boolean_parameter(
+            algorithm=self,
+            name="GENERATE_CORRECTION_LAYER",
+            description="Generate CORRECTION review/workflow layer",
+            help_text=(
+                "Creates an optional copy of the thematic layer with brdrq_state "
+                "for review workflows. Disable this when you only need RESULT and "
+                "DIFF layers."
+            ),
+            default_value=self.default_generate_correction_layer,
+            advanced=True,
+        )
+        add_boolean_parameter(
+            algorithm=self,
+            name="LOAD_OUTPUT_LAYERS",
+            description="Load created layers in QGIS project",
+            help_text=(
+                "Adds RESULT, DIFF and optional CORRECTION layers to the QGIS layer "
+                "tree. Disable this when the algorithm is used as an intermediate "
+                "step in Model Designer; outputs are still returned to the model."
+            ),
+            default_value=self.default_load_output_layers,
             advanced=True,
         )
         add_boolean_parameter(
@@ -362,6 +415,11 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         feedback.pushInfo("START")
 
         self.prepare_parameters(parameters, context)
+        feedback.pushInfo(f"Output files are written to: {self.WORKFOLDER}")
+        if not self.LOAD_OUTPUT_LAYERS:
+            feedback.pushInfo(
+                "Output layers are returned to the Processing model but not loaded in the QGIS project."
+            )
 
         thematic, thematic_buffered, self.CRS = thematic_preparation(
             self.LAYER_THEMATIC,
@@ -385,11 +443,14 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         dict_thematic = {}
         dict_thematic_properties = {}
         metadata_field_name = self.METADATA_FIELDNAME
+        id_checker = IdChecker(self.ID_THEME_BRDRQ_FIELDNAME)
         for feature in thematic.getFeatures():
             if feedback.isCanceled():
                 return {}
 
             id_theme = feature.attribute(self.ID_THEME_BRDRQ_FIELDNAME)
+            if not id_checker.add(id_theme):
+                continue
             dict_thematic[id_theme] = geom_qgis_to_shapely(feature.geometry())
             attributes_dict = {}
             # The actualisation flow expects the thematic identifier to be present
@@ -404,6 +465,9 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                     metadata_value = metadata_value.toPyDateTime()
                 attributes_dict[metadata_field_name] = metadata_value
             dict_thematic_properties[id_theme] = attributes_dict
+        # Duplicate or empty ids would silently drop features and mix up
+        # geometries in the CORRECTION layer.
+        id_checker.raise_if_invalid("thematic layer")
 
         # Aligner IMPLEMENTATION
         log_info = get_log_feedback(
@@ -433,7 +497,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                     data_dict=dict_thematic, data_dict_properties=dict_thematic_properties
                 )
             )
-            fc = aligner.thematic_data.to_geojson()
+            fc = aligner.thematic_data.to_geojson_dict()
 
             feedback.pushInfo("START ACTUALISATION")
 
@@ -450,6 +514,11 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                 max_predictions=max_predictions,
                 full_reference_strategy=self.FULL_REFERENCE_STRATEGY,
                 multi_to_best_prediction=multi_to_best_prediction,
+                # Threads or sequential: see BRDR_MAX_WORKERS.
+                max_workers=BRDR_MAX_WORKERS,
+                # brdr >= 0.18 defaults to EPSG:3812 and does not reproject:
+                # pass the CRS of the thematic data explicitly.
+                crs=self.CRS,
             )
         except QgsProcessingException:
             raise
@@ -457,82 +526,93 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             raise QgsProcessingException(str(e))
         if fcs_actualisation is None or fcs_actualisation == {}:
             feedback.pushInfo(
-                "Geen wijzigingen gedetecteerd binnen tijdspanne in referentielaag (GRB-percelen)"
+                "No changes found in the GRB reference data for the features in this period: nothing to update."
             )
-            feedback.pushInfo("Proces wordt afgesloten")
+            feedback.pushInfo("END")
             return {}
 
         # Add RESULT TO TOC
+        result_diff_min = None
+        result_diff_plus = None
+        result_diff = None
         if "result_diff_min" in fcs_actualisation:
-            result_diff_min = "result_diff_min"
-            geojson_result_diff_min = fcs_actualisation[result_diff_min]
-            featurecollection_to_layer(
+            result_diff_min_type = "result_diff_min"
+            geojson_result_diff_min = fcs_actualisation[result_diff_min_type]
+            result_diff_min = featurecollection_to_layer(
                 self.LAYER_RESULT_DIFF_MIN,
                 geojson_result_diff_min,
-                result_diff_min,
+                result_diff_min_type,
                 True,
                 self.GROUP_LAYER,
                 self.WORKFOLDER,
+                add_to_project=self.LOAD_OUTPUT_LAYERS,
             )
         if "result_diff_plus" in fcs_actualisation:
-            result_diff_plus = "result_diff_plus"
-            geojson_result_diff_plus = fcs_actualisation[result_diff_plus]
-            featurecollection_to_layer(
+            result_diff_plus_type = "result_diff_plus"
+            geojson_result_diff_plus = fcs_actualisation[result_diff_plus_type]
+            result_diff_plus = featurecollection_to_layer(
                 self.LAYER_RESULT_DIFF_PLUS,
                 geojson_result_diff_plus,
-                result_diff_plus,
+                result_diff_plus_type,
                 True,
                 self.GROUP_LAYER,
                 self.WORKFOLDER,
+                add_to_project=self.LOAD_OUTPUT_LAYERS,
             )
         if "result_diff" in fcs_actualisation:
-            result_diff = "result_diff"
-            geojson_result_diff = fcs_actualisation[result_diff]
-            featurecollection_to_layer(
+            result_diff_type = "result_diff"
+            geojson_result_diff = fcs_actualisation[result_diff_type]
+            result_diff = featurecollection_to_layer(
                 self.LAYER_RESULT_DIFF,
                 geojson_result_diff,
-                result_diff,
+                result_diff_type,
                 False,
                 self.GROUP_LAYER,
                 self.WORKFOLDER,
+                add_to_project=self.LOAD_OUTPUT_LAYERS,
             )
 
         # FILTER empty geometries out of diff layers
         # This does not work for points so we do not add filter for point-layers
         remove_empty_features_from_diff_layers([
-            self.LAYER_RESULT_DIFF_MIN,
-            self.LAYER_RESULT_DIFF_PLUS,
-            self.LAYER_RESULT_DIFF,
+            result_diff_min,
+            result_diff_plus,
+            result_diff,
         ])
 
-        result = "result"
-        geojson_result = fcs_actualisation[result]
-        featurecollection_to_layer(
+        result_type = "result"
+        geojson_result = fcs_actualisation[result_type]
+        result = featurecollection_to_layer(
             self.LAYER_RESULT,
             geojson_result,
-            result,
+            result_type,
             True,
             self.GROUP_LAYER,
             self.WORKFOLDER,
+            add_to_project=self.LOAD_OUTPUT_LAYERS,
         )
 
         feedback.pushInfo("Resulting geometry calculated")
         feedback.pushInfo("END ACTUALISATION")
-        result = self._get_output_layer(self.LAYER_RESULT)
-        result_diff = self._get_output_layer(self.LAYER_RESULT_DIFF)
-        result_diff_plus = self._get_output_layer(self.LAYER_RESULT_DIFF_PLUS)
-        result_diff_min = self._get_output_layer(self.LAYER_RESULT_DIFF_MIN)
 
         correction_layer = None
-        if self.PREDICTION_STRATEGY != PredictionStrategy.ALL:
+        if (
+            self.GENERATE_CORRECTION_LAYER and
+            self.PREDICTION_STRATEGY != PredictionStrategy.ALL
+        ):
             feedback.pushInfo("Generating correction layer")
             try:
                 correction_layer = generate_correction_layer(thematic, result,id_theme_brdrq_fieldname=self.ID_THEME_BRDRQ_FIELDNAME,workfolder=self.WORKFOLDER, correction_layer_name = "CORRECTION" + self.SUFFIX,review_percentage=self.REVIEW_PERCENTAGE, add_metadata=True)
-                QgsProject.instance().addMapLayer(correction_layer)
-                set_layer_visibility(correction_layer, True)
-                move_to_group(correction_layer, self.GROUP_LAYER)
+                if self.LOAD_OUTPUT_LAYERS:
+                    QgsProject.instance().addMapLayer(correction_layer)
+                    set_layer_visibility(correction_layer, True)
+                    move_to_group(correction_layer, self.GROUP_LAYER)
             except Exception as e:
                 feedback.pushWarning(f"problem generating correction layer: {str(e)}")
+        elif not self.GENERATE_CORRECTION_LAYER:
+            feedback.pushInfo(
+                "No correction layer generated because GENERATE_CORRECTION_LAYER is disabled"
+            )
         else:
             feedback.pushInfo(
                 "No correction layer generated when predictions with predictionStrategy ALL is activated"
@@ -549,82 +629,71 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
 
         feedback.pushInfo("END PROCESSING - Results calculated")
         return {
-            "OUTPUT_RESULT": result,
-            "OUTPUT_RESULT_DIFF": result_diff,
-            "OUTPUT_RESULT_DIFF_PLUS": result_diff_plus,
-            "OUTPUT_RESULT_DIFF_MIN": result_diff_min,
-            "OUTPUT_CORRECTION": correction_layer,
+            "OUTPUT_RESULT": processing_output_value(
+                result, self.LOAD_OUTPUT_LAYERS
+            ),
+            "OUTPUT_RESULT_DIFF": processing_output_value(
+                result_diff, self.LOAD_OUTPUT_LAYERS
+            ),
+            "OUTPUT_RESULT_DIFF_PLUS": processing_output_value(
+                result_diff_plus, self.LOAD_OUTPUT_LAYERS
+            ),
+            "OUTPUT_RESULT_DIFF_MIN": processing_output_value(
+                result_diff_min, self.LOAD_OUTPUT_LAYERS
+            ),
+            "OUTPUT_CORRECTION": processing_output_value(
+                correction_layer, self.LOAD_OUTPUT_LAYERS
+            ),
         }
 
     def _get_output_layer(self, layer_name):
         layers = QgsProject.instance().mapLayersByName(layer_name)
-        if not layers:
-            raise QgsProcessingException(
-                f"Expected output layer '{layer_name}' was not created."
-            )
-        return layers[0]
+        if layers:
+            return layers[0]
 
-    def read_default_settings(self):
-        # print ('read_settings')
-        prefix = self.name()
-
-        self.params_default_dict = {
-            self.INPUT_THEMATIC: "themelayer",
-            "COMBOBOX_ID_THEME": "id",
-            "ENUM_REFERENCE": 0,
-            "RELEVANT_DISTANCE": 3,
-            "PREDICTION_STRATEGY": 1,
-            "FULL_REFERENCE_STRATEGY": 2,
-            "ENUM_PROCESSOR": 0,
-            "ENUM_OD_STRATEGY": 3,
-            "ENUM_SNAP_STRATEGY": 1,
-            "THRESHOLD_OVERLAP_PERCENTAGE": 50,
-            "REVIEW_PERCENTAGE": 10,
-            "WORK_FOLDER": "brdrQ",
-            "METADATA_FIELD": BASE_METADATA_FIELD_NAME,
-            "LOG_INFO": False,
+        # featurecollection_to_layer splits mixed-geometry collections into
+        # separately named layers (for example, ``brdrQ_DIFF_MultiPolygon``).
+        # Processing still needs a layer object for its declared output. If
+        # there is exactly one split layer, it is the complete output.
+        root = QgsProject.instance().layerTreeRoot()
+        split_names = {
+            child.name()
+            for child in root.findLayers()
+            if child.name().startswith(layer_name + "_")
         }
-
-        initialize_default_attributes(
-            self,
-            [
-                ("default_theme_layer", self.INPUT_THEMATIC),
-                ("default_theme_layer_id", "COMBOBOX_ID_THEME"),
-                ("default_reference", "ENUM_REFERENCE"),
-                ("default_relevant_distance", "RELEVANT_DISTANCE"),
-                ("default_prediction_strategy", "PREDICTION_STRATEGY"),
-                ("default_full_reference_strategy", "FULL_REFERENCE_STRATEGY"),
-                ("default_processor", "ENUM_PROCESSOR"),
-                ("default_od_strategy", "ENUM_OD_STRATEGY"),
-                ("default_snap_strategy", "ENUM_SNAP_STRATEGY"),
-                ("default_threshold_overlap_percentage", "THRESHOLD_OVERLAP_PERCENTAGE"),
-                ("default_workfolder", "WORK_FOLDER"),
-                ("default_review_percentage", "REVIEW_PERCENTAGE"),
-                ("default_metadata_field", "METADATA_FIELD"),
-                ("default_extra_logging", "LOG_INFO"),
-            ],
+        split_layers = [
+            layer
+            for split_name in sorted(split_names)
+            for layer in QgsProject.instance().mapLayersByName(split_name)
+        ]
+        if len(split_layers) == 1:
+            return split_layers[0]
+        if split_layers:
+            found_names = ", ".join(layer.name() for layer in split_layers)
+            raise QgsProcessingException(
+                f"Output layer '{layer_name}' was split by geometry type into "
+                f"multiple layers ({found_names}); no single processing output "
+                "can represent all of them."
+            )
+        raise QgsProcessingException(
+            f"Expected output layer '{layer_name}' was not created and no "
+            "geometry-split layer was found."
         )
 
-        # READ FROM SAVED SETTINGS
-        apply_saved_settings(
+    def read_default_settings(self):
+        """Built-in defaults, overwritten by the settings saved in the
+        project or QGIS profile."""
+        load_settings(self, self.name(), self.SETTINGS, read_setting)
+        sanitize_enum_defaults(
             self,
-            prefix,
             [
-                ("default_theme_layer", "theme_layer"),
-                ("default_theme_layer_id", "default_theme_layer_id"),
-                ("default_reference", "default_reference"),
-                ("default_relevant_distance", "relevant_distance", float),
-                ("default_prediction_strategy", "default_prediction_strategy"),
-                ("default_full_reference_strategy", "default_full_reference_strategy"),
-                ("default_od_strategy", "default_od_strategy"),
-                ("default_snap_strategy", "default_snap_strategy"),
-                ("default_threshold_overlap_percentage", "default_threshold_overlap_percentage"),
-                ("default_workfolder", "default_workfolder", None, "global"),
-                ("default_review_percentage", "default_review_percentage"),
-                ("default_metadata_field", "default_metadata_field"),
-                ("default_extra_logging", "default_extra_logging"),
+                ("default_reference", "ENUM_REFERENCE", GRB_TYPES),
+                ("default_prediction_strategy", "PREDICTION_STRATEGY", ENUM_PREDICTION_STRATEGY_OPTIONS),
+                ("default_full_reference_strategy", "FULL_REFERENCE_STRATEGY", ENUM_FULL_REFERENCE_STRATEGY_OPTIONS),
+                ("default_processor", "ENUM_PROCESSOR", ENUM_PROCESSOR_OPTIONS),
+                ("default_od_strategy", "ENUM_OD_STRATEGY", ENUM_OD_STRATEGY_OPTIONS),
+                ("default_snap_strategy", "ENUM_SNAP_STRATEGY", ENUM_SNAP_STRATEGY_OPTIONS),
             ],
-            read_setting,
         )
 
         # Validate defaults
@@ -632,56 +701,15 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             self.default_theme_layer = self.params_default_dict[self.INPUT_THEMATIC]
 
     def write_settings(self):
-        # print ('write_settings')
-        prefix = self.name()
-
-        write_saved_settings(
-            self,
-            prefix,
-            [
-                ("default_theme_layer", "theme_layer"),
-                ("default_theme_layer_id", "default_theme_layer_id"),
-                ("default_reference", "default_reference"),
-                ("default_relevant_distance", "relevant_distance"),
-                ("default_prediction_strategy", "default_prediction_strategy"),
-                ("default_full_reference_strategy", "default_full_reference_strategy"),
-                ("default_processor", "default_processor"),
-                ("default_od_strategy", "default_od_strategy"),
-                ("default_snap_strategy", "default_snap_strategy"),
-                ("default_threshold_overlap_percentage", "default_threshold_overlap_percentage"),
-                ("default_workfolder", "default_workfolder", "global"),
-                ("default_review_percentage", "default_review_percentage"),
-                ("default_metadata_field", "default_metadata_field"),
-                ("default_extra_logging", "default_extra_logging"),
-            ],
-            write_setting,
-        )
+        save_settings(self, self.name(), self.SETTINGS, write_setting)
 
     def prepare_parameters(self, parameters, context):
         if "LOG_INFO" not in parameters and "SHOW_LOG_INFO" in parameters:
+            # backwards compatibility with the former parameter name
             parameters["LOG_INFO"] = parameters["SHOW_LOG_INFO"]
 
-        # PARAMETER PREPARATION
-        assign_parameter_values(
-            self,
-            parameters,
-            [
-                ("default_theme_layer", self.INPUT_THEMATIC),
-                ("default_theme_layer_id", "COMBOBOX_ID_THEME"),
-                ("default_reference", "ENUM_REFERENCE"),
-                ("default_relevant_distance", "RELEVANT_DISTANCE"),
-                ("default_prediction_strategy", "PREDICTION_STRATEGY"),
-                ("default_full_reference_strategy", "FULL_REFERENCE_STRATEGY"),
-                ("default_review_percentage", "REVIEW_PERCENTAGE"),
-                ("default_processor", "ENUM_PROCESSOR"),
-                ("default_od_strategy", "ENUM_OD_STRATEGY"),
-                ("default_snap_strategy", "ENUM_SNAP_STRATEGY"),
-                ("default_threshold_overlap_percentage", "THRESHOLD_OVERLAP_PERCENTAGE"),
-                ("default_workfolder", "WORK_FOLDER"),
-                ("default_metadata_field", "METADATA_FIELD"),
-                ("default_extra_logging", "LOG_INFO"),
-            ],
-        )
+        # PARAMETER PREPARATION (missing parameters keep their default)
+        assign_parameters(self, parameters, self.SETTINGS)
 
         # Reset run-specific names so repeated runs on the same instance do not
         # keep appending suffixes.
@@ -699,6 +727,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         self.WORKFOLDER = get_workfolder(wrkfldr, name=self.name(), temporary=False)
 
         self.RELEVANT_DISTANCE = self.default_relevant_distance
+        validate_relevant_distance(self.RELEVANT_DISTANCE)
 
         self.LAYER_THEMATIC, self.CRS = resolve_thematic_layer_and_crs(
             algorithm=self,
@@ -724,8 +753,10 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         self.PREDICTION_STRATEGY = PredictionStrategy[
             ENUM_PREDICTION_STRATEGY_OPTIONS[self.default_prediction_strategy]
         ]
+        self.GENERATE_CORRECTION_LAYER = self.default_generate_correction_layer
+        self.LOAD_OUTPUT_LAYERS = self.default_load_output_layers
 
-        ref = GRB_TYPES[parameters["ENUM_REFERENCE"]]
+        ref = GRB_TYPES[self.default_reference]
         self.GRB_TYPE, layer_reference_name, ref_suffix = get_reference_params(
             ref, None, None, self.CRS
         )

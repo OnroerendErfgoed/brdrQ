@@ -2,7 +2,7 @@ import threading
 import time
 from pathlib import Path
 
-from brdr.aligner import Aligner
+from brdr.aligner import Aligner, AlignerResult
 from brdr.configs import AlignerConfig, ProcessorConfig
 from brdr.enums import PredictionStrategy
 from qgis.core import (
@@ -74,6 +74,67 @@ class _FileLogFeedback:
                 fh.write(line)
 
 
+def is_null_value(value):
+    """True for None and for QGIS NULL attribute values (QVariant NULL)."""
+    if value is None:
+        return True
+    is_null = getattr(value, "isNull", None)
+    if callable(is_null):
+        try:
+            return bool(is_null())
+        except TypeError:
+            return False
+    return False
+
+
+class IdChecker:
+    """Collects empty and duplicate identifiers while features are read."""
+
+    def __init__(self, fieldname, max_examples=10):
+        self.fieldname = fieldname
+        self.max_examples = max_examples
+        self._seen = set()
+        self.duplicates = []
+        self.null_count = 0
+
+    def add(self, value):
+        """Register an id; returns False when the id is empty or already seen."""
+        if is_null_value(value) or str(value).strip() == "":
+            self.null_count += 1
+            return False
+        if value in self._seen:
+            if value not in self.duplicates:
+                self.duplicates.append(value)
+            return False
+        self._seen.add(value)
+        return True
+
+    def problems(self):
+        messages = []
+        if self.null_count:
+            messages.append(f"{self.null_count} feature(s) have an empty value")
+        if self.duplicates:
+            examples = ", ".join(str(v) for v in self.duplicates[: self.max_examples])
+            if len(self.duplicates) > self.max_examples:
+                examples += ", ..."
+            messages.append(
+                f"{len(self.duplicates)} value(s) are used more than once ({examples})"
+            )
+        return messages
+
+    def raise_if_invalid(self, layer_description="thematic layer"):
+        from qgis.core import QgsProcessingException
+
+        messages = self.problems()
+        if messages:
+            raise QgsProcessingException(
+                f"The ID field '{self.fieldname}' of the {layer_description} must "
+                f"contain a unique, non-empty value for every feature: "
+                + "; ".join(messages)
+                + ". Choose another ID field (for example the fid) or fix the data."
+            )
+
+
 def get_log_feedback(show_log_info, feedback, workfolder=None):
     if not show_log_info:
         return None
@@ -102,6 +163,110 @@ def build_processor(
     )
 
 
+# Passed as AlignerConfig.max_workers. None: brdr chooses itself and computes
+# the relevant distances of a feature in parallel threads. -1: sequential.
+# brdr 0.18.0/0.18.1 shared geometries between those threads, which crashed
+# QGIS (access violation in compare_to_reference); fixed in brdr 0.19.0.
+# Set to -1 to fall back to sequential processing.
+BRDR_MAX_WORKERS = None
+
+# Bulk runs (Autocorrectborders): True processes the thematic features in
+# batches, one brdr call per batch. Between the calls the progress bar is
+# updated, which keeps QGIS responsive and lets the user cancel. False makes
+# one brdr call for all features (as brdrQ 1.0.0): no progress until the end,
+# no cancel, but no per-call overhead and the widest use of brdr's threads.
+PROCESS_IN_BATCHES = False
+# Features per brdr call when PROCESS_IN_BATCHES is True.
+BATCH_SIZE_PREDICTIONS = 5
+BATCH_SIZE_SINGLE = 50
+
+
+def run_in_batches(
+    run_batch, thematic_ids, feedback, batch_size, process_in_batches=None
+):
+    """
+    Run an aligner call (`run_batch(ids)` returning an AlignerResult) per batch
+    of thematic ids and merge the results. Reports progress and stops when the
+    user cancels. With PROCESS_IN_BATCHES off: one call, `run_batch(None)`.
+
+    Only the batch's own ids are kept from each result: brdr's evaluate()
+    also returns every other loaded feature (original geometry, marked
+    NOT_EVALUATED), which would overwrite the results of earlier batches.
+    """
+    from qgis.core import QgsProcessingException
+
+    if process_in_batches is None:
+        process_in_batches = PROCESS_IN_BATCHES
+    if not process_in_batches:
+        # One call for all features; thematic_ids=None is brdr's "all".
+        return run_batch(None)
+
+    ids = list(thematic_ids)
+    total = len(ids)
+    merged = {}
+    for start in range(0, total, batch_size):
+        if feedback is not None and feedback.isCanceled():
+            raise QgsProcessingException("Processing cancelled by the user.")
+        batch = ids[start:start + batch_size]
+        batch_results = run_batch(batch).results
+        merged.update(
+            {tid: batch_results[tid] for tid in batch if tid in batch_results}
+        )
+        if feedback is not None and total:
+            feedback.setProgress(100.0 * (start + len(batch)) / total)
+    return AlignerResult(merged)
+
+
+# Result geometries that brdrQ turns into layers. The first four are always
+# exported; the intermediate ones only when the processor provided them.
+MAIN_RESULT_GEOMETRIES = (
+    "result",
+    "result_diff",
+    "result_diff_plus",
+    "result_diff_min",
+)
+INTERMEDIATE_RESULT_GEOMETRIES = (
+    "result_relevant_intersection",
+    "result_relevant_diff",
+)
+
+
+def results_to_geojson(
+    aligner_result,
+    aligner,
+    result_type,
+    add_metadata=False,
+    add_original_attributes=False,
+):
+    """
+    One GeoJSON FeatureCollection per result geometry, with brdr's
+    `AlignerResult.to_geojson` (brdr caches the export, so asking for several
+    geometries costs one export).
+
+    Returns {} when there are no results. Intermediate geometries are only
+    included when they have features.
+    """
+    def export(geometry):
+        return aligner_result.to_geojson(
+            aligner,
+            result_type=result_type,
+            geometry=geometry,
+            include_metadata=add_metadata,
+            add_original_attributes=add_original_attributes,
+        )
+
+    if not aligner_result.results:
+        return {}
+    fcs = {name: export(name) for name in MAIN_RESULT_GEOMETRIES}
+    if not fcs["result"].get("features"):
+        return {}
+    for name in INTERMEDIATE_RESULT_GEOMETRIES:
+        fc = export(name)
+        if fc.get("features"):
+            fcs[name] = fc
+    return fcs
+
+
 def build_aligner(
     feedback,
     crs,
@@ -112,12 +277,31 @@ def build_aligner(
     aligner_config = AlignerConfig()
     aligner_config.log_metadata = log_metadata
     aligner_config.add_observations = add_observations
+    aligner_config.max_workers = BRDR_MAX_WORKERS
     return Aligner(
         feedback=feedback,
         crs=crs,
         processor=processor,
         config=aligner_config,
     )
+
+
+def prediction_distances(max_distance, step_cm=10):
+    """Relevant distances (m) from 0 up to and including max_distance."""
+    max_cm = int(round(float(max_distance) * 100))
+    distances = [cm / 100 for cm in range(0, max_cm + 1, step_cm)]
+    if not distances or distances[-1] < max_cm / 100:
+        distances.append(max_cm / 100)
+    return distances
+
+
+def validate_relevant_distance(relevant_distance):
+    from qgis.core import QgsProcessingException
+
+    if relevant_distance is None or float(relevant_distance) < 0:
+        raise QgsProcessingException(
+            "Please provide a RELEVANT DISTANCE of 0 meter or more."
+        )
 
 
 def get_prediction_strategy_options(prediction_strategy):
@@ -153,60 +337,92 @@ def resolve_thematic_layer_and_crs(
     return layer_thematic, crs
 
 
-def initialize_default_attributes(instance, mapping):
+class SettingSpec:
     """
-    mapping: iterable of tuples (attribute_name, key_in_params_default_dict)
+    One algorithm setting, described once:
+    attr: attribute on the algorithm instance (e.g. 'default_relevant_distance')
+    param: processing parameter name (e.g. 'RELEVANT_DISTANCE')
+    key: key under which the value is saved in the project/QGIS settings
+    default: built-in default value
+    cast: optional function applied to a saved value when it is read
+    global_only: saved only in the QGIS user settings, not in the project
     """
-    for attr_name, default_key in mapping:
-        setattr(instance, attr_name, instance.params_default_dict[default_key])
+
+    __slots__ = ("attr", "param", "key", "default", "cast", "global_only")
+
+    def __init__(self, attr, param, key, default, cast=None, global_only=False):
+        self.attr = attr
+        self.param = param
+        self.key = key
+        self.default = default
+        self.cast = cast
+        self.global_only = global_only
 
 
-def apply_saved_settings(instance, prefix, settings_spec, read_setting_fn):
-    """
-    settings_spec: iterable of tuples
-      (attribute_name, setting_key[, cast_fn[, scope]])
-    """
-    for spec in settings_spec:
-        attr_name = spec[0]
-        setting_key = spec[1]
-        cast_fn = spec[2] if len(spec) > 2 else None
-        scope = spec[3] if len(spec) > 3 else "auto"
-
+def load_settings(instance, prefix, specs, read_setting_fn):
+    """Set built-in defaults, then overwrite them with saved settings."""
+    instance.params_default_dict = {spec.param: spec.default for spec in specs}
+    for spec in specs:
         value = read_setting_fn(
             prefix,
-            setting_key,
-            getattr(instance, attr_name),
-            scope=scope,
+            spec.key,
+            spec.default,
+            scope="global" if spec.global_only else "auto",
         )
-        if cast_fn is not None:
-            value = cast_fn(value)
-        setattr(instance, attr_name, value)
+        if spec.cast is not None and value is not None:
+            try:
+                value = spec.cast(value)
+            except (TypeError, ValueError):
+                value = spec.default
+        setattr(instance, spec.attr, value)
 
 
-def write_saved_settings(instance, prefix, settings_spec, write_setting_fn):
-    """
-    settings_spec: iterable of tuples
-      (attribute_name, setting_key[, scope])
-    """
-    for spec in settings_spec:
-        attr_name = spec[0]
-        setting_key = spec[1]
-        scope = spec[2] if len(spec) > 2 else "both"
-        write_setting_fn(prefix, setting_key, getattr(instance, attr_name), scope=scope)
+def save_settings(instance, prefix, specs, write_setting_fn):
+    for spec in specs:
+        write_setting_fn(
+            prefix,
+            spec.key,
+            getattr(instance, spec.attr),
+            scope="global" if spec.global_only else "both",
+        )
 
 
-def assign_parameter_values(instance, parameters, param_to_attr_map):
+def assign_parameters(instance, parameters, specs):
+    """Copy the values of a run's parameters onto the instance attributes."""
+    for spec in specs:
+        if spec.param in parameters:
+            setattr(instance, spec.attr, parameters[spec.param])
+
+
+
+
+
+
+def sanitize_enum_defaults(instance, enum_spec):
     """
-    param_to_attr_map: iterable of tuples (attribute_name, parameter_key)
+    Reset saved enum indices that no longer fit their option list (e.g. after
+    an update that changed the options) to the built-in default.
+    enum_spec: iterable of tuples (attribute_name, default_key, options)
     """
-    for attr_name, parameter_key in param_to_attr_map:
-        setattr(instance, attr_name, parameters[parameter_key])
+    for attr_name, default_key, options in enum_spec:
+        value = getattr(instance, attr_name)
+        try:
+            index = int(value)
+        except (TypeError, ValueError):
+            index = -1
+        if not 0 <= index < len(options):
+            index = instance.params_default_dict[default_key]
+        setattr(instance, attr_name, index)
+
+
+
+
 
 
 def _add_parameter(algorithm, parameter, advanced=False):
     flags = parameter.flags()
     if advanced:
-        flags = flags | QgsProcessingParameterDefinition.FlagAdvanced
+        flags = flags | QgsProcessingParameterDefinition.Flag.FlagAdvanced
     parameter.setFlags(flags)
     algorithm.addParameter(parameter)
 
@@ -315,12 +531,17 @@ def add_boolean_parameter(
     description,
     default_value,
     advanced=False,
+    help_text=None,
 ):
+    # A boolean is shown as a checkbox, whose text does not render HTML: keep
+    # the description plain and put the explanation in the tooltip.
     parameter = QgsProcessingParameterBoolean(
         name,
         description,
         defaultValue=default_value,
     )
+    if help_text:
+        parameter.setHelp(help_text)
     _add_parameter(algorithm, parameter, advanced=advanced)
 
 
@@ -336,34 +557,42 @@ def add_standard_result_outputs(
         QgsProcessingOutputVectorLayer(
             "OUTPUT_RESULT",
             layer_result,
-            QgsProcessing.TypeVectorAnyGeometry,
+            QgsProcessing.SourceType.TypeVectorAnyGeometry,
         )
     )
     algorithm.addOutput(
         QgsProcessingOutputVectorLayer(
             "OUTPUT_RESULT_DIFF",
             layer_result_diff,
-            QgsProcessing.TypeVectorAnyGeometry,
+            QgsProcessing.SourceType.TypeVectorAnyGeometry,
         )
     )
     algorithm.addOutput(
         QgsProcessingOutputVectorLayer(
             "OUTPUT_RESULT_DIFF_PLUS",
             layer_result_diff_plus,
-            QgsProcessing.TypeVectorAnyGeometry,
+            QgsProcessing.SourceType.TypeVectorAnyGeometry,
         )
     )
     algorithm.addOutput(
         QgsProcessingOutputVectorLayer(
             "OUTPUT_RESULT_DIFF_MIN",
             layer_result_diff_min,
-            QgsProcessing.TypeVectorAnyGeometry,
+            QgsProcessing.SourceType.TypeVectorAnyGeometry,
         )
     )
     algorithm.addOutput(
         QgsProcessingOutputVectorLayer(
             "OUTPUT_CORRECTION",
             layer_correction,
-            QgsProcessing.TypeVectorAnyGeometry,
+            QgsProcessing.SourceType.TypeVectorAnyGeometry,
         )
     )
+
+
+def processing_output_value(layer, load_output_layers):
+    if layer is None or load_output_layers:
+        return layer
+    if hasattr(layer, "source"):
+        return layer.source()
+    return layer

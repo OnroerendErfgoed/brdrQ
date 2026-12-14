@@ -61,6 +61,13 @@ def set_map_layer_combo_filters(combo, filters):
         combo.setFilter(filters)
         return
     if hasattr(combo, "setFilters"):
+        from qgis.core import Qgis
+
+        # Combining Qgis.LayerFilter values gives a plain int, which selects
+        # the deprecated setFilters() overload: wrap it in Qgis.LayerFilters.
+        layer_filters = getattr(Qgis, "LayerFilters", None)
+        if layer_filters is not None and isinstance(filters, int):
+            filters = layer_filters(filters)
         combo.setFilters(filters)
         return
     raise AttributeError("QgsMapLayerComboBox has no setFilters/setFilter method")
@@ -70,7 +77,13 @@ def map_layer_proxy_filter_flag(name):
     """
     Resolve QgsMapLayerProxyModel filter flags across QGIS 3/4 enum API variants.
     """
-    from qgis.core import QgsMapLayerProxyModel
+    from qgis.core import Qgis, QgsMapLayerProxyModel
+
+    # QGIS >= 3.34: Qgis.LayerFilter. The QgsMapLayerProxyModel flags still
+    # work there, but setFilters() with them is deprecated.
+    layer_filter = getattr(Qgis, "LayerFilter", None)
+    if layer_filter is not None and hasattr(layer_filter, name):
+        return getattr(layer_filter, name)
 
     direct = getattr(QgsMapLayerProxyModel, name, None)
     if direct is not None:

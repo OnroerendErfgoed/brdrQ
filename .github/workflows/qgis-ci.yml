@@ -20,7 +20,7 @@ jobs:
           - name: qgis3
             image: qgis/qgis:3.44
           - name: qgis4
-            image: qgis/qgis:nightly
+            image: ghcr.io/qgis/pyqgis4-checker:main-ubuntu
 
     steps:
       - name: Checkout
@@ -30,15 +30,21 @@ jobs:
         run: |
           set -euxo pipefail
           IMAGE="${{ matrix.image }}"
+          HOST_UID="$(id -u)"
+          HOST_GID="$(id -g)"
           docker pull "$IMAGE"
           docker run --rm --platform linux/amd64 \
+            --user 0:0 \
             -e QT_QPA_PLATFORM=offscreen \
             -e PYTHONDONTWRITEBYTECODE=1 \
+            -e HOST_UID="$HOST_UID" \
+            -e HOST_GID="$HOST_GID" \
             -v "${GITHUB_WORKSPACE}:/workspace" \
             -w /workspace \
             "$IMAGE" \
             /bin/bash -lc '
               set -euxo pipefail
+              trap '\''chown -R "$HOST_UID:$HOST_GID" /workspace'\'' EXIT
               if command -v python3 >/dev/null 2>&1; then
                 PYBIN=python3
               elif command -v python >/dev/null 2>&1; then
@@ -51,7 +57,7 @@ jobs:
                 (apt-get update && apt-get install -y python3-venv && "$PYBIN" -m venv --system-site-packages /tmp/qgis-ci-venv)
               . /tmp/qgis-ci-venv/bin/activate
               python -m pip install --upgrade pip
-              python -m pip install --upgrade pytest brdr==0.17.3
+              python -m pip install --upgrade pytest brdr==0.19.0
               export QGIS_PREFIX_PATH=/usr
               export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:${PYTHONPATH:-}"
               TESTS="plugin/brdrq/test/test_init.py \

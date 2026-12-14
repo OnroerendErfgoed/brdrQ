@@ -71,6 +71,7 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
         self.small_step = 10
         self.mid_step = 20
         self.big_step = 50
+        self.huge_step = 100
         self.step = self.small_step
         self.relevant_distances = None
         self.threshold_overlap_percentage = None
@@ -93,7 +94,6 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
         event.accept()
 
     def load_settings(self):
-        print("load settings")
         refresh_reference_options(use_remote=True)
         self._reload_reference_options()
         for od in ENUM_OD_STRATEGY_OPTIONS:
@@ -142,7 +142,6 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
         self.mFieldComboBox_reference.setLayer(layer)
 
     def push_settings_ok(self):
-        print("push settings ok")
         self.update_settings(initial=False)
         self.confirmed.emit()
 
@@ -316,9 +315,6 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
         # self.snap_max_segment_length = self.spinBox_snap_max_segment_length.value()
         self.snap_max_segment_length = 2
 
-        print(
-            f"settings updated: Reference choice={self.reference_choice} - od_strategy={self.od_strategy} - threshold overlap percenatge = {str(self.threshold_overlap_percentage)}"
-        )
         # write settings
         write_setting(
             self.prefix,

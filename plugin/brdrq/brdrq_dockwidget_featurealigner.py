@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 /***************************************************************************
  brdrQDockWidget
@@ -40,8 +40,9 @@ from qgis.PyQt import QtWidgets, uic
 from qgis.PyQt.QtCore import pyqtSignal, QTimer, QSignalBlocker, QEvent
 from qgis.PyQt.QtGui import QColor
 from qgis.core import Qgis
-from qgis.core import QgsFeature, QgsWkbTypes, QgsVectorLayer, QgsProject
+from qgis.core import QgsFeature, QgsWkbTypes, QgsProject
 from qgis.core import QgsFeatureRequest
+from qgis.core import QgsCoordinateTransform, QgsGeometry
 from qgis.gui import QgsMapToolPan
 from qgis.gui import QgsRubberBand
 from qgis.utils import OverrideCursor, iface
@@ -100,6 +101,8 @@ from .qt_compat import (
     set_map_layer_combo_filters,
 )
 
+from .brdrq_algorithm_common import BRDR_MAX_WORKERS, results_to_geojson
+
 FORM_CLASS, _ = uic.loadUiType(
     os.path.join(os.path.dirname(__file__), "brdrq_dockwidget_featurealigner.ui")
 )
@@ -107,15 +110,47 @@ FORM_CLASS, _ = uic.loadUiType(
 SELECTION_ALL = "ALL"
 SELECTION_SELECTED = "SELECTED"
 
+# Partial area ("Select partial area on map"): align only the part of a feature
+# inside a polygon drawn on the map (brdr `processing_area`). Switched off until
+# brdr gives better predictions with a processing area; set to True to show the
+# button and enable the functionality again.
+PARTIAL_AREA_ENABLED = True
+
+
+def _qt_descending_order():
+    from qgis.PyQt.QtCore import Qt
+
+    value = getattr(Qt, "DescendingOrder", None)
+    if value is None:
+        value = Qt.SortOrder.DescendingOrder
+    return value
+
+
+class NumericTableItem(QtWidgets.QTableWidgetItem):
+    """Table item that sorts on its numeric user-role value, not its text."""
+
+    def __lt__(self, other):
+        mine = self.data(qt_user_role())
+        theirs = other.data(qt_user_role())
+        if mine is None or theirs is None:
+            return super().__lt__(other)
+        return float(mine) < float(theirs)
+
+
+# Column of the predictions table that it is sorted on (descending) after an
+# alignment: the score, so the best prediction is on top.
+PREDICTIONS_SCORE_COLUMN = 2
+
 
 class brdrQDockWidgetFeatureAligner(
     QtWidgets.QDockWidget, FORM_CLASS, brdrQDockWidgetAligner
 ):
     closingPlugin = pyqtSignal()
+    # See PARTIAL_AREA_ENABLED; an instance can override it (e.g. in tests).
+    partial_area_enabled = PARTIAL_AREA_ENABLED
 
     def __init__(self, brdrqplugin, parent=None):
         """Constructor."""
-        print("init brdrQDockWidgetFeatureAligner")
         brdrQDockWidgetAligner.__init__(self, brdrqplugin)
         super(brdrQDockWidgetFeatureAligner, self).__init__(parent)
         # Set up the user interface from Designer.
@@ -135,6 +170,7 @@ class brdrQDockWidgetFeatureAligner(
             self.pushButton_visualisatie: "/mActionShowAllLayers.svg",
             self.pushButton_settings: "/mActionOptions.svg",
             self.pushButton_select: "/mActionSelect.svg",
+            self.pushButton_select_partial: "/mActionSelectPolygon.svg",
         }
 
         for button, icon_name in icon_map.items():
@@ -142,6 +178,9 @@ class brdrQDockWidgetFeatureAligner(
             # button.setIconSize(QtCore.QSize(18, 18))
 
         self.max_listed_features = 1000
+        self.processing_area_qgis = None
+        self.processing_area_shapely = None
+        self._processing_area_rubber_band = None
         self._features_by_id = {}
         self._frozenFeaturesView = None
         self._use_frozen_feature_columns = False
@@ -207,8 +246,10 @@ class brdrQDockWidgetFeatureAligner(
         self._qt_app = app
         if app is not None:
             try:
+                # aboutToQuit plus the main-window filter below detect QGIS
+                # closing; an application-wide event filter would route every
+                # Qt event of QGIS through Python.
                 app.aboutToQuit.connect(self._onAppAboutToQuit)
-                app.installEventFilter(self)
             except Exception:
                 pass
         if hasattr(self, "iface") and self.iface is not None:
@@ -251,6 +292,37 @@ class brdrQDockWidgetFeatureAligner(
             remove_group_layer(self.GROUP_LAYER)
         self.feature = None
 
+    def _clear_processing_area(self):
+        self.processing_area_qgis = None
+        self.processing_area_shapely = None
+        if self._processing_area_rubber_band is not None:
+            try:
+                self._processing_area_rubber_band.reset(QgsWkbTypes.GeometryType.PolygonGeometry)
+            except Exception:
+                pass
+            self._processing_area_rubber_band = None
+        self._update_partial_button_state()
+
+    def _update_partial_button_state(self):
+        if not hasattr(self, "pushButton_select_partial"):
+            return
+        self.pushButton_select_partial.setVisible(self.partial_area_enabled)
+        if not self.partial_area_enabled:
+            return
+        has_processing_area = self.processing_area_qgis is not None
+        if has_processing_area:
+            self.pushButton_select_partial.setText("Reset partial area")
+            self.pushButton_select_partial.setToolTip("Reset the active partial processing area")
+            return
+        compact = self.width() < 360
+        if compact:
+            self.pushButton_select_partial.setText("Partial area")
+        else:
+            self.pushButton_select_partial.setText("Select partial area on map")
+        self.pushButton_select_partial.setToolTip(
+            "Select a polygon processing area on the map (double-click or Enter to finish)"
+        )
+
     def _install_scrollable_contents(self):
         """
         Wrap dock contents in a scroll area so narrow/short dock states don't
@@ -276,6 +348,7 @@ class brdrQDockWidgetFeatureAligner(
             self.pushButton_settings,
             self.pushButton_help,
             self.pushButton_select,
+            self.pushButton_select_partial,
             self.pushButton_grafiek,
             self.pushButton_visualisatie,
             self.pushButton_save,
@@ -290,6 +363,7 @@ class brdrQDockWidgetFeatureAligner(
             self.pushButton_settings: "Choose settings",
             self.pushButton_help: "Docs",
             self.pushButton_select: "Select feature(s) on map",
+            self.pushButton_select_partial: "Select partial area on map",
             self.pushButton_grafiek: "Plot",
             self.pushButton_visualisatie: "Visualize",
             self.pushButton_save: " Save Geometry*",
@@ -299,6 +373,7 @@ class brdrQDockWidgetFeatureAligner(
             self.pushButton_settings: "Settings",
             self.pushButton_help: "Docs",
             self.pushButton_select: "Select on map",
+            self.pushButton_select_partial: "Partial area",
             self.pushButton_grafiek: "Plot",
             self.pushButton_visualisatie: "Visualize",
             self.pushButton_save: "Save*",
@@ -442,9 +517,23 @@ class brdrQDockWidgetFeatureAligner(
             except Exception:
                 bar = None
         if bar is not None:
-            bar.pushMessage(title, message, level=Qgis.Warning, duration=duration)
+            bar.pushMessage(title, message, level=Qgis.MessageLevel.Warning, duration=duration)
             return
         self._set_user_feedback(f"{title}: {message}")
+
+    def _with_search_buffer(self, loader):
+        """
+        Widen the search area of an on-the-fly reference loader by the maximal
+        relevant distance. brdr downloads the reference within a fixed buffer
+        (`reference_buffer`, 10 m) around the feature, so for a large relevant
+        distance reference features further away would be missing. (brdr's
+        OSMLoader uses a fixed buffer that cannot be changed.)
+        """
+        buffer = getattr(loader, "reference_buffer", None)
+        max_rel_dist = getattr(self.settingsDialog, "max_rel_dist", None)
+        if buffer is not None and max_rel_dist:
+            loader.reference_buffer = buffer + max_rel_dist
+        return loader
 
     def _set_user_feedback(self, message):
         if not hasattr(self, "textEdit_output") or self.textEdit_output is None:
@@ -456,6 +545,7 @@ class brdrQDockWidgetFeatureAligner(
         target = self._button_texts_compact if compact else self._button_texts_full
         for button, text in target.items():
             button.setText(text)
+        self._update_partial_button_state()
 
     def _onFeatureFilterTextChanged(self, text):
         if self._is_closing:
@@ -530,7 +620,7 @@ class brdrQDockWidgetFeatureAligner(
 
     def _state_filtered_features(self, state_value, filter_text):
         request = QgsFeatureRequest()
-        request.setFlags(QgsFeatureRequest.NoGeometry)
+        request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
         listed_features = []
         total_state_features = 0
         total_matches = 0
@@ -575,7 +665,7 @@ class brdrQDockWidgetFeatureAligner(
         elif selection is None or selection == SELECTION_ALL:
             total_input = self.layer.featureCount()
             request = QgsFeatureRequest()
-            request.setFlags(QgsFeatureRequest.NoGeometry)
+            request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
             matches = 0
             for feature in self.layer.getFeatures(request):
                 if filter_text and not self._feature_matches_filter(feature, filter_text):
@@ -591,7 +681,7 @@ class brdrQDockWidgetFeatureAligner(
             total_input = len(selected_ids)
             if filter_text:
                 request = QgsFeatureRequest().setFilterFids(selected_ids)
-                request.setFlags(QgsFeatureRequest.NoGeometry)
+                request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
                 matches = 0
                 for feature in self.layer.getFeatures(request):
                     if not self._feature_matches_filter(feature, filter_text):
@@ -603,7 +693,7 @@ class brdrQDockWidgetFeatureAligner(
             else:
                 listed_ids = selected_ids[:max_listed_features]
                 request = QgsFeatureRequest().setFilterFids(listed_ids)
-                request.setFlags(QgsFeatureRequest.NoGeometry)
+                request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
                 listed_features = list(self.layer.getFeatures(request))
                 total_for_counter = total_input
         elif selection in [str(e.value) for e in BrdrQState]:
@@ -682,7 +772,6 @@ class brdrQDockWidgetFeatureAligner(
     def _initialize(self):
         if self._initialized:
             return
-        print("_initialize")
         # connect to provide cleanup on closing of dockwidget
         self._initializeSelectFeatures()
         self.closingPlugin.connect(self.onClosePlugin)
@@ -693,7 +782,7 @@ class brdrQDockWidgetFeatureAligner(
         self.pushButton_save.clicked.connect(self.change_geometry)
         self.pushButton_reset.clicked.connect(self.reset_geometry)
         self.pushButton_select.clicked.connect(self.activate_selectTool)
-        # self.pushButton_select_partial.clicked.connect(self.activate_partialSelectTool)
+        self.pushButton_select_partial.clicked.connect(self.activate_partialSelectTool)
 
         self.mMapLayerComboBox.layerChanged.connect(self.themeLayerChanged)
         # Primary activation trigger: selection change (works reliably with frozen columns).
@@ -773,25 +862,31 @@ class brdrQDockWidgetFeatureAligner(
     def on_selectfeatures_changed(self, index):
         data = self.comboBox_selectfeatures.itemData(index)
         write_setting(self.settingsDialog.prefix, "feature_selection_mode", data)
-        print("Selected data:", data)
         self.listFeatures(selection=data)
 
     def onClosePlugin(self):
         """Cleanup necessary items here when plugin dockwidget is closed"""
-        print("onClosePlugin")
-        print("** CLOSING brdrQ")
         self._prepare_for_shutdown(remove_group=not self._app_is_closing)
         if not self._app_is_closing and self.brdrqplugin is not None:
             # Closing only the dock should allow a clean reopen with a fresh instance.
             self.brdrqplugin.dockwidget_featurealigner = None
             QTimer.singleShot(0, self.deleteLater)
-        print("** disconnect dockwidget")
 
     def _prepare_for_shutdown(self, remove_group=False):
         if self._shutdown_prepared:
             return
         self._shutdown_prepared = True
         self._is_closing = True
+        try:
+            # Ensure temporary partial-selection visuals/tooling are removed
+            # when the dock closes.
+            self.deactivateSelectTool()
+        except Exception:
+            pass
+        try:
+            self._clear_processing_area()
+        except Exception:
+            pass
         try:
             # Prevent any late UI-triggered callbacks during app/project teardown.
             self.setUpdatesEnabled(False)
@@ -827,7 +922,6 @@ class brdrQDockWidgetFeatureAligner(
             app = QtWidgets.QApplication.instance()
             if app is not None:
                 app.aboutToQuit.disconnect(self._onAppAboutToQuit)
-                app.removeEventFilter(self)
         except Exception:
             pass
         try:
@@ -885,17 +979,13 @@ class brdrQDockWidgetFeatureAligner(
     def eventFilter(self, watched, event):
         if self._is_closing:
             return super().eventFilter(watched, event)
-        event_type = event.type() if event is not None else None
-        close_event = getattr(QEvent, "Close", None)
-        quit_event = getattr(QEvent, "Quit", None)
-        if watched is self._main_window and close_event is not None and event_type == close_event:
-            self._app_is_closing = True
-            self._prepare_for_shutdown(remove_group=False)
-        elif watched is self._qt_app and event_type in tuple(
-            et for et in (close_event, quit_event) if et is not None
-        ):
-            self._app_is_closing = True
-            self._prepare_for_shutdown(remove_group=False)
+        if watched is self._main_window and event is not None:
+            close_event = getattr(QEvent, "Close", None)
+            if close_event is None:
+                close_event = QEvent.Type.Close
+            if event.type() == close_event:
+                self._app_is_closing = True
+                self._prepare_for_shutdown(remove_group=False)
         return super().eventFilter(watched, event)
 
     def activate_selectTool(self):
@@ -907,17 +997,24 @@ class brdrQDockWidgetFeatureAligner(
         self.formerMapTool = self.iface.mapCanvas().mapTool()
         self.iface.mapCanvas().setMapTool(self.selectTool)
         self.selectTool.featuresIdentified.connect(self.onFeaturesIdentified)
-        print("end activate_selecttool")
 
     def activate_partialSelectTool(self):
+        if not self.partial_area_enabled:
+            return
         # print ("currentlayer:" + str (self.mMapLayerComboBox.currentLayer()))
+        if self.layer is None:
+            self._set_user_feedback("Please select a layer to align in the upper combobox")
+            return
+        if self.processing_area_qgis is not None:
+            self._clear_processing_area()
+            self._set_user_feedback("Partial processing area reset.")
+            return
         canvas = self.iface.mapCanvas()
         self.formerMapTool = canvas.mapTool()
         self.partialSelectTool = PolygonSelectTool(
             canvas, self.layer, self.handlePartialSelection
         )
         canvas.setMapTool(self.partialSelectTool)
-        print("end activate_partialSelecttool")
 
     def deactivateSelectTool(self):
         mapcanvas = self.iface.mapCanvas()
@@ -930,38 +1027,53 @@ class brdrQDockWidgetFeatureAligner(
         self.listFeatures(features=identified_features, auto_activate_single=True)
 
     def handlePartialSelection(self, polygon_geom, layer, canvas):
+        if not self.partial_area_enabled:
+            return
+        if polygon_geom is None or polygon_geom.isEmpty():
+            self._set_user_feedback("No partial processing area selected")
+            return
+
+        # The polygon is drawn in map (project) coordinates; brdr computes in
+        # the CRS of the thematic layer. The rubber band keeps the map polygon.
+        area_geom = QgsGeometry(polygon_geom)
+        if self.layer is not None and canvas is not None:
+            map_crs = canvas.mapSettings().destinationCrs()
+            layer_crs = self.layer.sourceCrs()
+            if map_crs.isValid() and layer_crs.isValid() and map_crs != layer_crs:
+                area_geom.transform(
+                    QgsCoordinateTransform(map_crs, layer_crs, QgsProject.instance())
+                )
+        self.processing_area_qgis = area_geom
+        self.processing_area_shapely = geom_qgis_to_shapely(area_geom)
+        self._update_partial_button_state()
+
+        if self._processing_area_rubber_band is not None:
+            self._processing_area_rubber_band.reset(QgsWkbTypes.GeometryType.PolygonGeometry)
+        self._processing_area_rubber_band = QgsRubberBand(
+            canvas, QgsWkbTypes.GeometryType.PolygonGeometry
+        )
+        self._processing_area_rubber_band.setToGeometry(polygon_geom, None)
+        self._processing_area_rubber_band.setColor(QColor(0, 255, 0, 100))
+        self._processing_area_rubber_band.setWidth(2)
 
         partial_features = []
         for feat in layer.getFeatures():
-            if feat.geometry().intersects(polygon_geom):
-                clipped = feat.geometry().intersection(polygon_geom)
-
-                if not clipped.isEmpty():
-                    feat.setGeometry(clipped)
-                    partial_features.append(feat)
-
-        for feat in partial_features:
             geom = feat.geometry()
-            rb = QgsRubberBand(canvas, QgsWkbTypes.PolygonGeometry)
-            rb.setToGeometry(geom, None)
-            rb.setColor(QColor(0, 255, 0, 100))
-            rb.setWidth(2)
+            if geom is None or geom.isEmpty():
+                continue
+            if geom.intersects(polygon_geom):
+                partial_features.append(feat)
 
-        temp_layer = QgsVectorLayer(
-            "Polygon?crs=" + layer.crs().authid(), "cut features", "memory"
+        self._set_user_feedback(
+            f"Partial processing area set. {len(partial_features)} intersecting feature(s) listed."
         )
-        prov = temp_layer.dataProvider()
-        prov.addFeatures(partial_features)
-
-        QgsProject.instance().addMapLayer(temp_layer)
-        print(f"{len(partial_features)} -> #partial features.")
         self.listFeatures(features=partial_features, auto_activate_single=True)
 
     def themeLayerChanged(self):
         if self._is_closing:
             return
-        print("themelayer changed")
         self._suppress_feature_activation = True
+        self._clear_processing_area()
         # reset interface by clearing list, progress_bar
         try:
             self.clearUserInterface()
@@ -978,6 +1090,16 @@ class brdrQDockWidgetFeatureAligner(
                 self._show_warning(
                     "CRS",
                     "CRS of the thematic layer is not defined. Please define a CRS to the thematic layer with units in meter",
+                )
+                self.layer = None
+                self._theme_layer_id = None
+                self.mMapLayerComboBox.setLayer(self.layer)
+                return
+            if self.layer.sourceCrs().isGeographic():
+                self._show_warning(
+                    "CRS",
+                    f"The thematic layer uses a geographic CRS ({self.crs}, units: degrees). "
+                    "Reproject it to a projected CRS with units in meter (f.e. EPSG:31370 or EPSG:3812).",
                 )
                 self.layer = None
                 self._theme_layer_id = None
@@ -1145,7 +1267,6 @@ class brdrQDockWidgetFeatureAligner(
             return
         if self._feature_activation_in_progress:
             return
-        print("onFeatureActivated")
         if selected_row is None or selected_row < 0:
             return
         id_item = self.tableFeatures.item(selected_row, 0)
@@ -1245,10 +1366,8 @@ class brdrQDockWidgetFeatureAligner(
     def _onFeatureChange(self, selected_row):
         if self._is_closing:
             return
-        print("_onFeatureChange")
         self.feature = None
         if selected_row is None or selected_row < 0:
-            print("selected_row is none")
             return
         id_item = self.tableFeatures.item(selected_row, 0)
         feature_id = None if id_item is None else id_item.data(qt_user_role())
@@ -1274,29 +1393,42 @@ class brdrQDockWidgetFeatureAligner(
         area = original_geometry.area()
         max_rel_dist = self.settingsDialog.max_rel_dist
         step = self.settingsDialog.small_step
+        messages = []
         if area > self.max_area_optimization:
             if area > self.max_area_limit:
-                msg = f"Very big area, {str(area)} mÂ²: The calculation is blocked. Please use the bulk tool for this feature"
+                msg = f"Very big feature ({area:,.0f} m², limit {self.max_area_limit:,.0f} m²): the calculation is blocked. Please use Autocorrectborders (bulk) for this feature"
                 self._set_user_feedback(f"{msg}")
                 self.doubleSpinBox.setValue(0)
                 self.tablePredictions.clearContents()
                 self.tablePredictions.setRowCount(0)
                 return
             else:
-                big_step = self.settingsDialog.big_step
-                msg = f"Warning - Big area, {str(area)} mÂ²: the calculation will be adapted/optimized. Predictions will be based on steps of {str(big_step)} cm"
-                self._set_user_feedback(f"{msg}")
-                step = big_step
-        if max_rel_dist > 2 * self.max_rel_dist_optimization:
-            big_step = self.settingsDialog.big_step
-            msg = f"Predictions will be based on steps of {str(big_step)} cm"
-            self._set_user_feedback(f"{msg}")
-            step = big_step
+                step = self.settingsDialog.big_step
+                messages.append(
+                    f"Big feature ({area:,.0f} m²): to keep it fast, predictions "
+                    f"are calculated in steps of {step} cm"
+                )
+        # The larger the maximal relevant distance, the larger the steps; a
+        # larger step for a big feature is kept.
+        if max_rel_dist > self.max_rel_dist_huge_step:
+            distance_step = self.settingsDialog.huge_step
+        elif max_rel_dist > 2 * self.max_rel_dist_optimization:
+            distance_step = self.settingsDialog.big_step
         elif max_rel_dist > self.max_rel_dist_optimization:
-            mid_step = self.settingsDialog.mid_step
-            msg = f"Predictions will be based on steps of {str(mid_step)} cm"
-            self._set_user_feedback(f"{msg}")
-            step = mid_step
+            distance_step = self.settingsDialog.mid_step
+        else:
+            distance_step = self.settingsDialog.small_step
+        if distance_step > step:
+            step = distance_step
+            messages.append(f"Predictions will be based on steps of {step} cm")
+        if max_rel_dist >= self.max_rel_dist_slow_warning:
+            messages.append(
+                f"Maximal relevant distance of {max_rel_dist} m: the calculation "
+                "can take longer (up to tens of seconds for a feature with many "
+                "reference features around it)"
+            )
+        if messages:
+            self._set_user_feedback("\n".join(messages))
 
         # adapt & reload settings (espacially relevant_distances) before alignment
         self.settingsDialog.step = step
@@ -1319,8 +1451,6 @@ class brdrQDockWidgetFeatureAligner(
             return
 
         # loop predictions & add prediction score & evaluation
-        best_index = 0
-        best_score = 0
         list_predictions = [k for k in (self.dict_evaluated_predictions[key]).keys()]
         valid_predictions = []
         list_predictions_features = []
@@ -1349,25 +1479,27 @@ class brdrQDockWidgetFeatureAligner(
             evaluation = self.dict_evaluated_predictions[key][k]["properties"][
                 EVALUATION_FIELD_NAME
             ]
-            distance_item = QtWidgets.QTableWidgetItem(str(k))
+            distance_item = NumericTableItem(str(k))
             distance_item.setData(qt_user_role(), float(k))
             evaluation_item = QtWidgets.QTableWidgetItem(
                 self._display_prediction_evaluation(evaluation)
             )
-            score_item = QtWidgets.QTableWidgetItem(str(score))
+            score_item = NumericTableItem(str(score))
             score_item.setData(qt_user_role(), float(score))
             self.tablePredictions.setItem(row, 0, distance_item)
             self.tablePredictions.setItem(row, 1, evaluation_item)
             self.tablePredictions.setItem(row, 2, score_item)
-            if score > best_score:
-                best_score = score
-                best_index = row
+        # Highest score on top (distance 0, the unchanged original, usually has
+        # a low score); the best prediction is then the first row.
         self.tablePredictions.setSortingEnabled(True)
+        self.tablePredictions.sortItems(
+            PREDICTIONS_SCORE_COLUMN, _qt_descending_order()
+        )
         self.tablePredictions.setFocus()
         self._resize_predictions_table_for_max_rows(4)
         if self.tablePredictions.rowCount() > 0:
-            self.tablePredictions.selectRow(best_index)
-            distance_item = self.tablePredictions.item(best_index, 0)
+            self.tablePredictions.selectRow(0)
+            distance_item = self.tablePredictions.item(0, 0)
             value = round(
                 float(distance_item.data(qt_user_role())), self.settingsDialog.DECIMAL
             )
@@ -1380,14 +1512,16 @@ class brdrQDockWidgetFeatureAligner(
     def add_results_to_grouplayer(self):
         if self._is_closing:
             return
-        print("adding results")
         if self.aligner is None:
             return
-        fcs = self.aligner_result.get_results_as_geojson(
-            aligner=self.aligner,
+        fcs = results_to_geojson(
+            self.aligner_result,
+            self.aligner,
             result_type=AlignerResultType.PROCESSRESULTS,
             add_metadata=self.metadata,
         )
+        if not fcs:
+            return
         result_diff = "result_diff"
         geojson_result_diff = fcs[result_diff]
         featurecollection_to_layer(
@@ -1483,7 +1617,6 @@ class brdrQDockWidgetFeatureAligner(
     def _align(self):
         if self._is_closing:
             return None
-        print("_align")
         feat = self.feature
         selected_features = []
         if feat is not None:
@@ -1522,7 +1655,6 @@ class brdrQDockWidgetFeatureAligner(
             if original_geometry is None:
                 original_geometry = feature.geometry()
             if original_geometry is None:
-                print("feature without geometry")
                 continue
             geom_shapely = geom_qgis_to_shapely(original_geometry)
 
@@ -1545,6 +1677,8 @@ class brdrQDockWidgetFeatureAligner(
         aligner_config = AlignerConfig()
         aligner_config.log_metadata = self.metadata
         aligner_config.add_observations = self.metadata
+        # Threads or sequential: see BRDR_MAX_WORKERS.
+        aligner_config.max_workers = BRDR_MAX_WORKERS
         self.aligner = Aligner(
             crs=self.crs,
             processor=processor,
@@ -1561,53 +1695,76 @@ class brdrQDockWidgetFeatureAligner(
         if self.reference_choice in GRB_TYPES:
             try:
                 self.aligner.load_reference_data(
-                    GRBActualLoader(
-                        grb_type=GRBType[reference_choice_id],
-                        partition=1000,
-                        aligner=self.aligner,
+                    self._with_search_buffer(
+                        GRBActualLoader(
+                            grb_type=GRBType[reference_choice_id],
+                            partition=1000,
+                            aligner=self.aligner,
+                        )
                     )
                 )
             except Exception as e:
                 self._show_warning(
-                    "CRS",
-                    f"Reference layer 'BE - GRB' does not support CRS of current thematic layer: {str(e)}",
+                    "Reference",
+                    f"The GRB reference data could not be loaded (no internet connection, service unavailable, or a CRS that is not supported for Belgium): {str(e)}",
                 )
                 return None
         elif self.reference_choice in ADPF_VERSIONS:
             try:
                 self.aligner.load_reference_data(
-                    GRBFiscalParcelLoader(
-                        year=reference_choice_id, aligner=self.aligner, partition=1000
+                    self._with_search_buffer(
+                        GRBFiscalParcelLoader(
+                            year=reference_choice_id,
+                            aligner=self.aligner,
+                            partition=1000,
+                        )
                     )
                 )
             except Exception as e:
                 self._show_warning(
                     "ADPF",
-                    f"Administratieve fiscale percelen {reference_choice_id} zijn niet beschikbaar (owv onbeschikbare data, CRS-conflict of tijdelijke onbeschikbaarheid): {str(e)}",
+                    f"Administrative fiscal parcels (ADPF) {reference_choice_id} could not be loaded (year not available, service unavailable, or a CRS that is not supported for Belgium): {str(e)}",
                 )
                 return None
         elif self.reference_choice in OSM_TYPES:
             tags = DICT_OSM_TYPES[self.reference_choice]
-            self.aligner.load_reference_data(
-                OSMLoader(osm_tags=tags, aligner=self.aligner)
-            )
-        elif self.reference_choice in BE_TYPES:
             try:
-                self.aligner.load_reference_data(BeCadastralParcelLoader(partition=1000, aligner=self.aligner))
+                self.aligner.load_reference_data(
+                    OSMLoader(osm_tags=tags, aligner=self.aligner)
+                )
             except Exception as e:
                 self._show_warning(
-                    "CRS",
-                    f"Reference layer 'BE - Cadastral parcels' does not support CRS of current thematic layer: {str(e)}",
+                    "Reference",
+                    f"The OpenStreetMap reference data could not be loaded (no internet connection or service unavailable): {str(e)}",
+                )
+                return None
+        elif self.reference_choice in BE_TYPES:
+            try:
+                self.aligner.load_reference_data(
+                    self._with_search_buffer(
+                        BeCadastralParcelLoader(partition=1000, aligner=self.aligner)
+                    )
+                )
+            except Exception as e:
+                self._show_warning(
+                    "Reference",
+                    f"The Belgian cadastral parcels could not be loaded (no internet connection, service unavailable, or a CRS that is not supported for Belgium): {str(e)}",
                 )
                 return None
         elif self.reference_choice in NL_TYPES:
             try:
                 brk_type = BRKType[DICT_NL_TYPES[self.reference_choice]]
-                self.aligner.load_reference_data(BRKLoader(brk_type=brk_type, partition=1000, aligner=self.aligner))
+                self.aligner.load_reference_data(
+                    self._with_search_buffer(
+                        BRKLoader(
+                            brk_type=brk_type, partition=1000, aligner=self.aligner
+                        )
+                    )
+                )
             except Exception as e:
                 self._show_warning(
-                    "CRS",
-                    f"Reference layer 'NL - BRK' does not support CRS of current thematic layer: {str(e)}",
+                    "Reference",
+                    f"The Dutch BRK reference data could not be loaded (no internet connection, service unavailable, or a CRS that is not supported for the Netherlands): {str(e)}",
                 )
                 return None
         else:
@@ -1692,10 +1849,22 @@ class brdrQDockWidgetFeatureAligner(
             return None
 
         try:
+            processing_area = None
+            if self.processing_area_qgis is not None:
+                if not original_geometry.intersects(self.processing_area_qgis):
+                    self._set_user_feedback(
+                        "Selected feature does not intersect the partial processing area."
+                    )
+                    return None
+                # Pass the drawn polygon itself, not its intersection with the
+                # feature: the intersection's edge lies on the feature boundary,
+                # exactly the boundary brdr has to move.
+                processing_area = self.processing_area_shapely
             self.aligner_result = self.aligner.evaluate(
                 max_predictions=4,
                 relevant_distances=self.relevant_distances,
                 full_reference_strategy=self.full_strategy,
+                processing_area=processing_area,
             )
         except Exception as e:
             self._show_warning("Alignment failed", str(e))
@@ -1813,7 +1982,6 @@ class brdrQDockWidgetFeatureAligner(
     def startDock(self):
         if self._is_closing:
             return
-        print("start dock")
         self._suppress_feature_activation = True
         try:
             self.clearUserInterface()
@@ -1830,12 +1998,12 @@ class brdrQDockWidgetFeatureAligner(
 
     def add_reference_label(self):
         # label for referencelayer
-        index = ENUM_REFERENCE_OPTIONS.index(self.reference_choice)
-        reflabel = "Reference Layer"
-        if index > 0:
+        if self.reference_choice != ENUM_REFERENCE_OPTIONS[0]:
             reflabel = self.reference_choice
+        elif self.reference_layer is not None:
+            reflabel = f"{PREFIX_LOCAL_LAYER}: {self.reference_layer.name()}"
         else:
-            reflabel = self.reference_layer
+            reflabel = f"{PREFIX_LOCAL_LAYER}: no reference layer chosen (see settings)"
         self.label_referencelayer.setText(f"<@ {reflabel}>")
 
 
