@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>How to align a thematic layer to a local reference layer – brdrQ - Aligning borders with QGIS</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-582f0945079adf53b2d6386d0429ddc7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>
+  #lang-switcher-fixed {
+    position: fixed;
+    top: 4rem;
+    right: 0.75rem;
+    z-index: 2000;
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.85rem;
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 999px;
+    padding: 0.15rem 0.55rem;
+  }
+  #lang-switcher-fixed a {
+    text-decoration: none;
+    font-weight: 600;
+  }
+  #lang-switcher-fixed .sep {
+    margin: 0 0.35rem;
+    opacity: 0.6;
+  }
+</style>
+
+</head><body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><div id="lang-switcher-fixed" aria-label="Language switcher">
+  <a id="lang-en-link" href="./index.html">EN</a>
+  <span class="sep">|</span>
+  <a id="lang-nl-link" href="./nl/index.html">NL</a>
+</div>
+
+<script>
+  (function () {
+    var switcher = document.getElementById("lang-switcher-fixed");
+    var navbar = document.querySelector(".navbar, #quarto-header .navbar, #quarto-header");
+    function placeBelowNavbar() {
+      if (!switcher) return;
+      var top = 64;
+      if (navbar) {
+        var rect = navbar.getBoundingClientRect();
+        top = Math.max(44, Math.round(rect.bottom + 8));
+      }
+      switcher.style.top = top + "px";
+    }
+    placeBelowNavbar();
+    window.addEventListener("resize", placeBelowNavbar);
+
+    var path = window.location.pathname;
+    var isNlPage = /\/nl(\/|$)/.test(path);
+    var suffix = window.location.search + window.location.hash;
+    var enPath;
+    var nlPath;
+
+    if (/\/nl\//.test(path)) {
+      enPath = path.replace("/nl/", "/");
+      nlPath = path;
+    } else if (/\/nl$/.test(path)) {
+      enPath = path.slice(0, -3) || "/";
+      nlPath = path;
+    } else if (/\/$/.test(path)) {
+      enPath = path + "index.html";
+      nlPath = path + "nl/index.html";
+    } else {
+      var idx = path.lastIndexOf("/");
+      var base = idx >= 0 ? path.slice(0, idx + 1) : "/";
+      var file = idx >= 0 ? path.slice(idx + 1) : path;
+      enPath = path;
+      nlPath = base + "nl/" + file;
+    }
+
+    var en = document.getElementById("lang-en-link");
+    var nl = document.getElementById("lang-nl-link");
+    if (en) en.href = enPath + suffix;
+    if (nl) nl.href = nlPath + suffix;
+
+    function localizePathname(pathname, useNl) {
+      if (useNl) {
+        if (/^\/nl(\/|$)/.test(pathname)) return pathname;
+        return pathname === "/" ? "/nl/index.html" : "/nl" + pathname;
+      }
+      return pathname.replace(/^\/nl(?=\/|$)/, "") || "/";
+    }
+
+    function localizeHref(href, useNl) {
+      if (!href) return href;
+      if (
+        href.startsWith("#") ||
+        href.startsWith("mailto:") ||
+        href.startsWith("tel:") ||
+        href.startsWith("javascript:")
+      ) {
+        return href;
+      }
+
+      var parsed;
+      try {
+        parsed = new URL(href, window.location.href);
+      } catch (_e) {
+        return href;
+      }
+      if (parsed.origin !== window.location.origin) {
+        return href;
+      }
+
+      var localizedPath = localizePathname(parsed.pathname, useNl);
+      return localizedPath + (parsed.search || "") + (parsed.hash || "");
+    }
+
+    // Keep normal navbar navigation within the currently active language.
+    var navLinks = document.querySelectorAll(
+      "#quarto-header .navbar a[href], .navbar a[href]"
+    );
+    navLinks.forEach(function (a) {
+      var original = a.getAttribute("href");
+      var localized = localizeHref(original, isNlPage);
+      if (localized) {
+        a.setAttribute("href", localized);
+      }
+    });
+  })();
+</script>
+
+
+
+
+
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="./index.html" class="navbar-brand navbar-brand-logo">
+    <img src="./static/logo.svg" alt="" class="navbar-logo light-content">
+    <img src="./static/logo.svg" alt="" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">brdrQ - Aligning borders with QGIS</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./getting-started.html"> 
+<span class="menu-text">Getting started</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./concepts.html"> 
+<span class="menu-text">Concepts</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-tools" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Tools</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-tools">    
+        <li>
+    <a class="dropdown-item" href="./autocorrectborders.html">
+ <span class="dropdown-text">Autocorrectborders (bulk)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./featurealigner.html">
+ <span class="dropdown-text">FeatureAligner</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./autoupdateborders.html">
+ <span class="dropdown-text">GRB Updater (bulk, Flanders)</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-how-to" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">How-to</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-how-to">    
+        <li>
+    <a class="dropdown-item" href="./howto-align-local-reference.html">
+ <span class="dropdown-text">Align to local reference</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="./output-attributes.html"> 
+<span class="menu-text">Output attributes</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./qa.html"> 
+<span class="menu-text">Q &amp; A</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#how-to-align-a-thematic-layer-to-a-local-reference-layer" id="toc-how-to-align-a-thematic-layer-to-a-local-reference-layer" class="nav-link active" data-scroll-target="#how-to-align-a-thematic-layer-to-a-local-reference-layer">How to align a thematic layer to a local reference layer</a>
+  <ul class="collapse">
+  <li><a href="#goal" id="toc-goal" class="nav-link" data-scroll-target="#goal">Goal</a></li>
+  <li><a href="#use-this-when" id="toc-use-this-when" class="nav-link" data-scroll-target="#use-this-when">Use This When</a></li>
+  <li><a href="#input-you-need" id="toc-input-you-need" class="nav-link" data-scroll-target="#input-you-need">Input You Need</a></li>
+  <li><a href="#recommended-settings" id="toc-recommended-settings" class="nav-link" data-scroll-target="#recommended-settings">Recommended Settings</a></li>
+  <li><a href="#steps-in-qgis" id="toc-steps-in-qgis" class="nav-link" data-scroll-target="#steps-in-qgis">Steps In QGIS</a></li>
+  <li><a href="#expected-output" id="toc-expected-output" class="nav-link" data-scroll-target="#expected-output">Expected Output</a></li>
+  <li><a href="#how-to-check-the-result" id="toc-how-to-check-the-result" class="nav-link" data-scroll-target="#how-to-check-the-result">How To Check The Result</a></li>
+  <li><a href="#when-to-use-predictions" id="toc-when-to-use-predictions" class="nav-link" data-scroll-target="#when-to-use-predictions">When To Use Predictions</a></li>
+  <li><a href="#common-pitfalls" id="toc-common-pitfalls" class="nav-link" data-scroll-target="#common-pitfalls">Common Pitfalls</a></li>
+  <li><a href="#next-steps" id="toc-next-steps" class="nav-link" data-scroll-target="#next-steps">Next Steps</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">How to align a thematic layer to a local reference layer</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="how-to-align-a-thematic-layer-to-a-local-reference-layer" class="level1">
+<h1>How to align a thematic layer to a local reference layer</h1>
+<p>This how-to explains how to use brdrQ when you have your own reference layer and want to align a thematic layer to it.</p>
+<p>Use this page when you want a practical workflow. For the full parameter reference, see <a href="./autocorrectborders.html">Autocorrectborders</a>.</p>
+<section id="goal" class="level2">
+<h2 class="anchored" data-anchor-id="goal">Goal</h2>
+<p>You have a thematic layer, for example project zones, management areas, inventories, or administrative boundaries. These geometries should follow a more authoritative local reference layer.</p>
+<p>The goal is to create:</p>
+<ul>
+<li>a <code>RESULT_DIST_...</code> layer with the aligned geometries;</li>
+<li><code>DIFF_DIST_...</code>, <code>DIFF_PLUS_DIST_...</code>, and <code>DIFF_MIN_DIST_...</code> layers to understand what changed;</li>
+<li>optionally a <code>CORRECTION_DIST_...</code> layer when you want to review uncertain features in QGIS.</li>
+</ul>
+</section>
+<section id="use-this-when" class="level2">
+<h2 class="anchored" data-anchor-id="use-this-when">Use This When</h2>
+<p>Use this workflow when:</p>
+<ul>
+<li>your reference data is already available as a QGIS vector layer;</li>
+<li>both thematic and reference data are in the same projected CRS, with meters as unit;</li>
+<li>every thematic feature has a stable unique ID;</li>
+<li>you want to control the alignment against your own data instead of an on-the-fly web reference.</li>
+</ul>
+<p>Do not use this workflow for updating an old GRB-based dataset to a newer GRB version. For that use case, start from <a href="./autoupdateborders.html">GRB Updater</a>.</p>
+</section>
+<section id="input-you-need" class="level2">
+<h2 class="anchored" data-anchor-id="input-you-need">Input You Need</h2>
+<p>Prepare two layers in QGIS:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Layer</th>
+<th style="text-align: left;">Required</th>
+<th style="text-align: left;">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Thematic layer</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">The layer you want to align. Polygon input is the main use case, but line and point workflows are also possible.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Thematic ID field</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Must be unique and stable. This makes output traceable.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Local reference layer</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">The layer that represents the geometry you want to align to.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Reference ID field</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Must identify reference features. Use a stable field, not a temporary display label.</td>
+</tr>
+</tbody>
+</table>
+<p>Before running the tool, check:</p>
+<ul>
+<li>both layers have the same projected CRS;</li>
+<li>the local reference layer has a spatial index, especially for larger datasets;</li>
+<li>the thematic ID has no duplicates;</li>
+<li>the reference layer is stored locally when possible, not on a slow network or cloud-synced path.</li>
+</ul>
+</section>
+<section id="recommended-settings" class="level2">
+<h2 class="anchored" data-anchor-id="recommended-settings">Recommended Settings</h2>
+<p>Start with a conservative setup and only make it more aggressive when the result is too limited.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Recommended start</th>
+<th style="text-align: left;">Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>Reference</code></td>
+<td style="text-align: left;"><code>LOCREF</code></td>
+<td style="text-align: left;">Uses your local reference layer.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>Local reference layer</code></td>
+<td style="text-align: left;">your reference layer</td>
+<td style="text-align: left;">The geometric target for the alignment.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>Reference ID</code></td>
+<td style="text-align: left;">unique reference field</td>
+<td style="text-align: left;">Keeps reference features traceable.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>RELEVANT_DISTANCE</code></td>
+<td style="text-align: left;"><code>2</code> to <code>5</code> meters</td>
+<td style="text-align: left;">Limits how far geometries may move.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>PREDICTIONS</code></td>
+<td style="text-align: left;"><code>NO_PREDICTIONS</code> for first scan</td>
+<td style="text-align: left;">Fast first result.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>Prediction Strategy</code></td>
+<td style="text-align: left;"><code>BEST</code> when predictions are enabled</td>
+<td style="text-align: left;">Gives one practical result per feature.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>Full Reference Strategy</code></td>
+<td style="text-align: left;"><code>PREFER_FULL_REFERENCE</code></td>
+<td style="text-align: left;">Prefers candidates that fully match reference coverage.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>REVIEW_PERCENTAGE</code></td>
+<td style="text-align: left;"><code>10</code></td>
+<td style="text-align: left;">Sends larger changes to review when a review layer is used.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>GENERATE_CORRECTION_LAYER</code></td>
+<td style="text-align: left;"><code>False</code> for direct output, <code>True</code> for review</td>
+<td style="text-align: left;">Keeps the output aligned with your workflow.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>LOAD_OUTPUT_LAYERS</code></td>
+<td style="text-align: left;"><code>True</code> for interactive use, <code>False</code> in Model Designer</td>
+<td style="text-align: left;">Keeps model chains clean when the outputs are only intermediate layers.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="steps-in-qgis" class="level2">
+<h2 class="anchored" data-anchor-id="steps-in-qgis">Steps In QGIS</h2>
+<ol type="1">
+<li>Load the thematic layer and the local reference layer in QGIS.</li>
+<li>Open <code>Processing Toolbox</code> -&gt; <code>brdrQ</code> -&gt; <code>Autocorrectborders (BULK)</code>.</li>
+<li>Set <code>Thematic Layer</code> to your thematic layer.</li>
+<li>Set <code>Thematic ID</code> to the unique ID field of the thematic layer.</li>
+<li>Set <code>Reference</code> to <code>LOCREF</code>.</li>
+<li>Set <code>Local reference layer</code> and <code>Reference ID</code>.</li>
+<li>Start with <code>RELEVANT_DISTANCE=2</code> or <code>5</code>, depending on the expected deviation.</li>
+<li>Choose your output workflow:
+<ul>
+<li>direct output: set <code>GENERATE_CORRECTION_LAYER=False</code>;</li>
+<li>review in QGIS: set <code>GENERATE_CORRECTION_LAYER=True</code>.</li>
+</ul></li>
+<li>If you use the algorithm as an intermediate Model Designer step, set <code>LOAD_OUTPUT_LAYERS=False</code>.</li>
+<li>Run the algorithm.</li>
+</ol>
+</section>
+<section id="expected-output" class="level2">
+<h2 class="anchored" data-anchor-id="expected-output">Expected Output</h2>
+<p>The primary output is:</p>
+<ul>
+<li><code>RESULT_DIST_...</code>: the aligned geometries;</li>
+<li><code>DIFF_DIST_...</code>: all differences between original and result;</li>
+<li><code>DIFF_PLUS_DIST_...</code>: geometry added by the alignment;</li>
+<li><code>DIFF_MIN_DIST_...</code>: geometry removed by the alignment.</li>
+</ul>
+<p>If enabled, brdrQ also creates:</p>
+<ul>
+<li><code>CORRECTION_DIST_...</code>: an optional review/workflow layer with <code>brdrq_state</code>.</li>
+</ul>
+<p>You can use <code>RESULT_DIST_...</code> and the <code>DIFF_</code> layers directly. You do not need the <code>CORRECTION_</code> layer unless your workflow includes manual review in QGIS or FeatureAligner.</p>
+<p>When <code>LOAD_OUTPUT_LAYERS=False</code>, these outputs are still returned to QGIS Processing and can be connected to the next Model Designer step. They are just not automatically added to the project layer tree.</p>
+</section>
+<section id="how-to-check-the-result" class="level2">
+<h2 class="anchored" data-anchor-id="how-to-check-the-result">How To Check The Result</h2>
+<p>Start with the difference layers:</p>
+<ul>
+<li>large <code>DIFF_PLUS_</code> or <code>DIFF_MIN_</code> areas can indicate too high a <code>RELEVANT_DISTANCE</code>;</li>
+<li>many tiny differences can be normal when the source data was drawn against a less precise reference;</li>
+<li>unexpected changes far from the reference may indicate a wrong CRS, wrong reference layer, or unsuitable distance.</li>
+</ul>
+<p>Then inspect the result layer:</p>
+<ul>
+<li>check whether the result follows the intended reference boundaries;</li>
+<li>compare a few typical features and a few edge cases;</li>
+<li>verify that feature IDs are still traceable.</li>
+</ul>
+<p>If you used the review workflow, inspect <code>brdrq_state</code> in the <code>CORRECTION_DIST_...</code> layer:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><code>brdrq_state</code></th>
+<th style="text-align: left;">What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>not_changed</code></td>
+<td style="text-align: left;">Usually no action needed.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>auto_updated</code></td>
+<td style="text-align: left;">Check by sample or according to your QA rules.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>to_review</code></td>
+<td style="text-align: left;">Inspect in QGIS or FeatureAligner before accepting.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>to_update</code></td>
+<td style="text-align: left;">Handle manually or use FeatureAligner as a starting point.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="when-to-use-predictions" class="level2">
+<h2 class="anchored" data-anchor-id="when-to-use-predictions">When To Use Predictions</h2>
+<p>Use <code>PREDICTIONS=NO_PREDICTIONS</code> for a first fast scan. This gives a quick result at the configured <code>RELEVANT_DISTANCE</code>.</p>
+<p>Switch to <code>PREDICTIONS=PREDICTIONS</code> when:</p>
+<ul>
+<li>the result is unstable or ambiguous;</li>
+<li>you want brdr evaluations such as <code>prediction_unique</code> or <code>to_check_prediction_multi</code>;</li>
+<li>you want to compare candidate distances before accepting an alignment.</li>
+</ul>
+<p>Use <code>Prediction Strategy=ALL</code> only for analysis. In that mode, brdrQ does not create a <code>CORRECTION_</code> review layer because the output contains all candidate predictions instead of one selected result per feature.</p>
+</section>
+<section id="common-pitfalls" class="level2">
+<h2 class="anchored" data-anchor-id="common-pitfalls">Common Pitfalls</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Problem</th>
+<th style="text-align: left;">Likely cause</th>
+<th style="text-align: left;">What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Output is empty or wrong</td>
+<td style="text-align: left;">CRS mismatch or non-projected CRS</td>
+<td style="text-align: left;">Use the same projected CRS in meters for both layers.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Processing is slow</td>
+<td style="text-align: left;">Large reference layer without spatial index</td>
+<td style="text-align: left;">Create a spatial index or store the layer locally.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Too many large changes</td>
+<td style="text-align: left;"><code>RELEVANT_DISTANCE</code> is too high</td>
+<td style="text-align: left;">Lower the distance and rerun.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Too little alignment</td>
+<td style="text-align: left;"><code>RELEVANT_DISTANCE</code> is too low</td>
+<td style="text-align: left;">Increase gradually, for example from <code>2</code> to <code>5</code>.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Review layer not created</td>
+<td style="text-align: left;"><code>GENERATE_CORRECTION_LAYER=False</code> or <code>Prediction Strategy=ALL</code></td>
+<td style="text-align: left;">Use direct output, or enable the review layer with a one-result strategy such as <code>BEST</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Model run creates too many layers in QGIS</td>
+<td style="text-align: left;"><code>LOAD_OUTPUT_LAYERS=True</code></td>
+<td style="text-align: left;">Set <code>LOAD_OUTPUT_LAYERS=False</code> for intermediate model steps.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Results are hard to trace</td>
+<td style="text-align: left;">Non-unique thematic ID</td>
+<td style="text-align: left;">Fix the ID field before running the tool.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="next-steps" class="level2">
+<h2 class="anchored" data-anchor-id="next-steps">Next Steps</h2>
+<p>After this workflow:</p>
+<ul>
+<li>use <a href="./autocorrectborders.html">Autocorrectborders</a> for detailed parameter explanations;</li>
+<li>use <a href="./featurealigner.html">FeatureAligner</a> when you want to review individual features;</li>
+<li>use <a href="./qa.html">Q &amp; A</a> when you need help interpreting statuses, warnings, or output fields.</li>
+</ul>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

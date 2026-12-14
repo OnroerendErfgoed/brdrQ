@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.9.38">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -12,51 +12,19 @@
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
 */
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
   width: 0.8em;
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
 </style>
 
@@ -70,14 +38,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <meta name="quarto:offset" content="./">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="site_libs/quarto-html/popper.min.js"></script>
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-6b6957c917596b414ec0b78690761e87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-0bdbf8e7021371dae73e9fa31e16f5e4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-582f0945079adf53b2d6386d0429ddc7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -129,7 +98,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   }
 </style>
 
-</head><body class="nav-fixed quarto-light"><div id="lang-switcher-fixed" aria-label="Language switcher">
+</head><body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><div id="lang-switcher-fixed" aria-label="Language switcher">
   <a id="lang-en-link" href="./index.html">EN</a>
   <span class="sep">|</span>
   <a id="lang-nl-link" href="./nl/index.html">NL</a>
@@ -233,7 +202,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a href="./index.html" class="navbar-brand navbar-brand-logo">
@@ -244,8 +213,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <span class="navbar-title">brdrQ - Aligning borders with QGIS</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -255,16 +223,46 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span class="menu-text">Home</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="./featurealigner.html"> 
-<span class="menu-text">FeatureAligner</span></a>
+    <a class="nav-link" href="./getting-started.html"> 
+<span class="menu-text">Getting started</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="./autocorrectborders.html"> 
-<span class="menu-text">Autocorrectborders (BULK)</span></a>
+    <a class="nav-link" href="./concepts.html"> 
+<span class="menu-text">Concepts</span></a>
   </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-tools" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Tools</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-tools">    
+        <li>
+    <a class="dropdown-item" href="./autocorrectborders.html">
+ <span class="dropdown-text">Autocorrectborders (bulk)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./featurealigner.html">
+ <span class="dropdown-text">FeatureAligner</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./autoupdateborders.html">
+ <span class="dropdown-text">GRB Updater (bulk, Flanders)</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-how-to" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">How-to</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-how-to">    
+        <li>
+    <a class="dropdown-item" href="./howto-align-local-reference.html">
+ <span class="dropdown-text">Align to local reference</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
-    <a class="nav-link" href="./autoupdateborders.html"> 
-<span class="menu-text">GRB Updater (BULK - Flanders specific)</span></a>
+    <a class="nav-link" href="./output-attributes.html"> 
+<span class="menu-text">Output attributes</span></a>
   </li>  
   <li class="nav-item">
     <a class="nav-link active" href="./qa.html" aria-current="page"> 
@@ -274,6 +272,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
 </header>
@@ -282,27 +281,36 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <!-- sidebar -->
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
     <h2 id="toc-title">On this page</h2>
    
   <ul>
   <li><a href="#faq" id="toc-faq" class="nav-link active" data-scroll-target="#faq">FAQ</a>
   <ul class="collapse">
   <li><a href="#q-does-brdrq-modify-the-original-data" id="toc-q-does-brdrq-modify-the-original-data" class="nav-link" data-scroll-target="#q-does-brdrq-modify-the-original-data"><strong>Q: Does brdrQ modify the original data?</strong></a></li>
+  <li><a href="#q-do-i-have-to-use-the-correction_-layer" id="toc-q-do-i-have-to-use-the-correction_-layer" class="nav-link" data-scroll-target="#q-do-i-have-to-use-the-correction_-layer"><strong>Q: Do I have to use the <code>CORRECTION_</code> layer?</strong></a></li>
+  <li><a href="#q-can-i-use-autocorrectborders-or-autoupdateborders-in-model-designer-without-loading-all-intermediate-layers-in-qgis" id="toc-q-can-i-use-autocorrectborders-or-autoupdateborders-in-model-designer-without-loading-all-intermediate-layers-in-qgis" class="nav-link" data-scroll-target="#q-can-i-use-autocorrectborders-or-autoupdateborders-in-model-designer-without-loading-all-intermediate-layers-in-qgis"><strong>Q: Can I use Autocorrectborders or AutoUpdateBorders in Model Designer without loading all intermediate layers in QGIS?</strong></a></li>
   <li><a href="#q-what-types-of-geometries-are-supported" id="toc-q-what-types-of-geometries-are-supported" class="nav-link" data-scroll-target="#q-what-types-of-geometries-are-supported"><strong>Q: What types of geometries are supported?</strong></a></li>
   <li><a href="#q-is-brdrq-compatible-with-both-qgis-3-and-qgis-4" id="toc-q-is-brdrq-compatible-with-both-qgis-3-and-qgis-4" class="nav-link" data-scroll-target="#q-is-brdrq-compatible-with-both-qgis-3-and-qgis-4"><strong>Q: Is brdrQ compatible with both QGIS 3 and QGIS 4?</strong></a></li>
   <li><a href="#q-my-local-reference-layer-seems-to-slow-down-brdrq.-what-can-i-do-about-it" id="toc-q-my-local-reference-layer-seems-to-slow-down-brdrq.-what-can-i-do-about-it" class="nav-link" data-scroll-target="#q-my-local-reference-layer-seems-to-slow-down-brdrq.-what-can-i-do-about-it"><strong>Q: My ‘local’ reference layer seems to slow down brdrQ. What can I do about it?</strong></a></li>
+  <li><a href="#q-what-do-the-values-in-brdrq_state-mean" id="toc-q-what-do-the-values-in-brdrq_state-mean" class="nav-link" data-scroll-target="#q-what-do-the-values-in-brdrq_state-mean"><strong>Q: What do the values in <code>brdrq_state</code> mean?</strong></a></li>
+  <li><a href="#q-why-is-brdr_evaluation-always-not_evaluated" id="toc-q-why-is-brdr_evaluation-always-not_evaluated" class="nav-link" data-scroll-target="#q-why-is-brdr_evaluation-always-not_evaluated"><strong>Q: Why is <code>brdr_evaluation</code> always <code>not_evaluated</code>?</strong></a></li>
+  <li><a href="#q-can-i-use-brdr-or-autocorrectborders-from-fme" id="toc-q-can-i-use-brdr-or-autocorrectborders-from-fme" class="nav-link" data-scroll-target="#q-can-i-use-brdr-or-autocorrectborders-from-fme"><strong>Q: Can I use brdr or Autocorrectborders from FME?</strong></a></li>
   </ul></li>
-  <li><a href="#warningserrors" id="toc-warningserrors" class="nav-link" data-scroll-target="#warningserrors">Warnings/Errors</a>
+  <li><a href="#warnings-and-errors" id="toc-warnings-and-errors" class="nav-link" data-scroll-target="#warnings-and-errors">Warnings and errors</a>
   <ul class="collapse">
-  <li><a href="#installation-error" id="toc-installation-error" class="nav-link" data-scroll-target="#installation-error">Installation error</a></li>
-  <li><a href="#crs-error" id="toc-crs-error" class="nav-link" data-scroll-target="#crs-error">CRS error</a></li>
+  <li><a href="#installation-problems" id="toc-installation-problems" class="nav-link" data-scroll-target="#installation-problems">Installation problems</a></li>
+  <li><a href="#crs-errors" id="toc-crs-errors" class="nav-link" data-scroll-target="#crs-errors">CRS errors</a></li>
+  <li><a href="#thematic-id-is-empty-or-not-unique" id="toc-thematic-id-is-empty-or-not-unique" class="nav-link" data-scroll-target="#thematic-id-is-empty-or-not-unique">“Thematic ID … is empty or not unique”</a></li>
+  <li><a href="#the-area-of-all-unioned-thematic-geometries-is-bigger-than-threshold" id="toc-the-area-of-all-unioned-thematic-geometries-is-bigger-than-threshold" class="nav-link" data-scroll-target="#the-area-of-all-unioned-thematic-geometries-is-bigger-than-threshold">“The area of all unioned thematic geometries is bigger than threshold”</a></li>
+  <li><a href="#the-reference-could-not-be-loaded" id="toc-the-reference-could-not-be-loaded" class="nav-link" data-scroll-target="#the-reference-could-not-be-loaded">The reference could not be loaded</a></li>
+  <li><a href="#work-folder-is-not-writable" id="toc-work-folder-is-not-writable" class="nav-link" data-scroll-target="#work-folder-is-not-writable">“Work folder … is not writable”</a></li>
   </ul></li>
   </ul>
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content">
+<main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
@@ -328,7 +336,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h1>FAQ</h1>
 <section id="q-does-brdrq-modify-the-original-data" class="level2">
 <h2 class="anchored" data-anchor-id="q-does-brdrq-modify-the-original-data"><strong>Q: Does brdrQ modify the original data?</strong></h2>
-<p>A: When using Autocorrectborders or Autoupdateborders, the original data is not affected and an new layer is returned. When using the FeatureAligner, the data in the selected layer can be changed by saving the predicted geometry</p>
+<p>A: When using Autocorrectborders or Autoupdateborders, the original data is not affected and one or more new output layers are returned. When using FeatureAligner, the data in the selected layer can be changed by saving the predicted geometry.</p>
+</section>
+<section id="q-do-i-have-to-use-the-correction_-layer" class="level2">
+<h2 class="anchored" data-anchor-id="q-do-i-have-to-use-the-correction_-layer"><strong>Q: Do I have to use the <code>CORRECTION_</code> layer?</strong></h2>
+<p>A: No.&nbsp;The bulk tools calculate <code>RESULT_</code> and <code>DIFF_</code> layers as primary output. Use those directly when your own workflow or downstream process only needs the aligned geometry and the differences.</p>
+<p>The <code>CORRECTION_</code> layer is an optional review/workflow layer. Enable it when you want brdrQ to add <code>brdrq_state</code> and prepare features for manual follow-up in QGIS or FeatureAligner. Disable <code>GENERATE_CORRECTION_LAYER</code> when that extra layer is not useful.</p>
+</section>
+<section id="q-can-i-use-autocorrectborders-or-autoupdateborders-in-model-designer-without-loading-all-intermediate-layers-in-qgis" class="level2">
+<h2 class="anchored" data-anchor-id="q-can-i-use-autocorrectborders-or-autoupdateborders-in-model-designer-without-loading-all-intermediate-layers-in-qgis"><strong>Q: Can I use Autocorrectborders or AutoUpdateBorders in Model Designer without loading all intermediate layers in QGIS?</strong></h2>
+<p>A: Yes. Set <code>LOAD_OUTPUT_LAYERS=False</code> when the algorithm is used as an intermediate step in a QGIS model. The <code>RESULT_</code>, <code>DIFF_</code>, and optional <code>CORRECTION_</code> outputs are still created and returned to Processing, so the next model step can consume them. They are just not automatically added to the QGIS project/layer tree.</p>
+<p>This is different from <code>SHOW_INTERMEDIATE_LAYERS</code>, which controls extra diagnostic processor layers, and from <code>GENERATE_CORRECTION_LAYER</code>, which controls whether the optional <code>CORRECTION_</code> review/workflow layer is created.</p>
 </section>
 <section id="q-what-types-of-geometries-are-supported" class="level2">
 <h2 class="anchored" data-anchor-id="q-what-types-of-geometries-are-supported"><strong>Q: What types of geometries are supported?</strong></h2>
@@ -350,18 +368,76 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Click the Create Spatial Index button. (If the button is greyed out, an index is already present).</li>
 </ul>
 </section>
+<section id="q-what-do-the-values-in-brdrq_state-mean" class="level2">
+<h2 class="anchored" data-anchor-id="q-what-do-the-values-in-brdrq_state-mean"><strong>Q: What do the values in <code>brdrq_state</code> mean?</strong></h2>
+<p>A: <code>brdrq_state</code> is a brdrQ workflow status in the optional <code>CORRECTION_</code> layer. It is not a brdr evaluation score.</p>
+<ul>
+<li><code>not_changed</code>: the feature is considered unchanged.</li>
+<li><code>auto_updated</code>: brdrQ found a usable result and automatically wrote the geometry into the correction layer.</li>
+<li><code>to_review</code>: a result or proposal exists, but the feature needs review.</li>
+<li><code>to_update</code>: no automatically applicable result could be determined; the original geometry remains visible and the user must handle it further.</li>
+<li><code>manual_updated</code>: a user selected and saved a predicted geometry in FeatureAligner with <code>Save Geometry</code>.</li>
+<li><code>none</code>: technical initial value; it should normally not remain as final output.</li>
+</ul>
 </section>
-<section id="warningserrors" class="level1">
-<h1>Warnings/Errors</h1>
-<section id="installation-error" class="level2">
-<h2 class="anchored" data-anchor-id="installation-error">Installation error</h2>
-<p>A: brdrQ needs brdr to do the processing. The right version of brdr will be installed automatically when installing brdrQ. In some cases this automatic install of brdr can fail. A solution is to install the specific version of brdr manually into your QGIS environment:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>pip install <span class="op">--</span>user brdr<span class="op">==</span>x.x.x</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>(where x.x.x is the specific version of brdr that is used by your brdrQ)</p>
+<section id="q-why-is-brdr_evaluation-always-not_evaluated" class="level2">
+<h2 class="anchored" data-anchor-id="q-why-is-brdr_evaluation-always-not_evaluated"><strong>Q: Why is <code>brdr_evaluation</code> always <code>not_evaluated</code>?</strong></h2>
+<p>A: <code>brdr_evaluation</code> comes from the evaluation phase of the underlying <code>brdr</code> library. With <code>PREDICTIONS=NO_PREDICTIONS</code>, Autocorrectborders performs a quick calculation for the configured relevant distance without fully evaluating and selecting all candidate predictions. In that workflow, <code>not_evaluated</code> is normal.</p>
+<p>Choose <code>PREDICTIONS=PREDICTIONS</code> if you need evaluations such as <code>prediction_unique</code>, <code>to_check_prediction_multi</code>, or <code>no_change</code>. That full scan is slower.</p>
 </section>
-<section id="crs-error" class="level2">
-<h2 class="anchored" data-anchor-id="crs-error">CRS error</h2>
-<p>A: Please check if the CRS is set on the thematic layer and reference layer, and they use the same projected CRS (in units: meter)</p>
+<section id="q-can-i-use-brdr-or-autocorrectborders-from-fme" class="level2">
+<h2 class="anchored" data-anchor-id="q-can-i-use-brdr-or-autocorrectborders-from-fme"><strong>Q: Can I use brdr or Autocorrectborders from FME?</strong></h2>
+<p>A: For FME or other ETL software, the recommended approach is to call the Python library <code>brdr</code> directly, for example through an FME PythonCaller or a custom transformer. Autocorrectborders is the QGIS Processing wrapper around <code>brdr</code>; it is useful inside QGIS, but it makes an FME integration depend on QGIS.</p>
+<p>The bulk functionality can be reproduced with direct <code>brdr</code> calls and the same conceptual parameters, such as thematic geometry, reference geometry, relevant distance, and prediction/evaluation strategy. There is no separate brdrQ API that FME needs to call.</p>
+</section>
+</section>
+<section id="warnings-and-errors" class="level1">
+<h1>Warnings and errors</h1>
+<section id="installation-problems" class="level2">
+<h2 class="anchored" data-anchor-id="installation-problems">Installation problems</h2>
+<p>At its first start (and after an update that needs a newer <code>brdr</code>), brdrQ installs the Python library <code>brdr</code> and the packages it needs with <code>pip</code>. A progress window shows what is happening.</p>
+<p><strong>“brdrQ dependency updated” / restart QGIS.</strong> This is not an error: the packages were installed, but QGIS still has older versions loaded. Close and reopen QGIS. The brdrQ tools stay disabled until you do.</p>
+<p><strong>The installation fails or stops.</strong> The most common causes:</p>
+<ul>
+<li><em>No internet, or a proxy.</em> pip needs access to <code>https://pypi.org</code>. Behind a company proxy, set the environment variable <code>HTTPS_PROXY</code> (for example <code>http://proxy.example.com:8080</code>) in <code>Settings</code> → <code>Options</code> → <code>System</code> → <code>Environment</code>, restart QGIS and try again.</li>
+<li><em>Cancelled or stalled.</em> pip is stopped after 10 minutes without progress or 30 minutes in total. Restart QGIS to try again.</li>
+<li><em>No rights to write.</em> brdrQ installs into your own user folder, not into the QGIS program folder, so no administrator rights are needed. Some managed PCs block this; ask your IT department.</li>
+</ul>
+<p><strong>Manual installation.</strong> When the automatic installation keeps failing, install <code>brdr</code> yourself with the Python of QGIS. Use the exact version your brdrQ needs: it is shown in the error message and in <code>About brdrQ</code> (brdrQ 1.1.0 uses brdr 0.19.0).</p>
+<ul>
+<li><p>Windows: open the <strong>OSGeo4W Shell</strong> (in the QGIS folder of the Start menu) and run:</p>
+<pre><code>python -m pip install --user brdr==0.19.0</code></pre></li>
+<li><p>macOS and Linux: run the same command with the Python that QGIS uses.</p></li>
+</ul>
+<p>Then restart QGIS.</p>
+<p><strong>Other plugins with their own Python packages (for example qpip).</strong> Some plugins install packages in a folder of your QGIS profile (qpip: <code>python/dependencies</code>) and put it in front of the Python path. brdrQ ignores such folders: it installs <code>brdr</code> and what it needs in its own location, and repairs an earlier installation that relied on them (once, followed by a restart). A <code>brdr</code> copy in such a folder is mentioned in the log (<code>View</code> → <code>Panels</code> → <code>Log Messages</code>, tab <em>brdrQ</em>), but not used.</p>
+<p><strong>“Python still loads brdr x.y.z from …”</strong> An older copy of <code>brdr</code> is found before the new one. Delete the folder named in the message (or run <code>python -m pip uninstall brdr</code> in the OSGeo4W Shell) and restart QGIS.</p>
+</section>
+<section id="crs-errors" class="level2">
+<h2 class="anchored" data-anchor-id="crs-errors">CRS errors</h2>
+<p>brdrQ calculates in meters. The thematic layer must have a CRS, and it must be a <strong>projected</strong> CRS in meters (for example EPSG:31370 or EPSG:3812 in Belgium, EPSG:28992 in the Netherlands). A layer in degrees (for example EPSG:4326) is refused. Reproject it with <code>Vector</code> → <code>Data Management Tools</code> → <code>Reproject Layer</code> and use the new layer.</p>
+<ul>
+<li>The bulk tools reproject a local reference layer to the CRS of the thematic layer.</li>
+<li>FeatureAligner needs the local reference layer in the same CRS as the thematic layer.</li>
+<li>The on-the-fly reference sources only support some CRSs; see <a href="./concepts.html#reference-sources">Reference sources</a>.</li>
+</ul>
+</section>
+<section id="thematic-id-is-empty-or-not-unique" class="level2">
+<h2 class="anchored" data-anchor-id="thematic-id-is-empty-or-not-unique">“Thematic ID … is empty or not unique”</h2>
+<p>Every feature needs a unique, filled-in value in the thematic ID field. The message lists the problem values. Choose another field, or add one with the field calculator (for example with the expression <code>$id</code>), and run again.</p>
+<p>For a local reference layer, features with an empty or duplicate reference ID are skipped, with a warning in the log.</p>
+</section>
+<section id="the-area-of-all-unioned-thematic-geometries-is-bigger-than-threshold" class="level2">
+<h2 class="anchored" data-anchor-id="the-area-of-all-unioned-thematic-geometries-is-bigger-than-threshold">“The area of all unioned thematic geometries is bigger than threshold”</h2>
+<p>On-the-fly reference downloads are limited to 550 km² of thematic area. Download or prepare the reference data for your area once, load it in QGIS and use it with <code>LOCREF</code>. This is also much faster when you run the tool more than once.</p>
+</section>
+<section id="the-reference-could-not-be-loaded" class="level2">
+<h2 class="anchored" data-anchor-id="the-reference-could-not-be-loaded">The reference could not be loaded</h2>
+<p>On-the-fly sources depend on online services (GRB, ADPF, OSM, Belgian and Dutch cadastre). When a service is down or slow, the tool stops with a message. Try again later, or use a local reference layer.</p>
+</section>
+<section id="work-folder-is-not-writable" class="level2">
+<h2 class="anchored" data-anchor-id="work-folder-is-not-writable">“Work folder … is not writable”</h2>
+<p>brdrQ could not write to the work folder and used a temporary folder instead; QGIS removes it when it closes. Choose a folder you can write to in the <code>Work folder</code> parameter. See <a href="./concepts.html#output-location">Output location</a>.</p>
 
 
 </section>
@@ -446,7 +522,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -455,8 +532,69 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           if (link.dataset.originalHref !== undefined) {
             link.href = link.dataset.originalHref;
           }
+          if (!link.classList.contains('no-external-icon')) {
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -470,6 +608,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -632,44 +771,54 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -767,6 +916,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       }
     }
   });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
   </script>
 </div> <!-- /content -->
 

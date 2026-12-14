@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="nl" xml:lang="nl"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Begrippen – brdrQ - Aligning borders with QGIS</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-582f0945079adf53b2d6386d0429ddc7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "Geen resultaten",
+    "search-matching-documents-text": "Gevonden documenten",
+    "search-copy-link-title": "Kopieer link om te zoeken",
+    "search-hide-matches-text": "Extra overeenkomsten verbergen",
+    "search-more-match-text": "meer overeenkomst in dit document",
+    "search-more-matches-text": "meer overeenkomsten in dit document",
+    "search-clear-button-title": "Wissen",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Annuleren",
+    "search-submit-button-title": "Verzenden",
+    "search-label": "Zoeken"
+  }
+}</script>
+<style>
+  #lang-switcher-fixed {
+    position: fixed;
+    top: 4rem;
+    right: 0.75rem;
+    z-index: 2000;
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.85rem;
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 999px;
+    padding: 0.15rem 0.55rem;
+  }
+  #lang-switcher-fixed a {
+    text-decoration: none;
+    font-weight: 600;
+  }
+  #lang-switcher-fixed .sep {
+    margin: 0 0.35rem;
+    opacity: 0.6;
+  }
+</style>
+
+</head><body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Ga naar de hoofdinhoud</a><div id="lang-switcher-fixed" aria-label="Language switcher">
+  <a id="lang-en-link" href="../index.html">EN</a>
+  <span class="sep">|</span>
+  <a id="lang-nl-link" href="../nl/index.html">NL</a>
+</div>
+
+<script>
+  (function () {
+    var switcher = document.getElementById("lang-switcher-fixed");
+    var navbar = document.querySelector(".navbar, #quarto-header .navbar, #quarto-header");
+    function placeBelowNavbar() {
+      if (!switcher) return;
+      var top = 64;
+      if (navbar) {
+        var rect = navbar.getBoundingClientRect();
+        top = Math.max(44, Math.round(rect.bottom + 8));
+      }
+      switcher.style.top = top + "px";
+    }
+    placeBelowNavbar();
+    window.addEventListener("resize", placeBelowNavbar);
+
+    var path = window.location.pathname;
+    var isNlPage = /\/nl(\/|$)/.test(path);
+    var suffix = window.location.search + window.location.hash;
+    var enPath;
+    var nlPath;
+
+    if (/\/nl\//.test(path)) {
+      enPath = path.replace("/nl/", "/");
+      nlPath = path;
+    } else if (/\/nl$/.test(path)) {
+      enPath = path.slice(0, -3) || "/";
+      nlPath = path;
+    } else if (/\/$/.test(path)) {
+      enPath = path + "index.html";
+      nlPath = path + "nl/index.html";
+    } else {
+      var idx = path.lastIndexOf("/");
+      var base = idx >= 0 ? path.slice(0, idx + 1) : "/";
+      var file = idx >= 0 ? path.slice(idx + 1) : path;
+      enPath = path;
+      nlPath = base + "nl/" + file;
+    }
+
+    var en = document.getElementById("lang-en-link");
+    var nl = document.getElementById("lang-nl-link");
+    if (en) en.href = enPath + suffix;
+    if (nl) nl.href = nlPath + suffix;
+
+    function localizePathname(pathname, useNl) {
+      if (useNl) {
+        if (/^\/nl(\/|$)/.test(pathname)) return pathname;
+        return pathname === "/" ? "/nl/index.html" : "/nl" + pathname;
+      }
+      return pathname.replace(/^\/nl(?=\/|$)/, "") || "/";
+    }
+
+    function localizeHref(href, useNl) {
+      if (!href) return href;
+      if (
+        href.startsWith("#") ||
+        href.startsWith("mailto:") ||
+        href.startsWith("tel:") ||
+        href.startsWith("javascript:")
+      ) {
+        return href;
+      }
+
+      var parsed;
+      try {
+        parsed = new URL(href, window.location.href);
+      } catch (_e) {
+        return href;
+      }
+      if (parsed.origin !== window.location.origin) {
+        return href;
+      }
+
+      var localizedPath = localizePathname(parsed.pathname, useNl);
+      return localizedPath + (parsed.search || "") + (parsed.hash || "");
+    }
+
+    // Keep normal navbar navigation within the currently active language.
+    var navLinks = document.querySelectorAll(
+      "#quarto-header .navbar a[href], .navbar a[href]"
+    );
+    navLinks.forEach(function (a) {
+      var original = a.getAttribute("href");
+      var localized = localizeHref(original, isNlPage);
+      if (localized) {
+        a.setAttribute("href", localized);
+      }
+    });
+  })();
+</script>
+
+
+
+
+
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Website">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../static/logo.svg" alt="" class="navbar-logo light-content">
+    <img src="../static/logo.svg" alt="" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="../index.html">
+    <span class="navbar-title">brdrQ - Aligning borders with QGIS</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Schakel navigatie" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../getting-started.html"> 
+<span class="menu-text">Getting started</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../concepts.html"> 
+<span class="menu-text">Concepts</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-tools" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Tools</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-tools">    
+        <li>
+    <a class="dropdown-item" href="../autocorrectborders.html">
+ <span class="dropdown-text">Autocorrectborders (bulk)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../featurealigner.html">
+ <span class="dropdown-text">FeatureAligner</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../autoupdateborders.html">
+ <span class="dropdown-text">GRB Updater (bulk, Flanders)</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-how-to" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">How-to</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-how-to">    
+        <li>
+    <a class="dropdown-item" href="../howto-align-local-reference.html">
+ <span class="dropdown-text">Align to local reference</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="../output-attributes.html"> 
+<span class="menu-text">Output attributes</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../qa.html"> 
+<span class="menu-text">Q &amp; A</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Zoeken"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Op deze pagina</h2>
+   
+  <ul>
+  <li><a href="#thematic-and-reference-layer" id="toc-thematic-and-reference-layer" class="nav-link active" data-scroll-target="#thematic-and-reference-layer">Thematische laag en referentielaag</a></li>
+  <li><a href="#relevant-distance" id="toc-relevant-distance" class="nav-link" data-scroll-target="#relevant-distance">Relevante afstand</a></li>
+  <li><a href="#reference-sources" id="toc-reference-sources" class="nav-link" data-scroll-target="#reference-sources">Referentiebronnen</a></li>
+  <li><a href="#open-domain" id="toc-open-domain" class="nav-link" data-scroll-target="#open-domain">Open domein</a></li>
+  <li><a href="#processor" id="toc-processor" class="nav-link" data-scroll-target="#processor">Processor</a></li>
+  <li><a href="#predictions-and-evaluation" id="toc-predictions-and-evaluation" class="nav-link" data-scroll-target="#predictions-and-evaluation">Predictions en evaluatie</a></li>
+  <li><a href="#results-and-workflow-status" id="toc-results-and-workflow-status" class="nav-link" data-scroll-target="#results-and-workflow-status">Resultaten en workflowstatus</a></li>
+  <li><a href="#metadata-brdr_metadata" id="toc-metadata-brdr_metadata" class="nav-link" data-scroll-target="#metadata-brdr_metadata">Metadata (brdr_metadata)</a></li>
+  <li><a href="#output-location" id="toc-output-location" class="nav-link" data-scroll-target="#output-location">Waar staat mijn uitvoer?</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Begrippen</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Deze pagina legt de ideeën achter alle brdrQ-tools uit. De toolpagina’s verwijzen ernaar, zodat je ze maar één keer hoeft te lezen.</p>
+<section id="thematic-and-reference-layer" class="level2">
+<h2 class="anchored" data-anchor-id="thematic-and-reference-layer">Thematische laag en referentielaag</h2>
+<ul>
+<li>De <strong>thematische laag</strong> is de data die je wil verbeteren, bijvoorbeeld beschermde zones, projectzones of percelen uit een oudere bron. De grenzen zijn met een zekere onnauwkeurigheid getekend.</li>
+<li>De <strong>referentielaag</strong> is de data die je vertrouwt, bijvoorbeeld het GRB of de kadastrale percelen. brdrQ verschuift de grenzen van de thematische laag naar de grenzen van de referentielaag <em>waar dat aannemelijk is</em>, en laat ze ongemoeid waar dat niet zo is.</li>
+</ul>
+<p>Beide lagen moeten aan deze voorwaarden voldoen:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Voorwaarde</th>
+<th style="text-align: left;">Waarom</th>
+<th style="text-align: left;">Wat brdrQ doet als ze niet vervuld is</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Geprojecteerd CRS met eenheden in <strong>meter</strong></td>
+<td style="text-align: left;">Alle afstanden en oppervlaktes zijn in meter.</td>
+<td style="text-align: left;">Een laag zonder CRS of met een geografisch CRS (graden, bijvoorbeeld EPSG:4326) wordt geweigerd. Herprojecteer ze eerst via <code>Vector</code> → <code>Gereedschap voor databeheer</code> → <code>Laag herprojecteren</code>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Een veld met een <strong>unieke ID</strong>, ingevuld voor elk object</td>
+<td style="text-align: left;">brdrQ koppelt elk resultaat via die ID aan het originele object.</td>
+<td style="text-align: left;">De bulktools stoppen en tonen de lege en dubbele ID’s. Bij een lokale referentielaag worden objecten met een lege of dubbele ID overgeslagen, met een waarschuwing.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Geldige geometrieën</td>
+<td style="text-align: left;">Ongeldige geometrieën geven onvoorspelbare resultaten.</td>
+<td style="text-align: left;">brdrQ probeert ze te herstellen; bekijk het logboek.</td>
+</tr>
+</tbody>
+</table>
+<p>De referentiebron wordt gedownload in het CRS van je thematische laag als de dienst dat ondersteunt (zie de tabel hieronder).</p>
+</section>
+<section id="relevant-distance" class="level2">
+<h2 class="anchored" data-anchor-id="relevant-distance">Relevante afstand</h2>
+<p>De <strong>relevante afstand</strong> (in meter) is de belangrijkste parameter. Het is de grootste afstand waarover brdrQ een grens mag verschuiven.</p>
+<ul>
+<li>Delen van je object die <strong>binnen</strong> die afstand van een referentiegrens liggen, worden gezien als tekenonnauwkeurigheid en naar de referentie verschoven.</li>
+<li>Verschillen die <strong>groter</strong> zijn dan die afstand, worden gezien als echte, bedoelde verschillen en blijven behouden.</li>
+</ul>
+<p>Hoe kies je ze?</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Je data</th>
+<th style="text-align: left;">Begin met</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Zorgvuldig getekend op dezelfde of een gelijkaardige referentie</td>
+<td style="text-align: left;">0,5 – 2 m</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Getekend op een oudere referentie of op luchtfoto’s</td>
+<td style="text-align: left;">2 – 5 m</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Ruw getekend, bijvoorbeeld op een papieren kaart of op kleine schaal</td>
+<td style="text-align: left;">5 – 10 m of meer</td>
+</tr>
+</tbody>
+</table>
+<p>Een grotere afstand kan grotere onnauwkeurigheden herstellen, maar heeft ook meer kans om een grens naar de verkeerde referentiegrens te “trekken”. Begin laag en verhoog ze als te veel objecten onveranderd blijven.</p>
+</section>
+<section id="reference-sources" class="level2">
+<h2 class="anchored" data-anchor-id="reference-sources">Referentiebronnen</h2>
+<p>Je kiest de referentiebron met de parameter <code>Reference</code> (bulktools) of in de instellingen van FeatureAligner.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Optie in de lijst</th>
+<th style="text-align: left;">Data</th>
+<th style="text-align: left;">Dekking</th>
+<th style="text-align: left;">Opmerkingen</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>LOCREF</code></td>
+<td style="text-align: left;">Eender welke laag in je project</td>
+<td style="text-align: left;">Waar je laag data heeft</td>
+<td style="text-align: left;">Kies deze optie en vul daarna de lokale referentielaag en haar unieke ID in. Beste keuze voor grote gebieden en voor herhaalbare resultaten.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>BE - GRB - ...</code></td>
+<td style="text-align: left;">GRB, de grootschalige referentiekaart van Vlaanderen: administratieve percelen (<code>ADP</code>), gebouwen (<code>GBG</code>), kunstwerken (<code>KNW</code>), wegen (<code>WBN</code>, <code>WGO</code>) en andere collecties</td>
+<td style="text-align: left;">Vlaanderen</td>
+<td style="text-align: left;">On-the-fly gedownload. Ondersteunde CRS: EPSG:31370 en EPSG:3812. De lijst van collecties komt van de GRB-dienst.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>BE - GRB - Administratieve fiscale percelen: &lt;jaar&gt;</code> (ADPF)</td>
+<td style="text-align: left;">De fiscale percelen van een bepaald jaar</td>
+<td style="text-align: left;">Vlaanderen</td>
+<td style="text-align: left;">De vijf meest recente jaren worden aangeboden.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>OSM - ...</code></td>
+<td style="text-align: left;">OpenStreetMap-gebouwen, landgebruik of straten</td>
+<td style="text-align: left;">Wereldwijd</td>
+<td style="text-align: left;">On-the-fly gedownload. De kwaliteit verschilt per regio.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>BE - Cadastral Parcels</code></td>
+<td style="text-align: left;">Belgische kadastrale percelen (FOD Financiën)</td>
+<td style="text-align: left;">België</td>
+<td style="text-align: left;">Ondersteunde CRS: EPSG:31370, EPSG:3812.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>NL - BRK - ...</code></td>
+<td style="text-align: left;">Nederlandse kadastrale kaart (Kadaster, BRK)</td>
+<td style="text-align: left;">Nederland</td>
+<td style="text-align: left;">Enkel in EPSG:28992 (RD New).</td>
+</tr>
+</tbody>
+</table>
+<p>On-the-fly downloads zijn beperkt tot een oppervlakte van <strong>550 km²</strong> (de unie van alle thematische objecten). Voor grotere gebieden download of maak je de referentiedata één keer en gebruik je ze als <code>LOCREF</code>. Dat is ook sneller als je de tool meer dan eens laat lopen.</p>
+</section>
+<section id="open-domain" class="level2">
+<h2 class="anchored" data-anchor-id="open-domain">Open domein</h2>
+<p>Het <strong>open domein</strong> is het deel van je object dat door geen enkele referentiepolygoon bedekt wordt, bijvoorbeeld een straat of een waterloop tussen percelen. De <code>Open domain strategy</code> bepaalt wat er met die delen gebeurt:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Strategie</th>
+<th style="text-align: left;">Resultaat</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>EXCLUDE</code></td>
+<td style="text-align: left;">Delen in het open domein worden uit het resultaat verwijderd.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>AS_IS</code></td>
+<td style="text-align: left;">Delen in het open domein blijven exact zoals ze waren.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>SNAP_INNER_SIDE</code></td>
+<td style="text-align: left;">Delen in het open domein blijven behouden, maar hun grenzen worden aan de binnenkant langs de referentie gelegd.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>SNAP_ALL_SIDE</code> (standaard)</td>
+<td style="text-align: left;">Delen in het open domein blijven behouden, en hun grenzen worden zowel aan de binnen- als de buitenkant naar de referentie verschoven.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="processor" class="level2">
+<h2 class="anchored" data-anchor-id="processor">Processor</h2>
+<p>De <strong>processor</strong> is de rekenmethode:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Processor</th>
+<th style="text-align: left;">Gebruik hem voor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>AlignerGeometryProcessor</code> (standaard)</td>
+<td style="text-align: left;">De algemene keuze en het aanbevolen startpunt. Bij polygonen of multipolygonen als invoer en polygonen als referentie schakelt hij door naar <code>DieussaertGeometryProcessor</code>. Bij andere geometriecombinaties gebruikt hij <code>NetworkGeometryProcessor</code>. Hij handelt ook controles en speciale gevallen af, zoals een correctieafstand van nul.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>DieussaertGeometryProcessor</code></td>
+<td style="text-align: left;">Gericht op polygon-op-polygoonuitlijning. Op basis van overlap- en oppervlaktedrempels bepaalt hij welke referentiepolygonen volledig, gedeeltelijk of niet worden opgenomen. Vaak sneller voor perceelachtige gegevens.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>NetworkGeometryProcessor</code></td>
+<td style="text-align: left;">Lijnt punten, lijnen of polygoongrenzen uit op een lineair referentienetwerk. Polygoonringen worden opgesplitst in lijnwerk, op referentielijnen en -punten uitgelijnd en daarna opnieuw opgebouwd. Geschikt voor gemengde geometrieën en netwerktoepassingen, meestal met meer rekentijd.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>SnapGeometryProcessor</code></td>
+<td style="text-align: left;">Snapt geometriehoekpunten of segmenten rechtstreeks naar referentielijnen of -hoekpunten. Het resultaat hangt af van de gekozen snapstrategie; kies deze processor als je expliciet snapgedrag nodig hebt.</td>
+</tr>
+</tbody>
+</table>
+<p>Laat de standaardprocessor voor de meeste toepassingen staan. Kies <code>DieussaertGeometryProcessor</code> rechtstreeks voor gerichte polygon-op-polygoonuitlijning, of <code>NetworkGeometryProcessor</code> als netwerkgedrag nodig is voor andere geometriecombinaties.</p>
+<p>De <strong>snap strategy</strong> (<code>ONLY_VERTICES</code>, <code>PREFER_VERTICES</code>, <code>PREFER_ENDS_AND_ANGLES</code>, <code>NO_PREFERENCE</code>) bepaalt of de lijn- en puntprocessors overal op een referentiegrens mogen snappen, of liever op de hoekpunten van de referentie.</p>
+<p>Het <strong>threshold overlap percentage</strong> (standaard 50 %) is een terugvalregel: als brdrQ op basis van de afstanden alleen niet kan beslissen of een referentiepolygoon bij je object hoort, wordt de polygoon opgenomen als minstens dat percentage ervan door je object bedekt wordt.</p>
+</section>
+<section id="predictions-and-evaluation" class="level2">
+<h2 class="anchored" data-anchor-id="predictions-and-evaluation">Predictions en evaluatie</h2>
+<p>Voor één object kunnen verschillende relevante afstanden verschillende resultaten geven. Een <strong>prediction</strong> is een resultaat dat hetzelfde blijft over een bereik van afstanden. brdrQ vindt zo’n <em>stabiel</em> resultaat betrouwbaarder dan een resultaat dat bij elke centimeter verandert.</p>
+<ul>
+<li>Met <code>Use predictions = NO_PREDICTIONS</code> (standaard in Autocorrectborders) berekent brdrQ slechts <strong>één</strong> resultaat, op de relevante afstand die je koos. Dat is snel.</li>
+<li>Met <code>PREDICTIONS</code> berekent brdrQ het resultaat voor elke afstand van 0 tot en met de relevante afstand (in stappen van 10 cm), zoekt de stabiele resultaten en <strong>evalueert</strong> ze. Dat is trager, maar geeft betere resultaten voor moeilijke objecten.</li>
+</ul>
+<p>Als er meer dan één prediction gevonden wordt, bepaalt de <code>Prediction strategy</code> wat er in de uitvoer komt:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Prediction strategy</th>
+<th style="text-align: left;">Uitvoer</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>BEST</code> (standaard)</td>
+<td style="text-align: left;">Alleen de beste prediction per object.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>ALL</code></td>
+<td style="text-align: left;">Alle predictions per object (meer dan één rij per ID). Handig om te analyseren; er wordt geen <code>CORRECTION_</code>-laag gemaakt.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>ORIGINAL</code></td>
+<td style="text-align: left;">De originele geometrie als er twijfel is.</td>
+</tr>
+</tbody>
+</table>
+<p>De <code>Full reference strategy</code> bepaalt hoeveel gewicht brdrQ geeft aan predictions die volledig uit hele referentiepolygonen bestaan (“full reference”), wat meestal een net resultaat betekent:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Full reference strategy</th>
+<th style="text-align: left;">Betekenis</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>ONLY_FULL_REFERENCE</code></td>
+<td style="text-align: left;">Alleen predictions die full reference zijn.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>PREFER_FULL_REFERENCE</code></td>
+<td style="text-align: left;">Eerst full-reference-predictions, andere als die er niet zijn.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>NO_FULL_REFERENCE</code> (standaard)</td>
+<td style="text-align: left;">Geen voorkeur.</td>
+</tr>
+</tbody>
+</table>
+<p>De evaluatie wordt in het veld <code>brdr_evaluation</code> geschreven. Waarden die beginnen met <code>equality_</code> of <code>prediction_unique</code> wijzen op een betrouwbaar resultaat; waarden die beginnen met <code>to_check_</code> betekenen dat iemand ernaar moet kijken. Zonder predictions is de waarde <code>not_evaluated</code>; dat is normaal.</p>
+</section>
+<section id="results-and-workflow-status" class="level2">
+<h2 class="anchored" data-anchor-id="results-and-workflow-status">Resultaten en workflowstatus</h2>
+<p>De bulktools maken nieuwe lagen en wijzigen je invoerlaag nooit:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Laag</th>
+<th style="text-align: left;">Inhoud</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>RESULT_...</code></td>
+<td style="text-align: left;">De uitgelijnde objecten. Dit is het hoofdresultaat.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>DIFF_...</code>, <code>DIFF_PLUS_...</code>, <code>DIFF_MIN_...</code></td>
+<td style="text-align: left;">Wat er bijkwam (+) en wegviel (−) ten opzichte van het origineel. Gebruik dit om de wijzigingen te controleren.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>CORRECTION_...</code> (optioneel)</td>
+<td style="text-align: left;">Een kopie van je laag met het resultaat als geometrie en een workflowstatus per object in <code>brdrq_state</code>. Gebruik ze om het resultaat na te kijken, bijvoorbeeld met FeatureAligner.</td>
+</tr>
+</tbody>
+</table>
+<p><code>brdrq_state</code> vertelt wat er nog moet gebeuren:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><code>brdrq_state</code></th>
+<th style="text-align: left;">Betekenis</th>
+<th style="text-align: left;">Wat doen</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>not_changed</code></td>
+<td style="text-align: left;">Het resultaat is (bijna) gelijk aan het origineel.</td>
+<td style="text-align: left;">Niets.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>auto_updated</code></td>
+<td style="text-align: left;">brdrQ vond een betrouwbaar resultaat en paste het toe.</td>
+<td style="text-align: left;">Niets, of een steekproef controleren.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>to_review</code></td>
+<td style="text-align: left;">brdrQ paste een resultaat toe, maar iemand moet het bevestigen: het resultaat verschilt meer dan het review-percentage (standaard 10 %) van het origineel (symmetrisch verschil), of het is een lijn- of puntresultaat.</td>
+<td style="text-align: left;">Het object nakijken, bijvoorbeeld in FeatureAligner.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>to_update</code></td>
+<td style="text-align: left;">brdrQ vond geen bruikbaar resultaat (een leeg of een onstabiel resultaat); de originele geometrie blijft behouden.</td>
+<td style="text-align: left;">Het object manueel of in FeatureAligner uitlijnen.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>manual_updated</code></td>
+<td style="text-align: left;">Een gebruiker koos en bewaarde een prediction in FeatureAligner.</td>
+<td style="text-align: left;">Niets.</td>
+</tr>
+</tbody>
+</table>
+<p>De originele geometrie wordt bewaard in het veld <code>brdrq_original_wkt</code>, zodat FeatureAligner ze altijd kan tonen en <code>Reset Geometry</code> ze kan terugzetten.</p>
+<p>Zie <a href="../nl/output-attributes.html">Uitvoervelden</a> voor de betekenis van elk veld in deze lagen, en wat je ermee kunt doen.</p>
+</section>
+<section id="metadata-brdr_metadata" class="level2">
+<h2 class="anchored" data-anchor-id="metadata-brdr_metadata">Metadata (brdr_metadata)</h2>
+<p>Elk resultaat kan een veld <code>brdr_metadata</code> krijgen dat beschrijft hoe het gemaakt werd: welke referentie (en welke versie of datum), welke afstand en welke methode. Zo blijft het resultaat traceerbaar, en de <a href="../nl/autoupdateborders.html">GRB Updater</a> gebruikt het later om alleen de objecten bij te werken waarvan de referentie intussen veranderd is.</p>
+<p>Wanneer het toegevoegd wordt:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Tool</th>
+<th style="text-align: left;"><code>brdr_metadata</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Autocorrectborders</td>
+<td style="text-align: left;">Alleen met <code>Add METADATA to output</code> aan.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">AutoUpdateBorders</td>
+<td style="text-align: left;">Altijd: de volgende update heeft het nodig.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">FeatureAligner</td>
+<td style="text-align: left;">Alleen als je laag een veld <code>brdr_metadata</code> heeft (elke <code>CORRECTION_</code>-laag heeft er een). <code>Save Geometry</code> schrijft daar de metadata van het bewaarde resultaat als <code>Add brdr_metadata?</code> aan staat in de instellingen, en maakt het veld leeg als het uit staat (de oude waarde beschrijft de nieuwe geometrie niet meer). <code>Reset Geometry</code> maakt het ook leeg.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="output-location" class="level2">
+<h2 class="anchored" data-anchor-id="output-location">Waar staat mijn uitvoer?</h2>
+<p>Naast de lagen in je project schrijven de bulktools hun uitvoerbestanden en logboek naar een werkmap:</p>
+<pre><code>&lt;werkmap&gt;/&lt;naam van de tool&gt;/&lt;datum en tijd van de run&gt;/</code></pre>
+<ul>
+<li>De standaardwerkmap is <code>brdrQ</code>. Een relatief pad zoals dat wordt in de map van je QGIS-project geplaatst, of in je thuismap als het project nog niet bewaard is.</li>
+<li>Vul een volledig pad in (bijvoorbeeld <code>D:\gis\brdrq_output</code>) om een andere plaats te kiezen.</li>
+<li>Kan er niet in de map geschreven worden, dan gebruikt brdrQ een tijdelijke map en toont een waarschuwing. QGIS verwijdert die tijdelijke map bij het afsluiten.</li>
+</ul>
+<p>Het logboek van elke run toont de exacte map.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Gekopieerd!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Gekopieerd!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollbare code","output":"Scrollbare uitvoer"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

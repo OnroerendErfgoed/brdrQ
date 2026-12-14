@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="nl" xml:lang="nl"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.9.38">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -12,51 +12,19 @@
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
 */
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
   width: 0.8em;
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
 </style>
 
@@ -70,14 +38,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <meta name="quarto:offset" content="../">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-6b6957c917596b414ec0b78690761e87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-0bdbf8e7021371dae73e9fa31e16f5e4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-582f0945079adf53b2d6386d0429ddc7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -129,7 +98,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   }
 </style>
 
-</head><body class="nav-fixed quarto-light"><div id="lang-switcher-fixed" aria-label="Language switcher">
+</head><body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><div id="lang-switcher-fixed" aria-label="Language switcher">
   <a id="lang-en-link" href="../index.html">EN</a>
   <span class="sep">|</span>
   <a id="lang-nl-link" href="../nl/index.html">NL</a>
@@ -233,7 +202,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a href="../index.html" class="navbar-brand navbar-brand-logo">
@@ -244,8 +213,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <span class="navbar-title">brdrQ - Aligning borders with QGIS</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -255,16 +223,46 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span class="menu-text">Home</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="../featurealigner.html"> 
-<span class="menu-text">FeatureAligner</span></a>
+    <a class="nav-link" href="../getting-started.html"> 
+<span class="menu-text">Getting started</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="../autocorrectborders.html"> 
-<span class="menu-text">Autocorrectborders (BULK)</span></a>
+    <a class="nav-link" href="../concepts.html"> 
+<span class="menu-text">Concepts</span></a>
   </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-tools" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Tools</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-tools">    
+        <li>
+    <a class="dropdown-item" href="../autocorrectborders.html">
+ <span class="dropdown-text">Autocorrectborders (bulk)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../featurealigner.html">
+ <span class="dropdown-text">FeatureAligner</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../autoupdateborders.html">
+ <span class="dropdown-text">GRB Updater (bulk, Flanders)</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-how-to" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">How-to</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-how-to">    
+        <li>
+    <a class="dropdown-item" href="../howto-align-local-reference.html">
+ <span class="dropdown-text">Align to local reference</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
-    <a class="nav-link" href="../autoupdateborders.html"> 
-<span class="menu-text">GRB Updater (BULK - Flanders specific)</span></a>
+    <a class="nav-link" href="../output-attributes.html"> 
+<span class="menu-text">Output attributes</span></a>
   </li>  
   <li class="nav-item">
     <a class="nav-link" href="../qa.html"> 
@@ -274,6 +272,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
 </header>
@@ -282,27 +281,36 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <!-- sidebar -->
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
     <h2 id="toc-title">On this page</h2>
    
   <ul>
   <li><a href="#faq" id="toc-faq" class="nav-link active" data-scroll-target="#faq">FAQ</a>
   <ul class="collapse">
   <li><a href="#v-wijzigt-brdrq-de-originele-data" id="toc-v-wijzigt-brdrq-de-originele-data" class="nav-link" data-scroll-target="#v-wijzigt-brdrq-de-originele-data"><strong>V: Wijzigt brdrQ de originele data?</strong></a></li>
+  <li><a href="#v-moet-ik-de-correction_-laag-gebruiken" id="toc-v-moet-ik-de-correction_-laag-gebruiken" class="nav-link" data-scroll-target="#v-moet-ik-de-correction_-laag-gebruiken"><strong>V: Moet ik de <code>CORRECTION_</code>-laag gebruiken?</strong></a></li>
+  <li><a href="#v-kan-ik-autocorrectborders-of-autoupdateborders-in-model-designer-gebruiken-zonder-alle-tussenlagen-in-qgis-te-laden" id="toc-v-kan-ik-autocorrectborders-of-autoupdateborders-in-model-designer-gebruiken-zonder-alle-tussenlagen-in-qgis-te-laden" class="nav-link" data-scroll-target="#v-kan-ik-autocorrectborders-of-autoupdateborders-in-model-designer-gebruiken-zonder-alle-tussenlagen-in-qgis-te-laden"><strong>V: Kan ik Autocorrectborders of AutoUpdateBorders in Model Designer gebruiken zonder alle tussenlagen in QGIS te laden?</strong></a></li>
   <li><a href="#v-welke-types-geometrieen-worden-ondersteund" id="toc-v-welke-types-geometrieen-worden-ondersteund" class="nav-link" data-scroll-target="#v-welke-types-geometrieen-worden-ondersteund"><strong>V: Welke types geometrieen worden ondersteund?</strong></a></li>
   <li><a href="#v-is-brdrq-compatibel-met-zowel-qgis-3-als-qgis-4" id="toc-v-is-brdrq-compatibel-met-zowel-qgis-3-als-qgis-4" class="nav-link" data-scroll-target="#v-is-brdrq-compatibel-met-zowel-qgis-3-als-qgis-4"><strong>V: Is brdrQ compatibel met zowel QGIS 3 als QGIS 4?</strong></a></li>
   <li><a href="#v-mijn-lokale-referentielaag-lijkt-brdrq-te-vertragen.-wat-kan-ik-doen" id="toc-v-mijn-lokale-referentielaag-lijkt-brdrq-te-vertragen.-wat-kan-ik-doen" class="nav-link" data-scroll-target="#v-mijn-lokale-referentielaag-lijkt-brdrq-te-vertragen.-wat-kan-ik-doen"><strong>V: Mijn lokale referentielaag lijkt brdrQ te vertragen. Wat kan ik doen?</strong></a></li>
+  <li><a href="#v-wat-betekenen-de-waarden-in-brdrq_state" id="toc-v-wat-betekenen-de-waarden-in-brdrq_state" class="nav-link" data-scroll-target="#v-wat-betekenen-de-waarden-in-brdrq_state"><strong>V: Wat betekenen de waarden in <code>brdrq_state</code>?</strong></a></li>
+  <li><a href="#v-waarom-is-brdr_evaluation-overal-not_evaluated" id="toc-v-waarom-is-brdr_evaluation-overal-not_evaluated" class="nav-link" data-scroll-target="#v-waarom-is-brdr_evaluation-overal-not_evaluated"><strong>V: Waarom is <code>brdr_evaluation</code> overal <code>not_evaluated</code>?</strong></a></li>
+  <li><a href="#v-kan-ik-brdr-of-autocorrectborders-vanuit-fme-gebruiken" id="toc-v-kan-ik-brdr-of-autocorrectborders-vanuit-fme-gebruiken" class="nav-link" data-scroll-target="#v-kan-ik-brdr-of-autocorrectborders-vanuit-fme-gebruiken"><strong>V: Kan ik brdr of Autocorrectborders vanuit FME gebruiken?</strong></a></li>
   </ul></li>
-  <li><a href="#waarschuwingenfouten" id="toc-waarschuwingenfouten" class="nav-link" data-scroll-target="#waarschuwingenfouten">Waarschuwingen/Fouten</a>
+  <li><a href="#waarschuwingen-en-fouten" id="toc-waarschuwingen-en-fouten" class="nav-link" data-scroll-target="#waarschuwingen-en-fouten">Waarschuwingen en fouten</a>
   <ul class="collapse">
-  <li><a href="#installatiefout" id="toc-installatiefout" class="nav-link" data-scroll-target="#installatiefout">Installatiefout</a></li>
-  <li><a href="#crs-fout" id="toc-crs-fout" class="nav-link" data-scroll-target="#crs-fout">CRS-fout</a></li>
+  <li><a href="#installation-problems" id="toc-installation-problems" class="nav-link" data-scroll-target="#installation-problems">Installatieproblemen</a></li>
+  <li><a href="#crs-fouten" id="toc-crs-fouten" class="nav-link" data-scroll-target="#crs-fouten">CRS-fouten</a></li>
+  <li><a href="#thematic-id-is-empty-or-not-unique" id="toc-thematic-id-is-empty-or-not-unique" class="nav-link" data-scroll-target="#thematic-id-is-empty-or-not-unique">“Thematic ID … is empty or not unique”</a></li>
+  <li><a href="#the-area-of-all-unioned-thematic-geometries-is-bigger-than-threshold" id="toc-the-area-of-all-unioned-thematic-geometries-is-bigger-than-threshold" class="nav-link" data-scroll-target="#the-area-of-all-unioned-thematic-geometries-is-bigger-than-threshold">“The area of all unioned thematic geometries is bigger than threshold”</a></li>
+  <li><a href="#de-referentie-kon-niet-geladen-worden" id="toc-de-referentie-kon-niet-geladen-worden" class="nav-link" data-scroll-target="#de-referentie-kon-niet-geladen-worden">De referentie kon niet geladen worden</a></li>
+  <li><a href="#work-folder-is-not-writable" id="toc-work-folder-is-not-writable" class="nav-link" data-scroll-target="#work-folder-is-not-writable">“Work folder … is not writable”</a></li>
   </ul></li>
   </ul>
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content">
+<main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
@@ -328,7 +336,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h1>FAQ</h1>
 <section id="v-wijzigt-brdrq-de-originele-data" class="level2">
 <h2 class="anchored" data-anchor-id="v-wijzigt-brdrq-de-originele-data"><strong>V: Wijzigt brdrQ de originele data?</strong></h2>
-<p>A: Bij gebruik van Autocorrectborders of Autoupdateborders blijft de originele data ongewijzigd en wordt een nieuwe laag teruggegeven. Bij gebruik van FeatureAligner kan de data in de geselecteerde laag wel wijzigen wanneer je de voorspelde geometrie opslaat.</p>
+<p>A: Bij gebruik van Autocorrectborders of Autoupdateborders blijft de originele data ongewijzigd en worden een of meer nieuwe outputlagen teruggegeven. Bij gebruik van FeatureAligner kan de data in de geselecteerde laag wel wijzigen wanneer je de voorspelde geometrie opslaat.</p>
+</section>
+<section id="v-moet-ik-de-correction_-laag-gebruiken" class="level2">
+<h2 class="anchored" data-anchor-id="v-moet-ik-de-correction_-laag-gebruiken"><strong>V: Moet ik de <code>CORRECTION_</code>-laag gebruiken?</strong></h2>
+<p>A: Nee. De bulktools berekenen <code>RESULT_</code>- en <code>DIFF_</code>-lagen als primaire output. Gebruik die rechtstreeks wanneer je eigen workflow of naverwerking alleen de uitgelijnde geometrie en de verschillen nodig heeft.</p>
+<p>De <code>CORRECTION_</code>-laag is een optionele review-/workflowlaag. Zet ze aan wanneer je wil dat brdrQ <code>brdrq_state</code> toevoegt en features klaarzet voor manuele opvolging in QGIS of FeatureAligner. Zet <code>GENERATE_CORRECTION_LAYER</code> uit wanneer die extra laag niet nuttig is.</p>
+</section>
+<section id="v-kan-ik-autocorrectborders-of-autoupdateborders-in-model-designer-gebruiken-zonder-alle-tussenlagen-in-qgis-te-laden" class="level2">
+<h2 class="anchored" data-anchor-id="v-kan-ik-autocorrectborders-of-autoupdateborders-in-model-designer-gebruiken-zonder-alle-tussenlagen-in-qgis-te-laden"><strong>V: Kan ik Autocorrectborders of AutoUpdateBorders in Model Designer gebruiken zonder alle tussenlagen in QGIS te laden?</strong></h2>
+<p>A: Ja. Zet <code>LOAD_OUTPUT_LAYERS=False</code> wanneer het algoritme als tussenstap in een QGIS-model gebruikt wordt. De <code>RESULT_</code>-, <code>DIFF_</code>- en optionele <code>CORRECTION_</code>-outputs worden nog altijd gemaakt en aan Processing teruggegeven, zodat de volgende modelstap ze kan gebruiken. Ze worden alleen niet automatisch toegevoegd aan het QGIS-project/de lagenlijst.</p>
+<p>Dit is iets anders dan <code>SHOW_INTERMEDIATE_LAYERS</code>, dat extra diagnostische processorlagen toont, en ook iets anders dan <code>GENERATE_CORRECTION_LAYER</code>, dat bepaalt of de optionele <code>CORRECTION_</code> review-/workflowlaag wordt aangemaakt.</p>
 </section>
 <section id="v-welke-types-geometrieen-worden-ondersteund" class="level2">
 <h2 class="anchored" data-anchor-id="v-welke-types-geometrieen-worden-ondersteund"><strong>V: Welke types geometrieen worden ondersteund?</strong></h2>
@@ -350,18 +368,76 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>Klik op <code>Create Spatial Index</code> (als de knop grijs is, bestaat de index al).</li>
 </ul>
 </section>
+<section id="v-wat-betekenen-de-waarden-in-brdrq_state" class="level2">
+<h2 class="anchored" data-anchor-id="v-wat-betekenen-de-waarden-in-brdrq_state"><strong>V: Wat betekenen de waarden in <code>brdrq_state</code>?</strong></h2>
+<p>A: <code>brdrq_state</code> is een workflowstatus van brdrQ in de optionele <code>CORRECTION_</code>-laag. Het is geen inhoudelijke brdr-evaluatiescore.</p>
+<ul>
+<li><code>not_changed</code>: de feature wordt als ongewijzigd beschouwd.</li>
+<li><code>auto_updated</code>: brdrQ heeft een bruikbaar resultaat gevonden en de geometrie automatisch in de correctielaag geplaatst.</li>
+<li><code>to_review</code>: er is een resultaat of voorstel, maar de feature moet nagekeken worden.</li>
+<li><code>to_update</code>: er kon geen automatisch toepasbaar resultaat worden bepaald; de originele geometrie blijft zichtbaar en de gebruiker moet verder behandelen.</li>
+<li><code>manual_updated</code>: een gebruiker heeft in FeatureAligner een voorspelde geometrie gekozen en opgeslagen met <code>Save Geometry</code>.</li>
+<li><code>none</code>: technische beginwaarde; hoort normaal niet als eindstatus in output te blijven staan.</li>
+</ul>
 </section>
-<section id="waarschuwingenfouten" class="level1">
-<h1>Waarschuwingen/Fouten</h1>
-<section id="installatiefout" class="level2">
-<h2 class="anchored" data-anchor-id="installatiefout">Installatiefout</h2>
-<p>A: brdrQ heeft brdr nodig voor de verwerking. De juiste versie van brdr wordt normaal automatisch geinstalleerd bij installatie van brdrQ. In sommige gevallen mislukt die automatische installatie. Een oplossing is om de juiste brdr-versie manueel te installeren in je QGIS-omgeving:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>pip install <span class="op">--</span>user brdr<span class="op">==</span>x.x.x</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>(waar <code>x.x.x</code> de specifieke versie van brdr is die door jouw brdrQ gebruikt wordt)</p>
+<section id="v-waarom-is-brdr_evaluation-overal-not_evaluated" class="level2">
+<h2 class="anchored" data-anchor-id="v-waarom-is-brdr_evaluation-overal-not_evaluated"><strong>V: Waarom is <code>brdr_evaluation</code> overal <code>not_evaluated</code>?</strong></h2>
+<p>A: <code>brdr_evaluation</code> komt uit de evaluatiefase van de onderliggende <code>brdr</code>-bibliotheek. Bij <code>PREDICTIONS=NO_PREDICTIONS</code> voert Autocorrectborders een snelle berekening uit voor de opgegeven relevante afstand, zonder volledige evaluatie en selectie van alle kandidaatvoorspellingen. In die workflow is <code>not_evaluated</code> dus normaal.</p>
+<p>Kies <code>PREDICTIONS=PREDICTIONS</code> als je evaluaties zoals <code>prediction_unique</code>, <code>to_check_prediction_multi</code> of <code>no_change</code> wil zien. Hou er rekening mee dat die full scan trager is.</p>
 </section>
-<section id="crs-fout" class="level2">
-<h2 class="anchored" data-anchor-id="crs-fout">CRS-fout</h2>
-<p>A: Controleer of de CRS ingesteld is op zowel thematische laag als referentielaag, en of beide dezelfde geprojecteerde CRS gebruiken (eenheid: meter).</p>
+<section id="v-kan-ik-brdr-of-autocorrectborders-vanuit-fme-gebruiken" class="level2">
+<h2 class="anchored" data-anchor-id="v-kan-ik-brdr-of-autocorrectborders-vanuit-fme-gebruiken"><strong>V: Kan ik brdr of Autocorrectborders vanuit FME gebruiken?</strong></h2>
+<p>A: Voor FME of andere ETL-software is het aanbevolen om de Python-bibliotheek <code>brdr</code> rechtstreeks aan te roepen, bijvoorbeeld via een FME PythonCaller of een custom transformer. Autocorrectborders is de QGIS Processing-verpakking rond <code>brdr</code>; die is handig binnen QGIS, maar maakt een FME-integratie afhankelijk van QGIS.</p>
+<p>De bulkfunctionaliteit kan inhoudelijk gereproduceerd worden met rechtstreekse <code>brdr</code>-calls en dezelfde conceptuele parameters, zoals thematische geometrie, referentiegeometrie, relevante afstand en prediction-/evaluatiestrategie. Er is geen aparte brdrQ-API die je vanuit FME moet aanspreken.</p>
+</section>
+</section>
+<section id="waarschuwingen-en-fouten" class="level1">
+<h1>Waarschuwingen en fouten</h1>
+<section id="installation-problems" class="level2">
+<h2 class="anchored" data-anchor-id="installation-problems">Installatieproblemen</h2>
+<p>Bij de eerste start (en na een update die een nieuwere <code>brdr</code> nodig heeft) installeert brdrQ de Python-bibliotheek <code>brdr</code> en de pakketten die ze nodig heeft met <code>pip</code>. Een voortgangsvenster toont wat er gebeurt.</p>
+<p><strong>“brdrQ dependency updated” / herstart QGIS.</strong> Dit is geen fout: de pakketten zijn geïnstalleerd, maar QGIS heeft nog oudere versies geladen. Sluit QGIS en open het opnieuw. Tot dan blijven de brdrQ-tools uitgeschakeld.</p>
+<p><strong>De installatie mislukt of stopt.</strong> De meest voorkomende oorzaken:</p>
+<ul>
+<li><em>Geen internet, of een proxy.</em> pip heeft toegang nodig tot <code>https://pypi.org</code>. Achter een bedrijfsproxy stel je de omgevingsvariabele <code>HTTPS_PROXY</code> in (bijvoorbeeld <code>http://proxy.voorbeeld.be:8080</code>) via <code>Extra</code> → <code>Opties</code> → <code>Systeem</code> → <code>Omgeving</code>, herstart je QGIS en probeer je opnieuw.</li>
+<li><em>Geannuleerd of vastgelopen.</em> pip wordt gestopt na 10 minuten zonder voortgang of na 30 minuten in totaal. Herstart QGIS om opnieuw te proberen.</li>
+<li><em>Geen schrijfrechten.</em> brdrQ installeert in je eigen gebruikersmap, niet in de programmamap van QGIS, dus administratorrechten zijn niet nodig. Sommige beheerde pc’s blokkeren dit; vraag het aan je IT-dienst.</li>
+</ul>
+<p><strong>Manuele installatie.</strong> Blijft de automatische installatie mislukken, installeer <code>brdr</code> dan zelf met de Python van QGIS. Gebruik de exacte versie die je brdrQ nodig heeft: die staat in de foutmelding en in <code>About brdrQ</code> (brdrQ 1.1.0 gebruikt brdr 0.19.0).</p>
+<ul>
+<li><p>Windows: open de <strong>OSGeo4W Shell</strong> (in de QGIS-map van het Startmenu) en voer uit:</p>
+<pre><code>python -m pip install --user brdr==0.19.0</code></pre></li>
+<li><p>macOS en Linux: voer hetzelfde commando uit met de Python die QGIS gebruikt.</p></li>
+</ul>
+<p>Herstart daarna QGIS.</p>
+<p><strong>Andere plugins met eigen Python-pakketten (bijvoorbeeld qpip).</strong> Sommige plugins installeren pakketten in een map van je QGIS-profiel (qpip: <code>python/dependencies</code>) en zetten die vooraan in het Python-pad. brdrQ negeert zulke mappen: het installeert <code>brdr</code> en wat het nodig heeft op zijn eigen plaats, en herstelt een eerdere installatie die erop steunde (één keer, gevolgd door een herstart). Een kopie van <code>brdr</code> in zo’n map wordt vermeld in het logboek (<code>Beeld</code> → <code>Panelen</code> → <code>Logberichten</code>, tabblad <em>brdrQ</em>), maar niet gebruikt.</p>
+<p><strong>“Python still loads brdr x.y.z from …”</strong> Er wordt een oudere kopie van <code>brdr</code> gevonden vóór de nieuwe. Verwijder de map die in de melding staat (of voer <code>python -m pip uninstall brdr</code> uit in de OSGeo4W Shell) en herstart QGIS.</p>
+</section>
+<section id="crs-fouten" class="level2">
+<h2 class="anchored" data-anchor-id="crs-fouten">CRS-fouten</h2>
+<p>brdrQ rekent in meter. De thematische laag moet een CRS hebben, en dat moet een <strong>geprojecteerd</strong> CRS in meter zijn (bijvoorbeeld EPSG:31370 of EPSG:3812 in België, EPSG:28992 in Nederland). Een laag in graden (bijvoorbeeld EPSG:4326) wordt geweigerd. Herprojecteer ze via <code>Vector</code> → <code>Gereedschap voor databeheer</code> → <code>Laag herprojecteren</code> en gebruik de nieuwe laag.</p>
+<ul>
+<li>De bulktools herprojecteren een lokale referentielaag naar het CRS van de thematische laag.</li>
+<li>FeatureAligner heeft de lokale referentielaag nodig in hetzelfde CRS als de thematische laag.</li>
+<li>De on-the-fly referentiebronnen ondersteunen maar enkele CRS’en; zie <a href="../nl/concepts.html#reference-sources">Referentiebronnen</a>.</li>
+</ul>
+</section>
+<section id="thematic-id-is-empty-or-not-unique" class="level2">
+<h2 class="anchored" data-anchor-id="thematic-id-is-empty-or-not-unique">“Thematic ID … is empty or not unique”</h2>
+<p>Elk object heeft een unieke, ingevulde waarde nodig in het thematische ID-veld. De melding toont de probleemwaarden. Kies een ander veld, of voeg er een toe met de veldberekening (bijvoorbeeld met de expressie <code>$id</code>), en voer opnieuw uit.</p>
+<p>Bij een lokale referentielaag worden objecten met een lege of dubbele referentie-ID overgeslagen, met een waarschuwing in het logboek.</p>
+</section>
+<section id="the-area-of-all-unioned-thematic-geometries-is-bigger-than-threshold" class="level2">
+<h2 class="anchored" data-anchor-id="the-area-of-all-unioned-thematic-geometries-is-bigger-than-threshold">“The area of all unioned thematic geometries is bigger than threshold”</h2>
+<p>On-the-fly referentiedownloads zijn beperkt tot 550 km² thematische oppervlakte. Download of maak de referentiedata voor je gebied één keer, laad ze in QGIS en gebruik ze met <code>LOCREF</code>. Dat is ook veel sneller als je de tool meer dan eens laat lopen.</p>
+</section>
+<section id="de-referentie-kon-niet-geladen-worden" class="level2">
+<h2 class="anchored" data-anchor-id="de-referentie-kon-niet-geladen-worden">De referentie kon niet geladen worden</h2>
+<p>On-the-fly bronnen hangen af van online diensten (GRB, ADPF, OSM, Belgisch en Nederlands kadaster). Ligt een dienst plat of is hij traag, dan stopt de tool met een melding. Probeer later opnieuw, of gebruik een lokale referentielaag.</p>
+</section>
+<section id="work-folder-is-not-writable" class="level2">
+<h2 class="anchored" data-anchor-id="work-folder-is-not-writable">“Work folder … is not writable”</h2>
+<p>brdrQ kon niet in de werkmap schrijven en gebruikte een tijdelijke map; QGIS verwijdert die bij het afsluiten. Kies in de parameter <code>Work folder</code> een map waarin je kan schrijven. Zie <a href="../nl/concepts.html#output-location">Waar staat mijn uitvoer?</a>.</p>
 
 
 </section>
@@ -446,7 +522,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -455,8 +532,69 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           if (link.dataset.originalHref !== undefined) {
             link.href = link.dataset.originalHref;
           }
+          if (!link.classList.contains('no-external-icon')) {
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -470,6 +608,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -632,44 +771,54 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -767,6 +916,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       }
     }
   });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
   </script>
 </div> <!-- /content -->
 

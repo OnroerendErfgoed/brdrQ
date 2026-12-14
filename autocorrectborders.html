@@ -2,20 +2,23 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.9.38">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>autocorrectborders – brdrQ - Aligning borders with QGIS</title>
+<title>Autocorrectborders – brdrQ - Aligning borders with QGIS</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
 */
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -70,14 +73,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <meta name="quarto:offset" content="./">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="site_libs/quarto-html/popper.min.js"></script>
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-6b6957c917596b414ec0b78690761e87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-0bdbf8e7021371dae73e9fa31e16f5e4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-582f0945079adf53b2d6386d0429ddc7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="site_libs/quarto-contrib/videojs/video.min.js"></script>
 <link href="site_libs/quarto-contrib/videojs/video-js.css" rel="stylesheet">
 <script id="quarto-search-options" type="application/json">{
@@ -131,7 +135,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   }
 </style>
 
-</head><body class="nav-fixed quarto-light"><div id="lang-switcher-fixed" aria-label="Language switcher">
+</head><body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><div id="lang-switcher-fixed" aria-label="Language switcher">
   <a id="lang-en-link" href="./index.html">EN</a>
   <span class="sep">|</span>
   <a id="lang-nl-link" href="./nl/index.html">NL</a>
@@ -228,35 +232,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   })();
 </script>
 
-  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
-
-<script type="text/javascript">
-const typesetMath = (el) => {
-  if (window.MathJax) {
-    // MathJax Typeset
-    window.MathJax.typeset([el]);
-  } else if (window.katex) {
-    // KaTeX Render
-    var mathElements = el.getElementsByClassName("math");
-    var macros = [];
-    for (var i = 0; i < mathElements.length; i++) {
-      var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
-        window.katex.render(texText.data, mathElements[i], {
-          displayMode: mathElements[i].classList.contains('display'),
-          throwOnError: false,
-          macros: macros,
-          fleqn: false
-        });
-      }
-    }
-  }
-}
-window.Quarto = {
-  typesetMath
-};
-</script>
 
 
 
@@ -264,7 +239,7 @@ window.Quarto = {
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a href="./index.html" class="navbar-brand navbar-brand-logo">
@@ -275,8 +250,7 @@ window.Quarto = {
     <span class="navbar-title">brdrQ - Aligning borders with QGIS</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -286,16 +260,46 @@ window.Quarto = {
 <span class="menu-text">Home</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="./featurealigner.html"> 
-<span class="menu-text">FeatureAligner</span></a>
+    <a class="nav-link" href="./getting-started.html"> 
+<span class="menu-text">Getting started</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link active" href="./autocorrectborders.html" aria-current="page"> 
-<span class="menu-text">Autocorrectborders (BULK)</span></a>
+    <a class="nav-link" href="./concepts.html"> 
+<span class="menu-text">Concepts</span></a>
   </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-tools" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Tools</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-tools">    
+        <li>
+    <a class="dropdown-item" href="./autocorrectborders.html">
+ <span class="dropdown-text">Autocorrectborders (bulk)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./featurealigner.html">
+ <span class="dropdown-text">FeatureAligner</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./autoupdateborders.html">
+ <span class="dropdown-text">GRB Updater (bulk, Flanders)</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-how-to" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">How-to</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-how-to">    
+        <li>
+    <a class="dropdown-item" href="./howto-align-local-reference.html">
+ <span class="dropdown-text">Align to local reference</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
-    <a class="nav-link" href="./autoupdateborders.html"> 
-<span class="menu-text">GRB Updater (BULK - Flanders specific)</span></a>
+    <a class="nav-link" href="./output-attributes.html"> 
+<span class="menu-text">Output attributes</span></a>
   </li>  
   <li class="nav-item">
     <a class="nav-link" href="./qa.html"> 
@@ -305,6 +309,7 @@ window.Quarto = {
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
 </header>
@@ -313,20 +318,22 @@ window.Quarto = {
 <!-- sidebar -->
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#documentation-of-qgis-python-plugin-brdrq---autocorrectborders" id="toc-documentation-of-qgis-python-plugin-brdrq---autocorrectborders" class="nav-link active" data-scroll-target="#documentation-of-qgis-python-plugin-brdrq---autocorrectborders">Documentation of QGIS Python plugin brdrQ - Autocorrectborders</a>
+  <li><a href="#autocorrectborders-align-a-whole-layer" id="toc-autocorrectborders-align-a-whole-layer" class="nav-link active" data-scroll-target="#autocorrectborders-align-a-whole-layer">Autocorrectborders: align a whole layer</a>
   <ul class="collapse">
   <li><a href="#video" id="toc-video" class="nav-link" data-scroll-target="#video">Video</a></li>
   <li><a href="#description" id="toc-description" class="nav-link" data-scroll-target="#description">Description</a></li>
+  <li><a href="#quick-start" id="toc-quick-start" class="nav-link" data-scroll-target="#quick-start">Quick Start</a></li>
   <li><a href="#parameter-guide" id="toc-parameter-guide" class="nav-link" data-scroll-target="#parameter-guide">Parameter Guide</a>
   <ul class="collapse">
   <li><a href="#thematic-layer" id="toc-thematic-layer" class="nav-link" data-scroll-target="#thematic-layer">Thematic Layer</a></li>
-  <li><a href="#thematic-id" id="toc-thematic-id" class="nav-link" data-scroll-target="#thematic-id">Thematic ID</a></li>
-  <li><a href="#reference-local-reference-layer-reference-id-unique" id="toc-reference-local-reference-layer-reference-id-unique" class="nav-link" data-scroll-target="#reference-local-reference-layer-reference-id-unique">Reference / Local reference layer / Reference ID (unique!)</a></li>
-  <li><a href="#relevant-distance-meters" id="toc-relevant-distance-meters" class="nav-link" data-scroll-target="#relevant-distance-meters">Relevant Distance (meters)</a></li>
+  <li><a href="#thematic-id-unique" id="toc-thematic-id-unique" class="nav-link" data-scroll-target="#thematic-id-unique">Thematic ID (unique!)</a></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a></li>
+  <li><a href="#local-reference-layer-and-reference-id-unique" id="toc-local-reference-layer-and-reference-id-unique" class="nav-link" data-scroll-target="#local-reference-layer-and-reference-id-unique">Local reference layer and Reference ID (unique!)</a></li>
+  <li><a href="#relevant-distance-m" id="toc-relevant-distance-m" class="nav-link" data-scroll-target="#relevant-distance-m">Relevant distance (m)</a></li>
   <li><a href="#use-predictions" id="toc-use-predictions" class="nav-link" data-scroll-target="#use-predictions">Use predictions</a></li>
   <li><a href="#prediction-strategy" id="toc-prediction-strategy" class="nav-link" data-scroll-target="#prediction-strategy">Prediction Strategy</a></li>
   <li><a href="#full-reference-strategy" id="toc-full-reference-strategy" class="nav-link" data-scroll-target="#full-reference-strategy">Full Reference Strategy</a></li>
@@ -334,28 +341,53 @@ window.Quarto = {
   <li><a href="#open-domain-strategy" id="toc-open-domain-strategy" class="nav-link" data-scroll-target="#open-domain-strategy">Open Domain Strategy</a></li>
   <li><a href="#snap-strategy" id="toc-snap-strategy" class="nav-link" data-scroll-target="#snap-strategy">Snap Strategy</a></li>
   <li><a href="#threshold-overlap-percentage" id="toc-threshold-overlap-percentage" class="nav-link" data-scroll-target="#threshold-overlap-percentage">Threshold overlap percentage (%)</a></li>
-  <li><a href="#review_percentage" id="toc-review_percentage" class="nav-link" data-scroll-target="#review_percentage">REVIEW_PERCENTAGE</a></li>
   <li><a href="#work-folder" id="toc-work-folder" class="nav-link" data-scroll-target="#work-folder">Work Folder</a></li>
-  <li><a href="#show-intermediate-processing-results" id="toc-show-intermediate-processing-results" class="nav-link" data-scroll-target="#show-intermediate-processing-results">Show Intermediate processing results</a></li>
+  <li><a href="#review_percentage" id="toc-review_percentage" class="nav-link" data-scroll-target="#review_percentage">REVIEW_PERCENTAGE (%)</a></li>
+  <li><a href="#process-features-in-batches-process_in_batches" id="toc-process-features-in-batches-process_in_batches" class="nav-link" data-scroll-target="#process-features-in-batches-process_in_batches">Process features in batches (<code>PROCESS_IN_BATCHES</code>)</a></li>
+  <li><a href="#generate-correction-reviewworkflow-layer" id="toc-generate-correction-reviewworkflow-layer" class="nav-link" data-scroll-target="#generate-correction-reviewworkflow-layer">Generate CORRECTION review/workflow layer</a></li>
+  <li><a href="#load-created-layers-in-qgis-project" id="toc-load-created-layers-in-qgis-project" class="nav-link" data-scroll-target="#load-created-layers-in-qgis-project">Load created layers in QGIS project</a></li>
+  <li><a href="#add-metadata-to-output" id="toc-add-metadata-to-output" class="nav-link" data-scroll-target="#add-metadata-to-output">Add METADATA to output</a></li>
+  <li><a href="#add-attributes-to-output" id="toc-add-attributes-to-output" class="nav-link" data-scroll-target="#add-attributes-to-output">Add ATTRIBUTES to output</a></li>
+  <li><a href="#show-intermediate-processing-results-if-provided-by-processor" id="toc-show-intermediate-processing-results-if-provided-by-processor" class="nav-link" data-scroll-target="#show-intermediate-processing-results-if-provided-by-processor">Show Intermediate processing results (if provided by processor)</a></li>
   <li><a href="#write-extra-logging-from-brdr-log" id="toc-write-extra-logging-from-brdr-log" class="nav-link" data-scroll-target="#write-extra-logging-from-brdr-log">Write extra logging (from brdr-log)</a></li>
   </ul></li>
   <li><a href="#recommended-presets" id="toc-recommended-presets" class="nav-link" data-scroll-target="#recommended-presets">Recommended Presets</a></li>
   <li><a href="#output-parameters" id="toc-output-parameters" class="nav-link" data-scroll-target="#output-parameters">Output Parameters</a></li>
+  <li><a href="#workflow-direct-resultdiff-usage" id="toc-workflow-direct-resultdiff-usage" class="nav-link" data-scroll-target="#workflow-direct-resultdiff-usage">Workflow: Direct RESULT/DIFF Usage</a></li>
+  <li><a href="#workflow-review-with-the-correction-layer" id="toc-workflow-review-with-the-correction-layer" class="nav-link" data-scroll-target="#workflow-review-with-the-correction-layer">Workflow: Review With the CORRECTION Layer</a></li>
+  <li><a href="#use-outside-qgis-for-example-fme" id="toc-use-outside-qgis-for-example-fme" class="nav-link" data-scroll-target="#use-outside-qgis-for-example-fme">Use Outside QGIS, For Example FME</a></li>
   <li><a href="#example-of-usage" id="toc-example-of-usage" class="nav-link" data-scroll-target="#example-of-usage">Example of Usage</a></li>
   <li><a href="#tips" id="toc-tips" class="nav-link" data-scroll-target="#tips">TIPS</a></li>
-  <li><a href="#output---fields" id="toc-output---fields" class="nav-link" data-scroll-target="#output---fields">OUTPUT - FIELDS</a></li>
+  <li><a href="#output-fields" id="toc-output-fields" class="nav-link" data-scroll-target="#output-fields">Output fields</a></li>
   </ul></li>
   </ul>
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content"><header id="title-block-header" class="quarto-title-block"></header>
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Autocorrectborders</h1>
+</div>
 
 
 
+<div class="quarto-title-meta">
 
-<section id="documentation-of-qgis-python-plugin-brdrq---autocorrectborders" class="level1">
-<h1>Documentation of QGIS Python plugin brdrQ - Autocorrectborders</h1>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="autocorrectborders-align-a-whole-layer" class="level1">
+<h1>Autocorrectborders: align a whole layer</h1>
+<p>New to brdrQ? Follow <a href="./getting-started.html">Getting started</a> for a first run, and read <a href="./concepts.html">Concepts</a> for the meaning of relevant distance, reference sources, predictions and <code>brdrq_state</code>.</p>
 <section id="video" class="level2">
 <h2 class="anchored" data-anchor-id="video">Video</h2>
 <div class="quarto-video"><video id="video_shortcode_videojs_video1" width="600" height="400" class="video-js vjs-default-skin vjs-big-play-centered " controls="" preload="auto" data-setup="{}" title="BrdrQ Autocorrectborders Demo"><source src="./figures/brdrQ_autocorrectborders_bulk.mp4"></video></div>
@@ -366,195 +398,678 @@ window.Quarto = {
 <p>The processing algorithm, named <strong>Autocorrectborders</strong>, is developed to automatically adjust thematic boundaries to reference boundaries. It searches for relevant overlap between thematic boundaries and reference boundaries, and creates a resulting boundary based on the relevant overlapping areas.</p>
 <p>Because <strong>Autocorrectborders</strong> is exposed as a QGIS Processing algorithm, it is also available for use in the QGIS Model Designer.</p>
 </section>
+<section id="quick-start" class="level2">
+<h2 class="anchored" data-anchor-id="quick-start">Quick Start</h2>
+<ol type="1">
+<li>Choose the thematic layer and a unique thematic ID.</li>
+<li>Choose a reference source: <code>LOCREF</code> for a local reference layer, or an on-the-fly reference source.</li>
+<li>Start conservatively with a limited <code>RELEVANT_DISTANCE</code>, for example <code>2-5</code> meters.</li>
+<li>Decide how you want to use the output: use <code>RESULT_</code> and <code>DIFF_</code> directly, or enable the optional <code>CORRECTION_</code> review layer.</li>
+<li>In Model Designer, set <code>LOAD_OUTPUT_LAYERS=False</code> when the algorithm is an intermediate step and you do not want the created layers loaded into the QGIS layer tree.</li>
+<li>When you use the <code>CORRECTION_</code> workflow, open uncertain features in FeatureAligner and save a selected prediction where needed.</li>
+</ol>
+</section>
 <section id="parameter-guide" class="level2">
 <h2 class="anchored" data-anchor-id="parameter-guide">Parameter Guide</h2>
-<p>Each parameter is documented once with the same structure: <strong>Definition</strong>, <strong>Why use it</strong>, <strong>Choices</strong>, and <strong>Impact</strong>.</p>
+<p>The parameters below follow the order of the tool window. Most of them are in the <strong>Advanced parameters</strong> part; their defaults are a good start. Every parameter lists its <strong>choices</strong> and what each choice <strong>means for your result</strong>.</p>
 <section id="thematic-layer" class="level3">
 <h3 class="anchored" data-anchor-id="thematic-layer">Thematic Layer</h3>
+<p>The layer with the features you want to align (polygons, lines or points).</p>
 <ul>
-<li><strong>Definition</strong>: Input vector layer (polygon, line, or point) in projected CRS (meters).</li>
-<li><strong>Why use it</strong>: Defines the geometry that will be corrected.</li>
-<li><strong>Choices</strong>: Any valid layer with stable geometry and valid CRS.</li>
-<li><strong>Impact</strong>: Invalid CRS or mixed quality input causes unreliable alignment.</li>
+<li><strong>Selected features only</strong>: when features are selected, tick <code>Selected features only</code> to align only those. Use it to test settings on a few features before you run the whole layer.</li>
+<li><strong>CRS</strong>: the layer must be in a projected CRS in meters (for example Belgian Lambert 72 or 2008). A layer without CRS or in degrees is refused: reproject it first. The result is calculated and written in the CRS of this layer.</li>
+<li><strong>Your input layer is never changed.</strong> All results go to new layers.</li>
 </ul>
 </section>
-<section id="thematic-id" class="level3">
-<h3 class="anchored" data-anchor-id="thematic-id">Thematic ID</h3>
+<section id="thematic-id-unique" class="level3">
+<h3 class="anchored" data-anchor-id="thematic-id-unique">Thematic ID (unique!)</h3>
+<p>A field with a unique, filled-in value for every feature, for example a parcel number or <code>fid</code>.</p>
 <ul>
-<li><strong>Definition</strong>: Unique feature identifier in the thematic layer.</li>
-<li><strong>Why use it</strong>: Keeps feature lineage and output traceable.</li>
-<li><strong>Choices</strong>: Text or numeric field with unique values.</li>
-<li><strong>Impact</strong>: Non-unique IDs can break one-to-one interpretation of results.</li>
+<li>Every output row is linked to its input feature through this value (field <code>brdr_id</code>).</li>
+<li>When the field has empty or duplicate values, the tool stops and lists them. Choose another field, or make one with the field calculator (for example with the expression <code>$id</code>).</li>
 </ul>
 </section>
-<section id="reference-local-reference-layer-reference-id-unique" class="level3">
-<h3 class="anchored" data-anchor-id="reference-local-reference-layer-reference-id-unique">Reference / Local reference layer / Reference ID (unique!)</h3>
+<section id="reference" class="level3">
+<h3 class="anchored" data-anchor-id="reference">Reference</h3>
+<p>What your borders are aligned to. See <a href="./concepts.html#reference-sources">Reference sources</a>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Choice</th>
+<th style="text-align: left;">What happens</th>
+<th style="text-align: left;">When to use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>LOCREF</code> (default)</td>
+<td style="text-align: left;">A layer in your project is used as reference. Fill in <code>Local reference layer</code> and <code>Reference ID</code>.</td>
+<td style="text-align: left;">Your own reference, any country, very large areas, or when you work offline.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>BE - GRB - ...</code> (e.g.&nbsp;ADP administrative parcels, GBG buildings, KNW engineering structures, WBN road surface)</td>
+<td style="text-align: left;">The current GRB of that type is downloaded around your features.</td>
+<td style="text-align: left;">Flanders: align to the large-scale reference map.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>BE - ADPF</code> (per year)</td>
+<td style="text-align: left;">The fiscal administrative parcels (situation of 1 January of that year) are downloaded.</td>
+<td style="text-align: left;">Flanders: align to the parcel situation of a specific year.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>BE - Cadastral Parcels</code>, other <code>BE - ...</code></td>
+<td style="text-align: left;">Belgian cadastral parcels for all of Belgium.</td>
+<td style="text-align: left;">Outside Flanders, or when you need the cadastral situation.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>NL - ...</code> (BRK)</td>
+<td style="text-align: left;">Dutch cadastral parcels.</td>
+<td style="text-align: left;">The Netherlands.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>OSM - ...</code></td>
+<td style="text-align: left;">OpenStreetMap features of the chosen type.</td>
+<td style="text-align: left;">When no official reference exists; mind the variable quality of OSM.</td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li><strong>Definition</strong>: Reference source selection (LOCREF or GRB on-the-fly) + reference ID field.</li>
-<li><strong>Why use it</strong>: Determines geometric truth for snapping/alignment.</li>
-<li><strong>Choices</strong>: Local reference for large/stable workflows; GRB for direct service-based reference.</li>
-<li><strong>Impact</strong>: Better reference quality directly improves output quality.</li>
+<li>Downloads are limited to 550 km² of thematic area. For larger areas, download the reference yourself and use <code>LOCREF</code>.</li>
+<li>The list of on-the-fly sources is partly read from online services, so it can change over time.</li>
 </ul>
 </section>
-<section id="relevant-distance-meters" class="level3">
-<h3 class="anchored" data-anchor-id="relevant-distance-meters">Relevant Distance (meters)</h3>
+<section id="local-reference-layer-and-reference-id-unique" class="level3">
+<h3 class="anchored" data-anchor-id="local-reference-layer-and-reference-id-unique">Local reference layer and Reference ID (unique!)</h3>
+<p>Only used with <code>LOCREF</code>; ignored otherwise.</p>
 <ul>
-<li><strong>Definition</strong>: Maximum allowed geometry shift.</li>
-<li><strong>Why use it</strong>: Controls how far features may move to match reference.</li>
-<li><strong>Choices</strong>: Low (1-2), medium (3-5), high (&gt;10) depending on source quality.</li>
-<li><strong>Impact</strong>: Lower values are conservative/faster; higher values are stronger/slower and may increase review cases.</li>
+<li><strong>Local reference layer</strong>: any polygon, line or point layer. A layer in another CRS is reprojected to the CRS of the thematic layer.</li>
+<li><strong>Reference ID</strong>: a unique field of the reference layer (for example <code>CAPAKEY</code>). The ID is used in <code>brdr_observations</code> and <code>brdr_metadata</code> to record which reference features a result covers. Reference features with an empty or duplicate ID are skipped, with a warning.</li>
+</ul>
+</section>
+<section id="relevant-distance-m" class="level3">
+<h3 class="anchored" data-anchor-id="relevant-distance-m">Relevant distance (m)</h3>
+<p>The largest distance over which a border may move. Default 3 m. See <a href="./concepts.html#relevant-distance">Relevant distance</a>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Choice</th>
+<th style="text-align: left;">What happens</th>
+<th style="text-align: left;">When to use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">Nothing moves; brdrQ only describes the original geometry.</td>
+<td style="text-align: left;">Only to analyse (e.g.&nbsp;with metadata).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">small (0.5–2 m)</td>
+<td style="text-align: left;">Only small deviations are corrected; the shape stays as drawn.</td>
+<td style="text-align: left;">Data that was drawn on the same (or an older version of the) reference.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">medium (2–5 m)</td>
+<td style="text-align: left;">Typical deviations of digitised data are corrected.</td>
+<td style="text-align: left;">Most datasets.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">large (5–20 m and more)</td>
+<td style="text-align: left;">Large deviations are corrected, but whole reference polygons can be added or dropped.</td>
+<td style="text-align: left;">Roughly drawn data (e.g.&nbsp;zoning plans drawn on a small-scale map). Check the results carefully.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Impact:</strong></p>
+<ul>
+<li>Too small: borders that are further from the reference than this distance stay where they are; the result is a mix of aligned and non-aligned borders.</li>
+<li>Too large: small, intentional details (an indentation, a narrow strip) disappear because they fall within the distance. The calculation also takes longer.</li>
+<li>With <code>PREDICTIONS</code>, this is the <strong>maximum</strong>: every distance from 0 up to and including this value is calculated in steps of 10 cm, and the best stable result is chosen. The chosen distance is written to <code>brdr_relevant_distance</code>.</li>
 </ul>
 </section>
 <section id="use-predictions" class="level3">
 <h3 class="anchored" data-anchor-id="use-predictions">Use predictions</h3>
-<ul>
-<li><strong>Definition</strong>: Enables full-scan candidate search over distance steps.</li>
-<li><strong>Why use it</strong>: Finds stable candidates in ambiguous situations.</li>
-<li><strong>Choices</strong>: False (quick scan) or True (full scan).</li>
-<li><strong>Impact</strong>: True improves candidate quality but increases processing time.</li>
-</ul>
+<p>Whether brdrQ calculates one result, or searches for the best result over a range of distances. See <a href="./concepts.html#predictions-and-evaluation">Predictions and evaluation</a>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Choice</th>
+<th style="text-align: left;">What happens</th>
+<th style="text-align: left;">When to use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>NO_PREDICTIONS</code> (default)</td>
+<td style="text-align: left;">One calculation, at exactly the relevant distance. <code>brdr_evaluation</code> is <code>not_evaluated</code>.</td>
+<td style="text-align: left;">A quick first look, very large layers, or when you know the right distance.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>PREDICTIONS</code></td>
+<td style="text-align: left;">Every distance from 0 to the relevant distance is calculated (steps of 10 cm). The stable results are the predictions; they are evaluated and scored, and one or more are written to the output.</td>
+<td style="text-align: left;">Best quality. Recommended for production, and when the deviation differs from feature to feature.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Impact:</strong> <code>PREDICTIONS</code> takes much longer (for a relevant distance of 3 m, 31 calculations per feature instead of 1), but every feature gets its own best distance, plus the fields <code>brdr_prediction_score</code>, <code>brdr_prediction_count</code> and <code>brdr_evaluation</code> to judge the result.</p>
 </section>
 <section id="prediction-strategy" class="level3">
 <h3 class="anchored" data-anchor-id="prediction-strategy">Prediction Strategy</h3>
-<ul>
-<li><strong>Definition</strong>: Output policy when multiple predictions exist.</li>
-<li><strong>Why use it</strong>: Controls whether output is deterministic or review-oriented.</li>
-<li><strong>Choices</strong>: BEST, ALL, ORIGINAL.</li>
-<li><strong>Impact</strong>: BEST is production-friendly, ALL is analysis-heavy, ORIGINAL is safest under ambiguity.</li>
-</ul>
+<p>Only used with <code>PREDICTIONS</code>. What to write when a feature has more than one prediction.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Choice</th>
+<th style="text-align: left;">What happens</th>
+<th style="text-align: left;">When to use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>BEST</code> (default)</td>
+<td style="text-align: left;">One result per feature: the prediction with the highest <code>brdr_prediction_score</code>. When there were alternatives, <code>brdr_evaluation</code> starts with <code>to_check_</code>.</td>
+<td style="text-align: left;">Production: one result per feature, with a <code>CORRECTION_</code> layer.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>ALL</code></td>
+<td style="text-align: left;">Every prediction becomes a row: a feature can have several rows with the same <code>brdr_id</code>, each with its own <code>brdr_relevant_distance</code>. No <code>CORRECTION_</code> layer is made.</td>
+<td style="text-align: left;">Analysis: compare the alternatives, or choose yourself with a filter.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>ORIGINAL</code></td>
+<td style="text-align: left;">When there is more than one prediction, the <strong>original</strong> geometry is kept (<code>brdr_evaluation = to_check_original</code>); a feature with exactly one prediction gets that prediction.</td>
+<td style="text-align: left;">When a wrong automatic choice is worse than no change: you decide yourself (e.g.&nbsp;in FeatureAligner) for the doubtful features.</td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="full-reference-strategy" class="level3">
 <h3 class="anchored" data-anchor-id="full-reference-strategy">Full Reference Strategy</h3>
-<ul>
-<li><strong>Definition</strong>: Preference for predictions with full overlap to reference.</li>
-<li><strong>Why use it</strong>: Enforces stricter geometric consistency when needed.</li>
-<li><strong>Choices</strong>: prefer/strict/no preference modes.</li>
-<li><strong>Impact</strong>: Stricter modes reduce risky candidates but may omit usable alternatives.</li>
-</ul>
+<p>Only used with <code>PREDICTIONS</code>. How much weight a “full reference” prediction gets: a prediction that consists entirely of whole reference polygons (for example exactly three complete parcels).</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Choice</th>
+<th style="text-align: left;">What happens</th>
+<th style="text-align: left;">When to use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>ONLY_FULL_REFERENCE</code></td>
+<td style="text-align: left;">Only full-reference predictions are kept. A feature without one gets no prediction (<code>to_check_no_prediction</code>, original kept).</td>
+<td style="text-align: left;">Data that must consist of whole reference polygons, e.g.&nbsp;a set of complete parcels.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>PREFER_FULL_REFERENCE</code></td>
+<td style="text-align: left;">Full-reference predictions get +50 on their score, so they win when they exist; other predictions remain possible.</td>
+<td style="text-align: left;">Data that <em>usually</em> follows whole reference polygons.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>NO_FULL_REFERENCE</code> (default)</td>
+<td style="text-align: left;">No preference; only stability counts.</td>
+<td style="text-align: left;">Data that cuts through reference polygons, e.g.&nbsp;zones, buffers, natural areas.</td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="processor" class="level3">
 <h3 class="anchored" data-anchor-id="processor">Processor</h3>
-<ul>
-<li><strong>Definition</strong>: Geometry processing engine selector.</li>
-<li><strong>Why use it</strong>: Optimizes runtime and robustness per geometry type.</li>
-<li><strong>Choices</strong>: Prefer AlignerGeometryProcessor.</li>
-<li><strong>Impact</strong>: Correct processor choice improves speed and stability.</li>
-</ul>
+<p>The calculation method. See <a href="./concepts.html#processor">Processor</a>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Choice</th>
+<th style="text-align: left;">What happens</th>
+<th style="text-align: left;">When to use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>AlignerGeometryProcessor</code> (default)</td>
+<td style="text-align: left;">Picks the right method per geometry type: polygons follow the reference polygons (with the open-domain strategy); lines and points snap to the reference.</td>
+<td style="text-align: left;">Start with this one; it suits almost every case.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>NetworkGeometryProcessor</code></td>
+<td style="text-align: left;">Treats the reference as a network of lines and lets your borders follow the shortest path along it.</td>
+<td style="text-align: left;">Line data (or polygon borders) that should follow a line network, e.g.&nbsp;road axes or watercourses.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>SnapGeometryProcessor</code></td>
+<td style="text-align: left;">Moves vertices to the nearest reference vertex or border within the relevant distance, without looking at reference polygons.</td>
+<td style="text-align: left;">Simple snapping, when the shape must stay as drawn and only the vertices should land on the reference.</td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="open-domain-strategy" class="level3">
 <h3 class="anchored" data-anchor-id="open-domain-strategy">Open Domain Strategy</h3>
-<ul>
-<li><strong>Definition</strong>: Behavior for geometry parts not covered by reference (Open Domain).</li>
-<li><strong>Why use it</strong>: Aligns output with legal/operational boundary policy.</li>
-<li><strong>Choices</strong>: EXCLUDE, ASIS, SNAP_INNER_SIDE, SNAP_ALL_SIDE.</li>
-<li><strong>Impact</strong>: Changes whether and how non-reference-covered areas are retained.</li>
-</ul>
+<p>What happens with the parts of a feature that are not covered by any reference polygon (the open domain, for example a street or a river between parcels). See <a href="./concepts.html#open-domain">Open domain</a>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Choice</th>
+<th style="text-align: left;">What happens</th>
+<th style="text-align: left;">When to use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>EXCLUDE</code></td>
+<td style="text-align: left;">Open-domain parts are removed from the result.</td>
+<td style="text-align: left;">Data that only covers reference polygons, e.g.&nbsp;parcels, when streets must not be included.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>AS_IS</code></td>
+<td style="text-align: left;">Open-domain parts are kept exactly as drawn.</td>
+<td style="text-align: left;">When the open domain was drawn correctly and must not change.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>SNAP_INNER_SIDE</code></td>
+<td style="text-align: left;">Open-domain parts are kept, but their borders are only moved towards the inner side of your feature: the feature can lose open domain, but does not grow into it.</td>
+<td style="text-align: left;">Zones that include part of a street; the street side is not defined by the reference.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>SNAP_ALL_SIDE</code> (default)</td>
+<td style="text-align: left;">Open-domain parts are kept, and their borders are moved to the reference on both the inner and the outer side: the feature can lose or gain open domain.</td>
+<td style="text-align: left;">The general choice.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Impact:</strong> with polygon reference data, this choice can change the area of a result considerably. With a line or point reference it has little effect.</p>
 </section>
 <section id="snap-strategy" class="level3">
 <h3 class="anchored" data-anchor-id="snap-strategy">Snap Strategy</h3>
-<ul>
-<li><strong>Definition</strong>: Vertex snapping policy (mainly line/point workflows).</li>
-<li><strong>Why use it</strong>: Controls strictness of snapping to real reference vertices.</li>
-<li><strong>Choices</strong>: NO_PREFERENCE, PREFER_VERTICES, ONLY_VERTICES.</li>
-<li><strong>Impact</strong>: Stricter snapping yields cleaner topology but fewer candidates.</li>
-</ul>
+<p>For lines and points (and for snapping by the processors): where on the reference a vertex may land.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Choice</th>
+<th style="text-align: left;">What happens</th>
+<th style="text-align: left;">When to use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>ONLY_VERTICES</code></td>
+<td style="text-align: left;">Only to reference vertices, never to a point halfway a reference border.</td>
+<td style="text-align: left;">Points that must be exactly on a reference vertex (e.g.&nbsp;boundary points).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>PREFER_VERTICES</code> (default)</td>
+<td style="text-align: left;">Preferably to a reference vertex; to the nearest point on a reference border if there is no vertex nearby.</td>
+<td style="text-align: left;">The general choice.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>PREFER_ENDS_AND_ANGLES</code></td>
+<td style="text-align: left;">First the end points of reference lines, then sharp corners, then other vertices.</td>
+<td style="text-align: left;">Lines whose ends and corners matter, e.g.&nbsp;network segments.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>NO_PREFERENCE</code></td>
+<td style="text-align: left;">To the nearest point on the reference, vertex or not.</td>
+<td style="text-align: left;">Smooth lines; the shortest move.</td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="threshold-overlap-percentage" class="level3">
 <h3 class="anchored" data-anchor-id="threshold-overlap-percentage">Threshold overlap percentage (%)</h3>
-<ul>
-<li><strong>Definition</strong>: Fallback overlap threshold for relevance decisions.</li>
-<li><strong>Why use it</strong>: Resolves edge cases where relevance is unclear.</li>
-<li><strong>Choices</strong>: 0-100 (default around 50).</li>
-<li><strong>Impact</strong>: Higher values are stricter; lower values are more permissive.</li>
-</ul>
-</section>
-<section id="review_percentage" class="level3">
-<h3 class="anchored" data-anchor-id="review_percentage">REVIEW_PERCENTAGE</h3>
-<ul>
-<li><strong>Definition</strong>: Threshold to classify results as o_review.</li>
-<li><strong>Why use it</strong>: Controls QA workload.</li>
-<li><strong>Choices</strong>: Lower for strict QA, higher for more automation.</li>
-<li><strong>Impact</strong>: Lower threshold increases manual review volume.</li>
-</ul>
+<p>A fallback rule. Default 50. Normally brdrQ decides from the relevant distance whether a reference polygon belongs to your feature. When that is not possible (the polygon is neither clearly inside nor clearly outside), this percentage decides: the reference polygon is included when at least this percentage of it is covered by your feature.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Choice</th>
+<th style="text-align: left;">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">low (e.g.&nbsp;20)</td>
+<td style="text-align: left;">Doubtful reference polygons are included sooner: results tend to be larger.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">50 (default)</td>
+<td style="text-align: left;">Included when at least half is covered.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">high (e.g.&nbsp;80)</td>
+<td style="text-align: left;">Only included when (almost) completely covered: results tend to be smaller.</td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="work-folder" class="level3">
 <h3 class="anchored" data-anchor-id="work-folder">Work Folder</h3>
+<p>Folder for the output files and log of each run: <code>&lt;work folder&gt;/brdrqautocorrectborders/&lt;date-time&gt;/</code>. Default <code>brdrQ</code>. See <a href="./concepts.html#output-location">Output location</a>.</p>
 <ul>
-<li><strong>Definition</strong>: Output/log storage location.</li>
-<li><strong>Why use it</strong>: Ensures reproducible output organization.</li>
-<li><strong>Choices</strong>: Empty (default local) or explicit path.</li>
-<li><strong>Impact</strong>: Explicit folder simplifies batch audit and traceability.</li>
+<li>Every run gets its own subfolder, so earlier results are never overwritten.</li>
+<li>A relative path is placed in the folder of your QGIS project (or your home folder when the project is not saved). Use a full path to choose another place.</li>
+<li>When the folder cannot be written to, a temporary folder is used, with a warning; that folder is removed when QGIS closes. <strong>Save the layers</strong> you want to keep.</li>
 </ul>
 </section>
-<section id="show-intermediate-processing-results" class="level3">
-<h3 class="anchored" data-anchor-id="show-intermediate-processing-results">Show Intermediate processing results</h3>
+<section id="review_percentage" class="level3">
+<h3 class="anchored" data-anchor-id="review_percentage">REVIEW_PERCENTAGE (%)</h3>
+<p>Default 10. Used for the <code>CORRECTION_</code> layer: a feature whose result differs more than this percentage from the original (<code>brdr_sym_diff_area_index_perc</code>) gets <code>brdrq_state = to_review</code> instead of <code>auto_updated</code>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Choice</th>
+<th style="text-align: left;">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">low (e.g.&nbsp;2–5)</td>
+<td style="text-align: left;">More features to review; small changes are also checked.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">10 (default)</td>
+<td style="text-align: left;">Only clearly visible changes are reviewed.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">high (e.g.&nbsp;25–50)</td>
+<td style="text-align: left;">Fewer features to review; more is accepted automatically.</td>
+</tr>
+</tbody>
+</table>
+<p>It does not change the calculated geometry; only the workflow status.</p>
+</section>
+<section id="process-features-in-batches-process_in_batches" class="level3">
+<h3 class="anchored" data-anchor-id="process-features-in-batches-process_in_batches">Process features in batches (<code>PROCESS_IN_BATCHES</code>)</h3>
+<p>Default off. When enabled, splits the thematic features into smaller groups and runs one brdr calculation per group.</p>
 <ul>
-<li><strong>Definition</strong>: Adds intermediate layers for diagnostics.</li>
-<li><strong>Why use it</strong>: Helps understand why alignment succeeded/failed.</li>
-<li><strong>Choices</strong>: False/True.</li>
-<li><strong>Impact</strong>: Better interpretability, slightly heavier output.</li>
+<li><strong>On</strong>: processes 50 features per batch without predictions, or 5 features per batch with predictions. Progress is updated between batches, and cancellation is checked before starting each next batch. This can keep QGIS responsive during large runs.</li>
+<li><strong>Off (default)</strong>: processes all features in one brdr call. This avoids per-batch overhead, but progress and cancellation are unavailable until that call finishes.</li>
 </ul>
+<p>The batch size is fixed by brdrQ. The selected option does not change the calculated result.</p>
+</section>
+<section id="generate-correction-reviewworkflow-layer" class="level3">
+<h3 class="anchored" data-anchor-id="generate-correction-reviewworkflow-layer">Generate CORRECTION review/workflow layer</h3>
+<p>Default on. Creates the <code>CORRECTION_</code> layer: a copy of your layer with the result as geometry and the fields <code>brdrq_state</code>, <code>brdrq_original_wkt</code>, <code>brdr_evaluation</code>, <code>brdr_metadata</code> and the change percentage. See <a href="#workflow-review-with-the-correction-layer">Review with the CORRECTION layer</a>.</p>
+<ul>
+<li><strong>On</strong>: you get a work layer to review and correct the result, for example with FeatureAligner.</li>
+<li><strong>Off</strong>: only <code>RESULT_</code> and <code>DIFF_</code> layers; useful when another process uses the result.</li>
+<li>Not created with <code>Prediction Strategy = ALL</code> (more than one row per feature).</li>
+</ul>
+</section>
+<section id="load-created-layers-in-qgis-project" class="level3">
+<h3 class="anchored" data-anchor-id="load-created-layers-in-qgis-project">Load created layers in QGIS project</h3>
+<p>Default on. Adds the created layers to the layer panel, in a group.</p>
+<ul>
+<li><strong>On</strong>: normal interactive use.</li>
+<li><strong>Off</strong>: the layers are made and returned to Processing (e.g.&nbsp;to the next step in a model), but not added to the project.</li>
+</ul>
+</section>
+<section id="add-metadata-to-output" class="level3">
+<h3 class="anchored" data-anchor-id="add-metadata-to-output">Add METADATA to output</h3>
+<p>Default off. Adds <code>brdr_metadata</code> (and <code>brdr_observations</code>) to <code>RESULT_</code>, <code>DIFF_</code> and the <code>CORRECTION_</code> layer. See <a href="./output-attributes.html#traceability">Traceability</a>.</p>
+<ul>
+<li><strong>On</strong>: every result records when and how it was made, and on which version of the reference. Switch it on when the result goes into production data that you want to update later with the <a href="./autoupdateborders.html">GRB Updater</a>.</li>
+<li><strong>Off</strong>: smaller output, slightly faster.</li>
+</ul>
+</section>
+<section id="add-attributes-to-output" class="level3">
+<h3 class="anchored" data-anchor-id="add-attributes-to-output">Add ATTRIBUTES to output</h3>
+<p>Default off. Copies the attributes of your input layer to <code>RESULT_</code> and <code>DIFF_</code> layers.</p>
+<ul>
+<li><strong>On</strong>: the result layers are directly usable, without a join.</li>
+<li><strong>Off</strong>: only the <code>brdr_</code> fields; join on <code>brdr_id</code> when you need your own attributes. (The <code>CORRECTION_</code> layer always has your attributes, as it is a copy of your layer.)</li>
+</ul>
+</section>
+<section id="show-intermediate-processing-results-if-provided-by-processor" class="level3">
+<h3 class="anchored" data-anchor-id="show-intermediate-processing-results-if-provided-by-processor">Show Intermediate processing results (if provided by processor)</h3>
+<p>Default off. Adds layers that show <em>why</em> the result looks like it does:</p>
+<ul>
+<li><code>RLVNT_ISECT_...</code>: the relevant intersections, the parts of reference polygons that were included;</li>
+<li><code>RLVNT_DIFF_...</code>: the relevant differences, the parts of your feature that were excluded.</li>
+</ul>
+<p>Useful to understand a surprising result; not needed for production. Not every processor provides them.</p>
 </section>
 <section id="write-extra-logging-from-brdr-log" class="level3">
 <h3 class="anchored" data-anchor-id="write-extra-logging-from-brdr-log">Write extra logging (from brdr-log)</h3>
+<p>Default off. Writes the detailed log of the brdr library to a file in the work folder (the log tab shows where).</p>
 <ul>
-<li><strong>Definition</strong>: Writes extended processing logs.</li>
-<li><strong>Why use it</strong>: Troubleshooting and audit.</li>
-<li><strong>Choices</strong>: False/True.</li>
-<li><strong>Impact</strong>: Enables root-cause analysis at cost of larger logs.</li>
+<li><strong>On</strong>: when a result is unexpected or something fails, and you want to know why (or to send to support).</li>
+<li><strong>Off</strong>: normal use; the log tab only shows the main steps.</li>
 </ul>
 </section>
 </section>
 <section id="recommended-presets" class="level2">
 <h2 class="anchored" data-anchor-id="recommended-presets">Recommended Presets</h2>
 <ul>
-<li><strong>Fast Scan</strong>: PREDICTIONS=False, Relevant Distance=2-4, REVIEW_PERCENTAGE=10.</li>
-<li><strong>Balanced Production</strong>: PREDICTIONS=True, Prediction Strategy=BEST, Full Reference Strategy=PREFER_FULL_REFERENCE, Relevant Distance=3-5.</li>
-<li><strong>Strict QA</strong>: lower REVIEW_PERCENTAGE (5-8), conservative Relevant Distance, stricter full-reference mode.</li>
-<li><strong>Exploration</strong>: PREDICTIONS=True, Prediction Strategy=ALL, SHOW_INTERMEDIATE_LAYERS=True, LOG_INFO=True.</li>
+<li><strong>Fast Scan</strong>: <code>PREDICTIONS=NO_PREDICTIONS</code>, <code>Relevant Distance=2-4</code>, <code>REVIEW_PERCENTAGE=10</code>.</li>
+<li><strong>Balanced Production</strong>: <code>PREDICTIONS=PREDICTIONS</code>, <code>Prediction Strategy=BEST</code>, <code>Full Reference Strategy=PREFER_FULL_REFERENCE</code>, <code>Relevant Distance=3-5</code>.</li>
+<li><strong>Strict QA</strong>: lower <code>REVIEW_PERCENTAGE</code> (<code>5-8</code>), conservative <code>Relevant Distance</code>, stricter full-reference mode.</li>
+<li><strong>Exploration</strong>: <code>PREDICTIONS=PREDICTIONS</code>, <code>Prediction Strategy=ALL</code>, <code>SHOW_INTERMEDIATE_LAYERS=True</code>, <code>LOG_INFO=True</code>.</li>
+<li><strong>Direct Output Only</strong>: <code>GENERATE_CORRECTION_LAYER=False</code> when your process consumes only <code>RESULT_</code> and <code>DIFF_</code> layers.</li>
+<li><strong>Model Designer intermediate step</strong>: <code>LOAD_OUTPUT_LAYERS=False</code> so downstream model steps can use the outputs without filling the QGIS layer tree with intermediate layers.</li>
 </ul>
 </section>
 <section id="output-parameters" class="level2">
 <h2 class="anchored" data-anchor-id="output-parameters">Output Parameters</h2>
-<p>The script generates a GROUP layer with several output layers in the TOC:</p>
+<p>With <code>LOAD_OUTPUT_LAYERS=True</code>, the script generates a group in the QGIS layer tree. Layer names get a suffix with this pattern: <code>_DIST_&lt;relevant_distance&gt;_&lt;reference&gt;_&lt;timestamp&gt;</code>. With <code>PREDICTIONS=PREDICTIONS</code>, <code>_PREDICTIONS</code> is appended.</p>
+<p>With <code>LOAD_OUTPUT_LAYERS=False</code>, the same outputs are created and returned to QGIS Processing, but they are not automatically loaded into the project. This is useful when Autocorrectborders is an intermediate step in Model Designer.</p>
+<p>The main output layers are:</p>
 <ul>
-<li>CORRECTION_X_Y: a copy of the thematic layer with updated geometries, divided into categories (brdrq_state)</li>
-<li>brdrQ_RESULT_X_Y: resulting geometries after alignment</li>
-<li>brdrQ_DIFF_X_Y: differences (+ and -) between original and resulting geometry</li>
-<li>brdrQ_DIFF_MIN_X_Y:differences (-) between original and resulting geometry</li>
-<li>brdrQ_DIFF_PLUS_X_Y:differences (+) between original and resulting geometry</li>
-<li>(optional) brdrQ_RLVNT_DIFF_X_Y: relevant differences (parts to exclude), used when processing the resulting geometry</li>
-<li>(optional) brdrQ_RLVNT_ISECT_X_Y: relevant intersection (parts to include), used when processing the resulting geometry</li>
+<li><code>RESULT_DIST_...</code>: resulting geometries after alignment.</li>
+<li><code>DIFF_DIST_...</code>: differences (+ and -) between original and resulting geometry.</li>
+<li><code>DIFF_MIN_DIST_...</code>: differences (-) between original and resulting geometry.</li>
+<li><code>DIFF_PLUS_DIST_...</code>: differences (+) between original and resulting geometry.</li>
+<li>optional <code>RLVNT_DIFF_DIST_...</code>: relevant differences (parts to exclude), used when processing the resulting geometry.</li>
+<li>optional <code>RLVNT_ISECT_DIST_...</code>: relevant intersection (parts to include), used when processing the resulting geometry.</li>
+<li>optional <code>CORRECTION_DIST_...</code>: workflow layer copied from the thematic layer, with updated geometries and <code>brdrq_state</code> for review.</li>
 </ul>
-<p>The name includes which ‘RELEVANT_DISTANCE (X)’ and ‘REFERENCE (Y)’ is used <img src="./figures/output.png" width="100%"></p>
+<p>The <code>RESULT_</code> and <code>DIFF_</code> layers are the primary tool output. You can use them directly in your own workflow without doing anything with the <code>CORRECTION_</code> layer.</p>
+<p>The <code>CORRECTION_</code> layer is only generated when <code>GENERATE_CORRECTION_LAYER=True</code> and the output represents one selected result per feature. When <code>PREDICTIONS=PREDICTIONS</code> is combined with <code>Prediction Strategy=ALL</code>, no <code>CORRECTION_</code> layer is generated because that setting is meant to analyze all candidate predictions.</p>
+<p><img src="./figures/output.png" width="100%"></p>
+</section>
+<section id="workflow-direct-resultdiff-usage" class="level2">
+<h2 class="anchored" data-anchor-id="workflow-direct-resultdiff-usage">Workflow: Direct RESULT/DIFF Usage</h2>
+<p>Use this workflow when your process only needs the calculated geometry and the differences from the original input:</p>
+<ol type="1">
+<li>Run Autocorrectborders.</li>
+<li>Use <code>RESULT_DIST_...</code> as the aligned geometry output.</li>
+<li>Use <code>DIFF_DIST_...</code>, <code>DIFF_PLUS_DIST_...</code>, and <code>DIFF_MIN_DIST_...</code> for QA, reporting, or filtering.</li>
+<li>Disable <code>GENERATE_CORRECTION_LAYER</code> when the extra review layer would only create noise in your project.</li>
+<li>In Model Designer, also set <code>LOAD_OUTPUT_LAYERS=False</code> when the next model step consumes the output and the layers should not appear in the project.</li>
+</ol>
+<p>This is often the cleanest option for ETL, model builder, batch processing, or users who already have their own QA process.</p>
+</section>
+<section id="workflow-review-with-the-correction-layer" class="level2">
+<h2 class="anchored" data-anchor-id="workflow-review-with-the-correction-layer">Workflow: Review With the CORRECTION Layer</h2>
+<p>Use this workflow when you want brdrQ to prepare a QGIS work layer for human review.</p>
+<p>The <code>CORRECTION_DIST_...</code> layer contains a copy of the thematic layer, enriched with brdr/brdrQ fields. The original input layer is not modified.</p>
+<p><code>brdrq_state</code> is a brdrQ workflow status. It is not a quality score or evaluation score from the underlying brdr algorithm. Use this status to decide which features were handled automatically and which still need human attention.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><code>brdrq_state</code></th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Typical action</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>not_changed</code></td>
+<td style="text-align: left;">The feature is considered unchanged. This happens, for example, when brdr returns <code>no_change</code> or when the symmetrical difference is very small.</td>
+<td style="text-align: left;">No action needed, except for optional sampling QA.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>auto_updated</code></td>
+<td style="text-align: left;">Autocorrectborders found a usable result and automatically wrote the calculated geometry into the <code>CORRECTION_</code> layer.</td>
+<td style="text-align: left;">Review by sample or according to your QA procedure.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>to_review</code></td>
+<td style="text-align: left;">A result or proposal exists, but brdrQ marks the feature for review. This can happen because of multiple candidates for the same ID, a change percentage above <code>REVIEW_PERCENTAGE</code>, or a stable result that should not be accepted without review.</td>
+<td style="text-align: left;">Open the feature in FeatureAligner and decide whether the proposed geometry is correct.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>to_update</code></td>
+<td style="text-align: left;">No automatically applicable result could be determined. The original geometry remains visible in the <code>CORRECTION_</code> layer and difference values are set to <code>-1</code>.</td>
+<td style="text-align: left;">Handle the feature manually in FeatureAligner or QGIS. Use predictions as a starting point where available.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>manual_updated</code></td>
+<td style="text-align: left;">A user selected and saved a proposed geometry in FeatureAligner with <code>Save Geometry</code>. This status is not assigned by Autocorrectborders itself.</td>
+<td style="text-align: left;">Treat as manually reviewed and updated.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>none</code></td>
+<td style="text-align: left;">Technical initial value before brdrQ assigns a workflow status.</td>
+<td style="text-align: left;">Should normally not remain as final output. Check processing logs if it does.</td>
+</tr>
+</tbody>
+</table>
+<p><code>brdr_evaluation</code> is different from <code>brdrq_state</code>. It comes from the brdr evaluation phase and describes how brdr categorizes a prediction. brdrQ then translates that evaluation into a practical workflow status in <code>brdrq_state</code>.</p>
+<p>Possible values include:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><code>brdr_evaluation</code></th>
+<th style="text-align: left;">Interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>no_change</code></td>
+<td style="text-align: left;">brdr evaluates that the geometry does not need to change.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>prediction_unique</code>, <code>prediction_unique_full</code></td>
+<td style="text-align: left;">A unique candidate prediction was found; <code>full</code> indicates full reference overlap.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>equality_by_id</code>, <code>equality_by_full_reference</code>, <code>equality_by_id_and_full_reference</code></td>
+<td style="text-align: left;">brdr finds equality by ID, full reference overlap, or both.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>to_check_prediction_full</code>, <code>to_check_prediction_multi</code>, <code>to_check_prediction_multi_full</code></td>
+<td style="text-align: left;">Candidate predictions exist, but human review is needed.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>to_check_original</code>, <code>to_check_no_prediction</code></td>
+<td style="text-align: left;">The original geometry or the absence of a prediction needs review.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>not_evaluated</code></td>
+<td style="text-align: left;">No full evaluation phase was run, or no usable evaluation value is available.</td>
+</tr>
+</tbody>
+</table>
+<p>If you only see <code>not_evaluated</code>, that is usually expected when <code>PREDICTIONS=NO_PREDICTIONS</code>. Autocorrectborders then performs one quick calculation for the configured <code>RELEVANT_DISTANCE</code> and does not run the full evaluation and selection of all candidate predictions. Choose <code>PREDICTIONS=PREDICTIONS</code> if you need the brdr evaluations of candidate predictions.</p>
+</section>
+<section id="use-outside-qgis-for-example-fme" class="level2">
+<h2 class="anchored" data-anchor-id="use-outside-qgis-for-example-fme">Use Outside QGIS, For Example FME</h2>
+<p>Autocorrectborders is a QGIS Processing algorithm around the Python library <code>brdr</code>. For FME, ETL pipelines, or other software, the recommended integration is to call <code>brdr</code> directly, for example from an FME PythonCaller or a custom transformer.</p>
+<p>This avoids an unnecessary dependency on QGIS and brdrQ in automated data flows. The bulk logic of Autocorrectborders can be reproduced by calling <code>brdr</code> with the same conceptual parameters: thematic geometry, reference geometry, relevant distance, prediction settings, open-domain strategy, snap strategy, and evaluation strategy. brdrQ remains the ready-to-use QGIS interface and QGIS workflow for that functionality.</p>
+<p>There is no separate brdrQ API that FME needs to call. If an API-based integration is required, it is best implemented as a lightweight service around <code>brdr</code> itself.</p>
 </section>
 <section id="example-of-usage" class="level2">
 <h2 class="anchored" data-anchor-id="example-of-usage">Example of Usage</h2>
-<p>Here is an example of how to use the script in Python:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>{</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>                <span class="st">"INPUT_THEMATIC"</span>: themelayername,</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>                <span class="st">"COMBOBOX_ID_THEME"</span>: <span class="st">"theme_identifier"</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>                <span class="st">"RELEVANT_DISTANCE"</span>: <span class="dv">2</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>                <span class="st">"ENUM_REFERENCE"</span>: <span class="dv">1</span>,</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>                <span class="st">"INPUT_REFERENCE"</span>: <span class="va">None</span>,</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>                <span class="st">"COMBOBOX_ID_REFERENCE"</span>: <span class="va">None</span>,</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>                <span class="st">"WORK_FOLDER"</span>: <span class="st">'brdrq'</span>,</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>                <span class="st">"ENUM_OD_STRATEGY"</span>: <span class="dv">1</span>,</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>                <span class="st">"ENUM_SNAP_STRATEGY"</span>: <span class="dv">1</span>,</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>                <span class="st">"ENUM_PROCESSOR"</span>: <span class="dv">0</span>,</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>                <span class="st">"THRESHOLD_OVERLAP_PERCENTAGE"</span>: <span class="dv">50</span>,</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>                  <span class="st">"PREDICTIONS"</span>: <span class="dv">0</span>,</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>                <span class="st">"FULL_REFERENCE_STRATEGY"</span>: <span class="dv">2</span>,</span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>                <span class="st">"PREDICTION_STRATEGY"</span>: <span class="dv">0</span>,</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>                <span class="st">"REVIEW_PERCENTAGE"</span>: <span class="dv">10</span>,</span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>                <span class="st">"ADD_METADATA"</span>: <span class="va">True</span>,</span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>                <span class="st">"ADD_ATTRIBUTES"</span>: <span class="va">True</span>,</span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>                <span class="st">"SHOW_INTERMEDIATE_LAYERS"</span>: <span class="va">True</span>,</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>                <span class="st">"LOG_INFO"</span>: <span class="va">False</span>,</span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>            }</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>processing.run(<span class="st">'brdrqprovider:brdrqautocorrectborders'</span>, params)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>You can run Autocorrectborders from the QGIS Python console or a script. Parameters you leave out get their default value.</p>
+<p>The list parameters (<code>ENUM_...</code>, <code>PREDICTIONS</code>, <code>..._STRATEGY</code>) take the <strong>position</strong> (index, starting at 0) of the option in the list. Print the current lists with:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>processing.algorithmHelp(<span class="st">"brdrqprovider:brdrqautocorrectborders"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The list of reference sources is partly read from online services (GRB collections, ADPF years, Dutch BRK collections), so the index of an on-the-fly reference can change between brdrQ versions or over time. Index <code>0</code> is always <code>LOCREF</code>. For scripts that must keep working, use <code>LOCREF</code> with a reference layer you prepared yourself, or check the index with <code>processing.algorithmHelp</code> first.</p>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> processing</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>params <span class="op">=</span> {</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"INPUT_THEMATIC"</span>: <span class="st">"themelayer"</span>,          <span class="co"># layer name, layer id or path</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"COMBOBOX_ID_THEME"</span>: <span class="st">"theme_identifier"</span>, <span class="co"># unique ID field</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ENUM_REFERENCE"</span>: <span class="dv">0</span>,                     <span class="co"># 0 = LOCREF (local reference layer)</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"INPUT_REFERENCE"</span>: <span class="st">"referencelayer"</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"COMBOBOX_ID_REFERENCE"</span>: <span class="st">"CAPAKEY"</span>,      <span class="co"># unique ID field of the reference</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"RELEVANT_DISTANCE"</span>: <span class="dv">2</span>,                  <span class="co"># meters</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"PREDICTIONS"</span>: <span class="dv">0</span>,                        <span class="co"># 0 = NO_PREDICTIONS, 1 = PREDICTIONS</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"PREDICTION_STRATEGY"</span>: <span class="dv">1</span>,                <span class="co"># 0 = ALL, 1 = BEST, 2 = ORIGINAL</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"FULL_REFERENCE_STRATEGY"</span>: <span class="dv">2</span>,            <span class="co"># 0 = ONLY_, 1 = PREFER_, 2 = NO_FULL_REFERENCE</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ENUM_PROCESSOR"</span>: <span class="dv">0</span>,                     <span class="co"># 0 = AlignerGeometryProcessor</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ENUM_OD_STRATEGY"</span>: <span class="dv">3</span>,                   <span class="co"># 0 = EXCLUDE, 1 = AS_IS, 2 = SNAP_INNER_SIDE, 3 = SNAP_ALL_SIDE</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ENUM_SNAP_STRATEGY"</span>: <span class="dv">1</span>,                 <span class="co"># see processing.algorithmHelp</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">"THRESHOLD_OVERLAP_PERCENTAGE"</span>: <span class="dv">50</span>,</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">"REVIEW_PERCENTAGE"</span>: <span class="dv">10</span>,</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">"WORK_FOLDER"</span>: <span class="st">"D:/gis/brdrq_output"</span>,    <span class="co"># use a full path in scripts</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">"PROCESS_IN_BATCHES"</span>: <span class="va">False</span>,              <span class="co"># opt in to processing in batches</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">"GENERATE_CORRECTION_LAYER"</span>: <span class="va">True</span>,</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    <span class="st">"LOAD_OUTPUT_LAYERS"</span>: <span class="va">True</span>,</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ADD_METADATA"</span>: <span class="va">True</span>,</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ADD_ATTRIBUTES"</span>: <span class="va">True</span>,</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SHOW_INTERMEDIATE_LAYERS"</span>: <span class="va">False</span>,</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    <span class="st">"LOG_INFO"</span>: <span class="va">False</span>,</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> processing.run(<span class="st">"brdrqprovider:brdrqautocorrectborders"</span>, params)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="tips" class="level2">
 <h2 class="anchored" data-anchor-id="tips">TIPS</h2>
@@ -566,121 +1081,25 @@ window.Quarto = {
 <li>when was it created,</li>
 <li>on what reference limits was it drawn at the time,</li>
 <li>Which drawing rules have been applied (e.g.&nbsp;accuracy of 0.5m)</li>
-<li>â€¦</li>
+<li>…</li>
 </ul></li>
 </ul>
 <p>This allows you to gain insight into the ‘deviation’ and which RELEVANT_DISTANCE value can best be applied.</p>
 <ul>
-<li>The current version of the script assumes that both the thematic layer and reference layer are in the same projected CRS with units in meter.</li>
+<li>The thematic layer must be in a projected CRS with units in meter. The result is calculated in that CRS; a local reference layer in another CRS is reprojected automatically.</li>
 <li>Thematic boundaries consisting of 1 or a few reference polygons are processed by the script in a few seconds. If the thematic boundaries cover a very large area (~1000 and reference polygons), it may take several minutes for the OUTPUT to be calculated. It’s best to let QGIS finish this processing before proceeding</li>
 <li>In practice, we notice that large thematic demarcations are sometimes drawn more roughly (less precisely or inaccurately), so that a high RELEVANT DISTANCE is required to shift them to the reference file. For large areas that are drawn ‘roughly’, it is best to use a high RELEVANT_DISTANCE (e.g.&nbsp;&gt;10 meters) and:
 <ul>
 <li>OD-strategy EXCLUDE: if you want to completely exclude all public domain</li>
 <li>OD-strategy AS_IS: if you want to include all the covered public domain AS IS in the result</li>
-<li>OD strategy SNAP_SINGLE_SIDE: if you want to keep the public domain within the demarcation, but move the edges to the inner side of the thematic polygon</li>
+<li>OD strategy SNAP_INNER_SIDE: if you want to keep the public domain within the demarcation, but move the edges to the inner side of the thematic polygon</li>
 <li>OD strategy SNAP_ALL_SIDE: if you want to keep the public domain within the demarcation, but move the edges to the inner &amp; outer side of the thematic polygon</li>
 </ul></li>
 </ul>
 </section>
-<section id="output---fields" class="level2">
-<h2 class="anchored" data-anchor-id="output---fields">OUTPUT - FIELDS</h2>
-<p>This sections lists fieldnames that can be found in the output layer and explains what this field is about.</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Attribute</th>
-<th style="text-align: left;">Type</th>
-<th style="text-align: left;">Description</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_id</strong></td>
-<td style="text-align: left;">Integer</td>
-<td style="text-align: left;">Internal unique identifier for the processed feature.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_area</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">The calculated area of the resulting geometry (<span class="math inline">\(m^2\)</span>).</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_perimeter</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">The total length of the boundary of the resulting geometry (<span class="math inline">\(m\)</span>).</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_shape_index</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">A complexity metric of the shape (e.g., compactness ratio).</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_stability</strong></td>
-<td style="text-align: left;">Boolean</td>
-<td style="text-align: left;">Indicates if the geometry remains stable across multiple calculation iterations.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_prediction_score</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">Confidence score (%) of the alignment prediction.</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_prediction_count</strong></td>
-<td style="text-align: left;">Integer</td>
-<td style="text-align: left;">Number of candidate matches found for the alignment.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_evaluation</strong></td>
-<td style="text-align: left;">String</td>
-<td style="text-align: left;">Categorization of the result (e.g., <code>prediction_unique</code>, <code>to_check_prediction_multi</code>).</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_relevant_distance</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">The buffer or search distance used during the alignment procedure (<span class="math inline">\(m\)</span>).</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_sym_diff_area_index</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">The absolute area of the symmetrical difference between base and target (<span class="math inline">\(m^2\)</span>).</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_sym_diff_area_index_perc</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">The symmetrical difference expressed as a percentage of the total area.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_diff_area_index</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">The absolute area difference between input and output geometries (<span class="math inline">\(m^2\)</span>).</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_diff_length_index</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">The absolute difference in boundary length (<span class="math inline">\(m\)</span>).</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_full_actual</strong></td>
-<td style="text-align: left;">Boolean</td>
-<td style="text-align: left;">Flag indicating if the alignment covers the full extent of the actual feature.</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_remark</strong></td>
-<td style="text-align: left;">String</td>
-<td style="text-align: left;">Automated logs or warnings generated during the geometry processing.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_metadata</strong></td>
-<td style="text-align: left;">JSON/Object</td>
-<td style="text-align: left;">Embedded SOSA/SSN metadata containing the lineage, sensors, and procedures used.</td>
-</tr>
-</tbody>
-</table>
+<section id="output-fields" class="level2">
+<h2 class="anchored" data-anchor-id="output-fields">Output fields</h2>
+<p>The fields in the output layers (<code>brdr_area</code>, <code>brdr_stability</code>, <code>brdr_prediction_score</code>, <code>brdr_evaluation</code>, <code>brdrq_state</code>, …) are explained on a separate page: <a href="./output-attributes.html">Output attributes</a>. It lists every field, when you get it, and what you can do with it.</p>
 
 
 </section>
@@ -765,7 +1184,8 @@ window.Quarto = {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -774,8 +1194,69 @@ window.Quarto = {
           if (link.dataset.originalHref !== undefined) {
             link.href = link.dataset.originalHref;
           }
+          if (!link.classList.contains('no-external-icon')) {
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -789,6 +1270,7 @@ window.Quarto = {
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -951,44 +1433,54 @@ window.Quarto = {
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -1086,6 +1578,9 @@ window.Quarto = {
       }
     }
   });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
   </script>
 </div> <!-- /content -->
 <script>videojs(video_shortcode_videojs_video1);</script>

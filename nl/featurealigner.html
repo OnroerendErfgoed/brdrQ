@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="nl" xml:lang="nl"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.9.38">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -12,10 +12,13 @@
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
 */
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -35,14 +38,15 @@ ul.task-list li input[type="checkbox"] {
 <meta name="quarto:offset" content="../">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-6b6957c917596b414ec0b78690761e87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-0bdbf8e7021371dae73e9fa31e16f5e4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-582f0945079adf53b2d6386d0429ddc7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="../site_libs/quarto-contrib/videojs/video.min.js"></script>
 <link href="../site_libs/quarto-contrib/videojs/video-js.css" rel="stylesheet">
 <script id="quarto-search-options" type="application/json">{
@@ -96,7 +100,7 @@ ul.task-list li input[type="checkbox"] {
   }
 </style>
 
-</head><body class="nav-fixed quarto-light"><div id="lang-switcher-fixed" aria-label="Language switcher">
+</head><body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><div id="lang-switcher-fixed" aria-label="Language switcher">
   <a id="lang-en-link" href="../index.html">EN</a>
   <span class="sep">|</span>
   <a id="lang-nl-link" href="../nl/index.html">NL</a>
@@ -200,7 +204,7 @@ ul.task-list li input[type="checkbox"] {
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a href="../index.html" class="navbar-brand navbar-brand-logo">
@@ -211,8 +215,7 @@ ul.task-list li input[type="checkbox"] {
     <span class="navbar-title">brdrQ - Aligning borders with QGIS</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -222,16 +225,46 @@ ul.task-list li input[type="checkbox"] {
 <span class="menu-text">Home</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="../featurealigner.html"> 
-<span class="menu-text">FeatureAligner</span></a>
+    <a class="nav-link" href="../getting-started.html"> 
+<span class="menu-text">Getting started</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="../autocorrectborders.html"> 
-<span class="menu-text">Autocorrectborders (BULK)</span></a>
+    <a class="nav-link" href="../concepts.html"> 
+<span class="menu-text">Concepts</span></a>
   </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-tools" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Tools</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-tools">    
+        <li>
+    <a class="dropdown-item" href="../autocorrectborders.html">
+ <span class="dropdown-text">Autocorrectborders (bulk)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../featurealigner.html">
+ <span class="dropdown-text">FeatureAligner</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../autoupdateborders.html">
+ <span class="dropdown-text">GRB Updater (bulk, Flanders)</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-how-to" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">How-to</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-how-to">    
+        <li>
+    <a class="dropdown-item" href="../howto-align-local-reference.html">
+ <span class="dropdown-text">Align to local reference</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
-    <a class="nav-link" href="../autoupdateborders.html"> 
-<span class="menu-text">GRB Updater (BULK - Flanders specific)</span></a>
+    <a class="nav-link" href="../output-attributes.html"> 
+<span class="menu-text">Output attributes</span></a>
   </li>  
   <li class="nav-item">
     <a class="nav-link" href="../qa.html"> 
@@ -241,6 +274,7 @@ ul.task-list li input[type="checkbox"] {
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
 </header>
@@ -249,32 +283,35 @@ ul.task-list li input[type="checkbox"] {
 <!-- sidebar -->
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#documentatie-van-qgis-python-plugin-brdrq-featurealigner" id="toc-documentatie-van-qgis-python-plugin-brdrq-featurealigner" class="nav-link active" data-scroll-target="#documentatie-van-qgis-python-plugin-brdrq-featurealigner">Documentatie van QGIS Python-plugin brdrQ: FeatureAligner</a>
+  <li><a href="#featurealigner-objecten-één-voor-één-uitlijnen" id="toc-featurealigner-objecten-één-voor-één-uitlijnen" class="nav-link active" data-scroll-target="#featurealigner-objecten-één-voor-één-uitlijnen">FeatureAligner: objecten één voor één uitlijnen</a>
   <ul class="collapse">
   <li><a href="#video" id="toc-video" class="nav-link" data-scroll-target="#video">Video</a></li>
-  <li><a href="#instructies" id="toc-instructies" class="nav-link" data-scroll-target="#instructies">Instructies</a></li>
-  <li><a href="#parametergids" id="toc-parametergids" class="nav-link" data-scroll-target="#parametergids">Parametergids</a>
+  <li><a href="#stap-voor-stap" id="toc-stap-voor-stap" class="nav-link" data-scroll-target="#stap-voor-stap">Stap voor stap</a></li>
+  <li><a href="#instellingen" id="toc-instellingen" class="nav-link" data-scroll-target="#instellingen">Instellingen</a>
   <ul class="collapse">
-  <li><a href="#reference-layer" id="toc-reference-layer" class="nav-link" data-scroll-target="#reference-layer">Reference Layer</a></li>
-  <li><a href="#open-domain-strategy" id="toc-open-domain-strategy" class="nav-link" data-scroll-target="#open-domain-strategy">Open Domain Strategy</a></li>
-  <li><a href="#processor" id="toc-processor" class="nav-link" data-scroll-target="#processor">Processor</a></li>
-  <li><a href="#threshold-overlap-percentage" id="toc-threshold-overlap-percentage" class="nav-link" data-scroll-target="#threshold-overlap-percentage">Threshold overlap percentage (%)</a></li>
+  <li><a href="#reference-layer-local-reference-layer-en-zijn-id" id="toc-reference-layer-local-reference-layer-en-zijn-id" class="nav-link" data-scroll-target="#reference-layer-local-reference-layer-en-zijn-id">Reference layer, Local reference layer en zijn ID</a></li>
   <li><a href="#maximal-relevant-distance-m" id="toc-maximal-relevant-distance-m" class="nav-link" data-scroll-target="#maximal-relevant-distance-m">Maximal relevant distance (m)</a></li>
+  <li><a href="#processing---algorithm" id="toc-processing---algorithm" class="nav-link" data-scroll-target="#processing---algorithm">Processing - algorithm</a></li>
+  <li><a href="#opendomain-strategy" id="toc-opendomain-strategy" class="nav-link" data-scroll-target="#opendomain-strategy">OpenDomain Strategy</a></li>
+  <li><a href="#snap-strategy-for-linespoints" id="toc-snap-strategy-for-linespoints" class="nav-link" data-scroll-target="#snap-strategy-for-linespoints">Snap Strategy (for Lines/Points)</a></li>
+  <li><a href="#fullreference-strategy" id="toc-fullreference-strategy" class="nav-link" data-scroll-target="#fullreference-strategy">FullReference Strategy</a></li>
+  <li><a href="#threshold-value" id="toc-threshold-value" class="nav-link" data-scroll-target="#threshold-value">Threshold value (%)</a></li>
   <li><a href="#add-brdr_metadata" id="toc-add-brdr_metadata" class="nav-link" data-scroll-target="#add-brdr_metadata">Add brdr_metadata?</a></li>
-  <li><a href="#full-reference-strategy" id="toc-full-reference-strategy" class="nav-link" data-scroll-target="#full-reference-strategy">Full Reference Strategy</a></li>
-  <li><a href="#snap-strategy" id="toc-snap-strategy" class="nav-link" data-scroll-target="#snap-strategy">Snap Strategy</a></li>
   </ul></li>
-  <li><a href="#aanbevolen-presets" id="toc-aanbevolen-presets" class="nav-link" data-scroll-target="#aanbevolen-presets">Aanbevolen presets</a></li>
+  <li><a href="#beperkingen" id="toc-beperkingen" class="nav-link" data-scroll-target="#beperkingen">Beperkingen</a></li>
+  <li><a href="#reset-wat-is-de-originele-geometrie" id="toc-reset-wat-is-de-originele-geometrie" class="nav-link" data-scroll-target="#reset-wat-is-de-originele-geometrie">Reset: wat is de “originele” geometrie?</a></li>
+  <li><a href="#tips" id="toc-tips" class="nav-link" data-scroll-target="#tips">Tips</a></li>
+  <li><a href="#velden-die-featurealigner-schrijft" id="toc-velden-die-featurealigner-schrijft" class="nav-link" data-scroll-target="#velden-die-featurealigner-schrijft">Velden die FeatureAligner schrijft</a></li>
   </ul></li>
   </ul>
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content">
+<main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
@@ -295,114 +332,278 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<section id="documentatie-van-qgis-python-plugin-brdrq-featurealigner" class="level1">
-<h1>Documentatie van QGIS Python-plugin brdrQ: FeatureAligner</h1>
+<section id="featurealigner-objecten-één-voor-één-uitlijnen" class="level1">
+<h1>FeatureAligner: objecten één voor één uitlijnen</h1>
+<p>FeatureAligner is een paneel naast de kaart. Je kiest een object, brdrQ berekent de mogelijke resultaten (“predictions”) ervoor, en jij kiest welke je behoudt. Gebruik het om:</p>
+<ul>
+<li>enkele objecten manueel uit te lijnen, met volledige controle over het resultaat;</li>
+<li>de objecten af te handelen die <a href="../nl/autocorrectborders.html">Autocorrectborders</a> in zijn <code>CORRECTION_</code>-laag als <code>to_review</code> of <code>to_update</code> markeerde.</li>
+</ul>
+<p>Nieuw met brdrQ? Lees eerst <a href="../nl/concepts.html">Begrippen</a>, vooral <a href="../nl/concepts.html#relevant-distance">relevante afstand</a> en <a href="../nl/concepts.html#predictions-and-evaluation">predictions</a>.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>Save Geometry</code> schrijft de gekozen geometrie <strong>rechtstreeks in je laag en bewaart ze</strong>. Er is geen aparte stap “bewerkingen opslaan” en geen ongedaan maken. Werk op een kopie (bijvoorbeeld de <code>CORRECTION_</code>-laag van Autocorrectborders) als je de originele data wil behouden.</p>
+</div>
+</div>
 <section id="video" class="level2">
 <h2 class="anchored" data-anchor-id="video">Video</h2>
 <div class="quarto-video"><video id="video_shortcode_videojs_video1" width="600" height="400" class="video-js vjs-default-skin vjs-big-play-centered " controls="" preload="auto" data-setup="{}" title="BrdrQ FeatureAligner Demo"><source src="../figures/brdrQ_featurealigner.mp4"></video></div>
 </section>
-<section id="instructies" class="level2">
-<h2 class="anchored" data-anchor-id="instructies">Instructies</h2>
+<section id="stap-voor-stap" class="level2">
+<h2 class="anchored" data-anchor-id="stap-voor-stap">Stap voor stap</h2>
 <p><img src="../figures/featurealigner.png" width="50%"></p>
-<ol start="0" type="1">
-<li>Kies de instellingen voor de uitlijning (referentielaag, …).</li>
-<li>Selecteer de thematische laag die je wil uitlijnen.</li>
-<li>Selecteer een feature in de lijst of via <code>Select feature(s) on map</code>.</li>
-<li>Bekijk de voorspelling(en) voor deze feature.</li>
+<ol type="1">
+<li>Klik op <strong>FeatureAligner</strong> in de brdrQ-werkbalk (of <code>Vector</code> → <code>brdrQ</code>). Het paneel opent rechts.</li>
+<li>Klik op <strong>Settings</strong> en kies de referentie en de <a href="#instellingen">instellingen</a>. Sluit het instellingenvenster.</li>
+<li>Kies je <strong>laag</strong> in de bovenste lijst. Ze moet een geprojecteerd CRS in meter hebben en mag <strong>niet</strong> in bewerkingsmodus staan.</li>
+<li>Kies de <strong>object(en)</strong> waarmee je wil werken, op een van deze manieren:
+<ul>
+<li>kies een object uit de lijst <strong>Features</strong> (gebruik het filtervak om te zoeken);</li>
+<li>klik op <code>Select feature(s) on map</code> en klik een of meer objecten aan op de kaart;</li>
+</ul></li>
+<li>Klik op een object in de lijst. brdrQ zoomt ernaartoe, laadt de referentie errond en berekent de predictions. Ze verschijnen in de lijst <strong>Prediction(s)</strong>, met de relevante afstand van elke prediction.</li>
+<li>Bekijk de predictions op de kaart: klik ze aan in de lijst, of verschuif de schuifbalk of het afstandsvak om het resultaat voor eender welke afstand te zien.
+<ul>
+<li><code>Visualize</code> toont de predictions naast elkaar;</li>
+<li><code>Plot</code> toont een grafiek van de wijziging (m²) tegenover de relevante afstand. De vlakke delen van de grafiek zijn de stabiele resultaten, de predictions.</li>
+</ul></li>
+<li>Zie je het resultaat dat je wil, klik dan op <strong><code>Save Geometry</code></strong>. De geometrie wordt in je laag geschreven. Heeft de laag een veld <code>brdrq_state</code>, dan wordt dat <code>manual_updated</code>.</li>
+<li>Van gedachten veranderd? Klik op <strong><code>Reset Geometry</code></strong> om de originele geometrie terug te zetten. Heeft de laag een veld <code>brdrq_state</code>, dan wordt dat <code>to_update</code>.</li>
 </ol>
-<p>Daarnaast kan je:</p>
-<ul>
-<li>Wisselen tussen meerdere voorspellingen (via lijst, slider of spinbox).</li>
-<li>Plot: een plot opvragen van deze voorspellingen (relevante afstand (m) vs.&nbsp;wijziging (m²)).</li>
-<li>Visualize: de voorspelde relevante afstanden naast elkaar visualiseren.</li>
-<li>Save Geometry: de originele geometrie aanpassen naar de gekozen voorspelling.</li>
-<li>Reset Geometry: de originele geometrie resetten (alleen binnen een feature-sessie, dus zolang je geen andere feature selecteert).</li>
-</ul>
+<p>Het vak <strong>Log</strong> onderaan toont wat brdrQ doet en waarom iets niet lukte.</p>
+<!-- Partial area: hidden while PARTIAL_AREA_ENABLED = False in plugin/brdrq/brdrq_dockwidget_featurealigner.py.
+Restore this section, and this bullet in step 4 of the step-by-step list, when the feature is switched on again:
+   * klik op `Select partial area on map` en teken een polygoon: alleen het deel van het object binnen die polygoon wordt uitgelijnd. Zie [Deelgebied](#deelgebied).
+
+## Deelgebied: slechts een deel van een object uitlijnen {#deelgebied}
+
+Soms moet maar één kant van een object de referentie volgen: bijvoorbeeld de grens met een straat die recent opnieuw werd opgemeten, terwijl de rest van de omtrek klopt en moet blijven zoals ze is. Met een **deelgebied** (partial area) zeg je aan brdrQ waar het de geometrie mag wijzigen.
+
+**Zo gebruik je het**
+
+1. Kies je laag en klik op **`Select partial area on map`**.
+2. Teken op de kaart een polygoon rond het deel dat mag wijzigen: klik om punten toe te voegen. Sluit af met een **dubbelklik** of **`Enter`** (minstens 3 punten).
+3. De polygoon blijft in het groen zichtbaar op de kaart. Alle objecten van de laag die de polygoon raken, verschijnen in de lijst **Features**. Is er maar één, dan wordt dat meteen geselecteerd.
+4. Klik op een object in de lijst. De predictions worden zoals gewoonlijk berekend, maar alleen voor het deel van het object binnen het deelgebied.
+5. Bewaar of reset de geometrie zoals gewoonlijk.
+
+**Wat er met het object gebeurt**
+
+* Het deel van het object **binnen** het deelgebied wordt uitgelijnd op de referentie.
+* Het deel **buiten** het deelgebied blijft ongewijzigd en wordt weer samengevoegd met het uitgelijnde deel. Het resultaat is één geometrie, die je zoals gewoonlijk bewaart.
+* brdrQ kijkt naar de referentie rond het deelgebied (binnen de relevante afstand), zodat het uitgelijnde deel aansluit op de referentie net buiten de polygoon.
+* Een object dat het deelgebied niet raakt, kan niet berekend worden: de log toont *"Selected feature does not intersect the partial processing area."*
+
+**Het deelgebied verwijderen**
+
+Zolang er een deelgebied actief is, heet de knop **`Reset partial area`**. Klik erop om het deelgebied te verwijderen: de volgende berekening gebruikt weer het hele object. Het deelgebied verdwijnt ook als je een andere laag kiest of de FeatureAligner sluit.
+
+**Tips**
+
+* Teken de polygoon iets ruimer dan de grens die je wil wijzigen, maar blijf weg van de grenzen die ongewijzigd moeten blijven.
+* Een deelgebied is handig voor grote objecten (bijvoorbeeld lange wegen of grote percelen): alleen het deel waaraan je werkt, wordt berekend.
+* Het deelgebied geldt voor elk object dat je berekent zolang het actief is. Verwijder het als je weer hele objecten wil uitlijnen.
+
+-->
 </section>
-<section id="parametergids" class="level2">
-<h2 class="anchored" data-anchor-id="parametergids">Parametergids</h2>
-<p>Elke parameter wordt eenduidig uitgelegd met: <strong>Definitie</strong>, <strong>Waarom gebruiken</strong>, <strong>Mogelijke keuzes</strong>, en <strong>Gevolg</strong>.</p>
-<section id="reference-layer" class="level3">
-<h3 class="anchored" data-anchor-id="reference-layer">Reference Layer</h3>
-<ul>
-<li><strong>Definitie</strong>: Doeldataset die als geometrische referentie gebruikt wordt.</li>
-<li><strong>Waarom gebruiken</strong>: Bepaalt wat in jouw context als “correct uitgelijnd” geldt.</li>
-<li><strong>Mogelijke keuzes</strong>: Lokale referentielaag of on-the-fly referenties (bv. GRB/OSM, afhankelijk van je setup).</li>
-<li><strong>Gevolg</strong>: Betere referentiekwaliteit geeft betere voorspellingen.</li>
-</ul>
-</section>
-<section id="open-domain-strategy" class="level3">
-<h3 class="anchored" data-anchor-id="open-domain-strategy">Open Domain Strategy</h3>
-<ul>
-<li><strong>Definitie</strong>: Gedrag voor delen van geometrie buiten de referentiedekking (Open Domain).</li>
-<li><strong>Waarom gebruiken</strong>: Stuurt beleid rond behouden, uitsluiten of verschuiven van niet-gedekte delen.</li>
-<li><strong>Mogelijke keuzes</strong>: <code>EXCLUDE</code>, <code>ASIS</code>, <code>SNAP_INNER_SIDE</code>, <code>SNAP_ALL_SIDE</code>.</li>
-<li><strong>Gevolg</strong>: Heeft directe impact op de semantiek van de grens.</li>
-</ul>
-</section>
-<section id="processor" class="level3">
-<h3 class="anchored" data-anchor-id="processor">Processor</h3>
-<ul>
-<li><strong>Definitie</strong>: Keuze van de verwerkingsengine.</li>
-<li><strong>Waarom gebruiken</strong>: Optimaliseert performantie en robuustheid volgens geometrietype.</li>
-<li><strong>Mogelijke keuzes</strong>: <code>AlignerGeometryProcessor</code> (aanbevolen), of alternatieven indien nodig.</li>
-<li><strong>Gevolg</strong>: Een juiste processor verhoogt stabiliteit en snelheid.</li>
-</ul>
-</section>
-<section id="threshold-overlap-percentage" class="level3">
-<h3 class="anchored" data-anchor-id="threshold-overlap-percentage">Threshold overlap percentage (%)</h3>
-<ul>
-<li><strong>Definitie</strong>: Fallback overlapdrempel bij twijfel over relevantie.</li>
-<li><strong>Waarom gebruiken</strong>: Maakt beslissingen consistenter in randgevallen.</li>
-<li><strong>Mogelijke keuzes</strong>: <code>0-100</code> (vaak rond <code>50</code>).</li>
-<li><strong>Gevolg</strong>: Hogere waarden zijn strenger, lagere waarden toleranter.</li>
-</ul>
+<section id="instellingen" class="level2">
+<h2 class="anchored" data-anchor-id="instellingen">Instellingen</h2>
+<p><img src="../figures/featurealigner_settings.png" width="50%"></p>
+<p>Klik op <strong>Settings</strong> in het paneel. De instellingen worden onthouden in je QGIS-project en in je QGIS-gebruikersprofiel. Een wijziging geldt voor de volgende berekening: klik opnieuw op het object om te herberekenen.</p>
+<section id="reference-layer-local-reference-layer-en-zijn-id" class="level3">
+<h3 class="anchored" data-anchor-id="reference-layer-local-reference-layer-en-zijn-id">Reference layer, Local reference layer en zijn ID</h3>
+<p>Waarop de objecten uitgelijnd worden. Zie <a href="../nl/concepts.html#reference-sources">Referentiebronnen</a> en de <a href="../nl/autocorrectborders.html#reference">referentiekeuzes van Autocorrectborders</a>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Keuze</th>
+<th style="text-align: left;">Wat gebeurt er?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>LOCREF</code></td>
+<td style="text-align: left;">Een laag uit je project. Vul de lokale referentielaag en haar unieke ID in. Ze moet in <strong>hetzelfde CRS</strong> staan als de thematische laag.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">een on-the-fly bron (GRB, ADPF, kadastrale percelen, BRK, OSM)</td>
+<td style="text-align: left;">De referentie rond het geselecteerde object wordt gedownload telkens je een object berekent. Vraagt een internetverbinding.</td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="maximal-relevant-distance-m" class="level3">
 <h3 class="anchored" data-anchor-id="maximal-relevant-distance-m">Maximal relevant distance (m)</h3>
-<ul>
-<li><strong>Definitie</strong>: Maximale afstand (meter) waarin kandidaatvoorspellingen gezocht worden.</li>
-<li><strong>Waarom gebruiken</strong>: Begrenst hoe ver een geometrie mag verschuiven.</li>
-<li><strong>Mogelijke keuzes</strong>: laag (<code>1-2</code>), midden (<code>3-5</code>), hoog (<code>&gt;10</code>) volgens datakwaliteit.</li>
-<li><strong>Gevolg</strong>: Hogere waarden vergroten zowel de zoekruimte als ambiguiteit.</li>
-</ul>
+<p>Standaard 5 m, maximaal 100 m. De grootste afstand waarvoor predictions berekend worden: brdrQ berekent elke afstand van 0 tot deze waarde, en met de schuifbalk kun je het resultaat voor elk ervan bekijken.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Keuze</th>
+<th style="text-align: left;">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">klein (1–3 m)</td>
+<td style="text-align: left;">Snel; stappen van 10 cm; alleen kleine correcties.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">middel (3–7,5 m)</td>
+<td style="text-align: left;">Stappen van 10 cm; dekt de meeste data.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">groot (&gt; 7,5 m)</td>
+<td style="text-align: left;">Grote correcties zijn mogelijk, maar de stappen worden 20 cm (boven 7,5 m), 50 cm (boven 15 m) of 1 m (boven 50 m), en de berekening duurt langer. Vanaf 25 m toont brdrQ een melding dat de berekening langer kan duren: tot tientallen seconden voor een object met veel referentie-objecten rondom.</td>
+</tr>
+</tbody>
+</table>
+<p>Zie ook <a href="#beperkingen">Beperkingen</a>.</p>
+</section>
+<section id="processing---algorithm" class="level3">
+<h3 class="anchored" data-anchor-id="processing---algorithm">Processing - algorithm</h3>
+<p>De <a href="../nl/autocorrectborders.html#processor">processor</a>: <code>AlignerGeometryProcessor</code> (algemene keuze, wordt bij elke start op deze waarde gezet), <code>NetworkGeometryProcessor</code> (een lijnennetwerk volgen) of <code>SnapGeometryProcessor</code> (alleen hoekpunten snappen).</p>
+</section>
+<section id="opendomain-strategy" class="level3">
+<h3 class="anchored" data-anchor-id="opendomain-strategy">OpenDomain Strategy</h3>
+<p>Standaard <code>SNAP_ALL_SIDE</code>. Wat er gebeurt met de delen van het object buiten de referentiepolygonen: <code>EXCLUDE</code> verwijdert ze, <code>AS_IS</code> behoudt ze zoals getekend, <code>SNAP_INNER_SIDE</code> behoudt ze maar verschuift grenzen alleen naar binnen, <code>SNAP_ALL_SIDE</code> behoudt ze en verschuift grenzen naar binnen en naar buiten. Zie <a href="../nl/autocorrectborders.html#open-domain-strategy">Open Domain Strategy</a>.</p>
+</section>
+<section id="snap-strategy-for-linespoints" class="level3">
+<h3 class="anchored" data-anchor-id="snap-strategy-for-linespoints">Snap Strategy (for Lines/Points)</h3>
+<p>Standaard <code>PREFER_VERTICES</code>. Waar op de referentie een hoekpunt van een lijn of punt mag terechtkomen: <code>ONLY_VERTICES</code>, <code>PREFER_VERTICES</code>, <code>PREFER_ENDS_AND_ANGLES</code> of <code>NO_PREFERENCE</code>. Zie <a href="../nl/autocorrectborders.html#snap-strategy">Snap Strategy</a>. Heeft geen effect op polygonen met de standaardprocessor.</p>
+</section>
+<section id="fullreference-strategy" class="level3">
+<h3 class="anchored" data-anchor-id="fullreference-strategy">FullReference Strategy</h3>
+<p>Standaard <code>PREFER_FULL_REFERENCE</code>. Welke predictions getoond worden, en in welke volgorde. De lijst <strong>Prediction(s)</strong> toont maximaal 4 predictions:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Keuze</th>
+<th style="text-align: left;">Effect in FeatureAligner</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>ONLY_FULL_REFERENCE</code></td>
+<td style="text-align: left;">Alleen predictions die uit hele referentiepolygonen bestaan, worden getoond.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>PREFER_FULL_REFERENCE</code> (standaard)</td>
+<td style="text-align: left;">Alle predictions worden getoond; full-reference-predictions krijgen een hogere score.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>NO_FULL_REFERENCE</code></td>
+<td style="text-align: left;">Alle predictions, geen voorkeur.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="threshold-value" class="level3">
+<h3 class="anchored" data-anchor-id="threshold-value">Threshold value (%)</h3>
+<p>Standaard 50. De terugvalregel voor referentiepolygonen waarover op basis van afstand alleen niet beslist kan worden: zo’n polygoon wordt meegenomen als minstens dit percentage ervan door het object bedekt is. Lager = resultaten eerder groter, hoger = eerder kleiner. Zie <a href="../nl/autocorrectborders.html#threshold-overlap-percentage">Threshold overlap percentage</a>.</p>
 </section>
 <section id="add-brdr_metadata" class="level3">
 <h3 class="anchored" data-anchor-id="add-brdr_metadata">Add brdr_metadata?</h3>
-<ul>
-<li><strong>Definitie</strong>: Voegt <code>brdr_metadata</code> toe aan de outputfeature.</li>
-<li><strong>Waarom gebruiken</strong>: Bewaart herkomstinformatie voor audit en latere updates.</li>
-<li><strong>Mogelijke keuzes</strong>: aan/uit.</li>
-<li><strong>Gevolg</strong>: Betere traceerbaarheid met beperkte extra opslag.</li>
-</ul>
-</section>
-<section id="full-reference-strategy" class="level3">
-<h3 class="anchored" data-anchor-id="full-reference-strategy">Full Reference Strategy</h3>
-<ul>
-<li><strong>Definitie</strong>: Voorkeursregeling voor kandidaten met volledige referentie-overlap.</li>
-<li><strong>Waarom gebruiken</strong>: Verhoogt vertrouwen in de gekozen voorspelling.</li>
-<li><strong>Mogelijke keuzes</strong>: <code>ONLY_FULL_REFERENCE</code>, <code>PREFER_FULL_REFERENCE</code>, <code>NO_FULL_REFERENCE</code>.</li>
-<li><strong>Gevolg</strong>: Striktere instellingen verlagen risico, maar beperken alternatieven.</li>
-</ul>
-</section>
-<section id="snap-strategy" class="level3">
-<h3 class="anchored" data-anchor-id="snap-strategy">Snap Strategy</h3>
-<ul>
-<li><strong>Definitie</strong>: Snap-striktheid naar referentievertices (vooral bij lijn/punt-workflows).</li>
-<li><strong>Waarom gebruiken</strong>: Stuurt geometrische precisie op hoek- en eindpunten.</li>
-<li><strong>Mogelijke keuzes</strong>: <code>NO_PREFERENCE</code>, <code>PREFER_VERTICES</code>, <code>PREFER_ENDS_AND_ANGLES</code>, <code>ONLY_VERTICES</code>.</li>
-<li><strong>Gevolg</strong>: Striktere snapping verbetert topologie, maar kan minder matches opleveren.</li>
-</ul>
+<p>Standaard uit. Of de berekende resultaten <code>brdr_metadata</code> meekrijgen (zie <a href="../nl/concepts.html#metadata-brdr_metadata">Metadata</a>).</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Keuze</th>
+<th style="text-align: left;">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">aan</td>
+<td style="text-align: left;">Als je een geometrie bewaart in een laag met een veld <code>brdr_metadata</code> (elke <code>CORRECTION_</code>-laag heeft er een), wordt de metadata van het bewaarde resultaat erin geschreven. Zet het aan als je de data later wilt bijwerken met de <a href="../nl/autoupdateborders.html">GRB Updater</a>.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">uit</td>
+<td style="text-align: left;">Iets sneller. Heeft de laag een veld <code>brdr_metadata</code>, dan maakt <code>Save Geometry</code> het leeg, omdat de oude waarde de nieuwe geometrie niet meer beschrijft.</td>
+</tr>
+</tbody>
+</table>
 </section>
 </section>
-<section id="aanbevolen-presets" class="level2">
-<h2 class="anchored" data-anchor-id="aanbevolen-presets">Aanbevolen presets</h2>
+<section id="beperkingen" class="level2">
+<h2 class="anchored" data-anchor-id="beperkingen">Beperkingen</h2>
+<p>FeatureAligner berekent elke afstandsstap voor één object terwijl je wacht. Om snel te blijven, gelden enkele beperkingen:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Situatie</th>
+<th style="text-align: left;">Wat er gebeurt</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Object groter dan 0,1 km² (100 000 m²)</td>
+<td style="text-align: left;">Predictions worden berekend in stappen van 50 cm in plaats van 10 cm.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Maximale relevante afstand boven 7,5 m</td>
+<td style="text-align: left;">Stappen van 20 cm; boven 15 m stappen van 50 cm; boven 50 m stappen van 1 m.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Maximale relevante afstand van 25 m of meer</td>
+<td style="text-align: left;">Een melding dat de berekening langer kan duren.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Object groter dan 1 km² (1 000 000 m²)</td>
+<td style="text-align: left;">Geen berekening. Gebruik <a href="../nl/autocorrectborders.html">Autocorrectborders</a> voor dit object.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Laag in bewerkingsmodus</td>
+<td style="text-align: left;">Save en Reset worden geweigerd. Stop eerst met bewerken (en bewaar of verwerp je eigen wijzigingen).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Laag zonder CRS, of met een geografisch CRS (graden)</td>
+<td style="text-align: left;">De laag wordt geweigerd. Herprojecteer ze naar een geprojecteerd CRS in meter.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Lokale referentielaag in een ander CRS dan de thematische laag</td>
+<td style="text-align: left;">De referentie wordt geweigerd. Zet beide lagen in hetzelfde CRS.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="reset-wat-is-de-originele-geometrie" class="level2">
+<h2 class="anchored" data-anchor-id="reset-wat-is-de-originele-geometrie">Reset: wat is de “originele” geometrie?</h2>
 <ul>
-<li><strong>Voorzichtige bewerking</strong>: low distance + PREFER_FULL_REFERENCE.</li>
-<li><strong>Gebalanceerd dagelijks gebruik</strong>: medium distance + default processor + PREFER_VERTICES.</li>
-<li><strong>Sterke correctie voor ruwe data</strong>: higher distance + permissive full-reference mode.</li>
-<li><strong>Strikte netwerk-snapping</strong>: ONLY_VERTICES + low distance.</li>
+<li>Heeft de laag een veld <code>brdrq_original_wkt</code> (elke <code>CORRECTION_</code>-laag heeft er een), dan bewaart brdrQ daar de originele geometrie de eerste keer dat je bewaart. Reset gaat altijd terug naar die geometrie, ook in een latere QGIS-sessie.</li>
+<li>Zonder dat veld gebruikt Reset de geometrie zoals ze was toen brdrQ de predictions berekende. Dat werkt alleen zolang het object nog geladen is in FeatureAligner. Voeg een tekstveld <code>brdrq_original_wkt</code> toe aan je laag als je een reset wil die altijd werkt.</li>
 </ul>
+</section>
+<section id="tips" class="level2">
+<h2 class="anchored" data-anchor-id="tips">Tips</h2>
+<ul>
+<li>Begin met een kleine maximale relevante afstand (bijvoorbeeld 3 m); verhoog ze alleen als het juiste resultaat niet tussen de predictions zit.</li>
+<li>De eerste prediction (0 m) is de originele geometrie. Zie je alleen die, dan ligt de referentie te ver of is de relevante afstand te klein.</li>
+<li>Voor veel objecten tegelijk gebruik je eerst <a href="../nl/autocorrectborders.html">Autocorrectborders</a> en kom je alleen voor de objecten met <code>to_review</code> of <code>to_update</code> terug naar FeatureAligner.</li>
+</ul>
+</section>
+<section id="velden-die-featurealigner-schrijft" class="level2">
+<h2 class="anchored" data-anchor-id="velden-die-featurealigner-schrijft">Velden die FeatureAligner schrijft</h2>
+<p>Bij het bewaren of resetten van een geometrie verandert FeatureAligner alleen de geometrie en, als je laag ze heeft, deze velden: <code>brdrq_state</code> (<code>manual_updated</code> na Save, <code>to_update</code> na Reset), <code>brdrq_original_wkt</code> en <code>brdr_metadata</code>. Zie <a href="../nl/output-attributes.html#workflow-fields">Uitvoervelden</a>.</p>
 
 
 </section>
@@ -487,7 +688,8 @@ ul.task-list li input[type="checkbox"] {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -496,8 +698,69 @@ ul.task-list li input[type="checkbox"] {
           if (link.dataset.originalHref !== undefined) {
             link.href = link.dataset.originalHref;
           }
+          if (!link.classList.contains('no-external-icon')) {
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -511,6 +774,7 @@ ul.task-list li input[type="checkbox"] {
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -673,44 +937,54 @@ ul.task-list li input[type="checkbox"] {
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -808,6 +1082,9 @@ ul.task-list li input[type="checkbox"] {
       }
     }
   });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
   </script>
 </div> <!-- /content -->
 <script>videojs(video_shortcode_videojs_video1);</script>

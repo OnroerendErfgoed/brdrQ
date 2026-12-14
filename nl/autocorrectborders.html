@@ -2,20 +2,23 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="nl" xml:lang="nl"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.9.38">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>autocorrectborders – brdrQ - Aligning borders with QGIS</title>
+<title>Autocorrectborders (BULK) – brdrQ - Aligning borders with QGIS</title>
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
 */
-code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -70,14 +73,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <meta name="quarto:offset" content="../">
 <script src="../site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="../site_libs/quarto-html/popper.min.js"></script>
 <script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="../site_libs/quarto-html/anchor.min.js"></script>
 <link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-6b6957c917596b414ec0b78690761e87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-3218d7d29a29f08bc4fdf3802c3e3ca5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-0bdbf8e7021371dae73e9fa31e16f5e4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-582f0945079adf53b2d6386d0429ddc7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="../site_libs/quarto-contrib/videojs/video.min.js"></script>
 <link href="../site_libs/quarto-contrib/videojs/video-js.css" rel="stylesheet">
 <script id="quarto-search-options" type="application/json">{
@@ -94,17 +98,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   ],
   "show-item-context": false,
   "language": {
-    "search-no-results-text": "No results",
-    "search-matching-documents-text": "matching documents",
-    "search-copy-link-title": "Copy link to search",
-    "search-hide-matches-text": "Hide additional matches",
-    "search-more-match-text": "more match in this document",
-    "search-more-matches-text": "more matches in this document",
-    "search-clear-button-title": "Clear",
+    "search-no-results-text": "Geen resultaten",
+    "search-matching-documents-text": "Gevonden documenten",
+    "search-copy-link-title": "Kopieer link om te zoeken",
+    "search-hide-matches-text": "Extra overeenkomsten verbergen",
+    "search-more-match-text": "meer overeenkomst in dit document",
+    "search-more-matches-text": "meer overeenkomsten in dit document",
+    "search-clear-button-title": "Wissen",
     "search-text-placeholder": "",
-    "search-detached-cancel-button-title": "Cancel",
-    "search-submit-button-title": "Submit",
-    "search-label": "Search"
+    "search-detached-cancel-button-title": "Annuleren",
+    "search-submit-button-title": "Verzenden",
+    "search-label": "Zoeken"
   }
 }</script>
 <style>
@@ -131,7 +135,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   }
 </style>
 
-</head><body class="nav-fixed quarto-light"><div id="lang-switcher-fixed" aria-label="Language switcher">
+</head><body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Ga naar de hoofdinhoud</a><div id="lang-switcher-fixed" aria-label="Language switcher">
   <a id="lang-en-link" href="../index.html">EN</a>
   <span class="sep">|</span>
   <a id="lang-nl-link" href="../nl/index.html">NL</a>
@@ -228,35 +232,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   })();
 </script>
 
-  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
-
-<script type="text/javascript">
-const typesetMath = (el) => {
-  if (window.MathJax) {
-    // MathJax Typeset
-    window.MathJax.typeset([el]);
-  } else if (window.katex) {
-    // KaTeX Render
-    var mathElements = el.getElementsByClassName("math");
-    var macros = [];
-    for (var i = 0; i < mathElements.length; i++) {
-      var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
-        window.katex.render(texText.data, mathElements[i], {
-          displayMode: mathElements[i].classList.contains('display'),
-          throwOnError: false,
-          macros: macros,
-          fleqn: false
-        });
-      }
-    }
-  }
-}
-window.Quarto = {
-  typesetMath
-};
-</script>
 
 
 
@@ -264,7 +239,7 @@ window.Quarto = {
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Website">
       <div class="navbar-container container-fluid">
       <div class="navbar-brand-container mx-auto">
     <a href="../index.html" class="navbar-brand navbar-brand-logo">
@@ -275,8 +250,7 @@ window.Quarto = {
     <span class="navbar-title">brdrQ - Aligning borders with QGIS</span>
     </a>
   </div>
-            <div id="quarto-search" class="" title="Search"></div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Schakel navigatie" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
   <span class="navbar-toggler-icon"></span>
 </button>
           <div class="collapse navbar-collapse" id="navbarCollapse">
@@ -286,16 +260,46 @@ window.Quarto = {
 <span class="menu-text">Home</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="../featurealigner.html"> 
-<span class="menu-text">FeatureAligner</span></a>
+    <a class="nav-link" href="../getting-started.html"> 
+<span class="menu-text">Getting started</span></a>
   </li>  
   <li class="nav-item">
-    <a class="nav-link" href="../autocorrectborders.html"> 
-<span class="menu-text">Autocorrectborders (BULK)</span></a>
+    <a class="nav-link" href="../concepts.html"> 
+<span class="menu-text">Concepts</span></a>
   </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-tools" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Tools</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-tools">    
+        <li>
+    <a class="dropdown-item" href="../autocorrectborders.html">
+ <span class="dropdown-text">Autocorrectborders (bulk)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../featurealigner.html">
+ <span class="dropdown-text">FeatureAligner</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../autoupdateborders.html">
+ <span class="dropdown-text">GRB Updater (bulk, Flanders)</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-how-to" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">How-to</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-how-to">    
+        <li>
+    <a class="dropdown-item" href="../howto-align-local-reference.html">
+ <span class="dropdown-text">Align to local reference</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
-    <a class="nav-link" href="../autoupdateborders.html"> 
-<span class="menu-text">GRB Updater (BULK - Flanders specific)</span></a>
+    <a class="nav-link" href="../output-attributes.html"> 
+<span class="menu-text">Output attributes</span></a>
   </li>  
   <li class="nav-item">
     <a class="nav-link" href="../qa.html"> 
@@ -305,6 +309,7 @@ window.Quarto = {
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
+            <div id="quarto-search" class="" title="Zoeken"></div>
       </div> <!-- /container-fluid -->
     </nav>
 </header>
@@ -313,20 +318,22 @@ window.Quarto = {
 <!-- sidebar -->
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Op deze pagina</h2>
    
   <ul>
-  <li><a href="#documentatie-van-qgis-python-plugin-brdrq---autocorrectborders" id="toc-documentatie-van-qgis-python-plugin-brdrq---autocorrectborders" class="nav-link active" data-scroll-target="#documentatie-van-qgis-python-plugin-brdrq---autocorrectborders">Documentatie van QGIS Python-plugin brdrQ - Autocorrectborders</a>
+  <li><a href="#autocorrectborders-een-hele-laag-uitlijnen" id="toc-autocorrectborders-een-hele-laag-uitlijnen" class="nav-link active" data-scroll-target="#autocorrectborders-een-hele-laag-uitlijnen">Autocorrectborders: een hele laag uitlijnen</a>
   <ul class="collapse">
   <li><a href="#video" id="toc-video" class="nav-link" data-scroll-target="#video">Video</a></li>
   <li><a href="#beschrijving" id="toc-beschrijving" class="nav-link" data-scroll-target="#beschrijving">Beschrijving</a></li>
+  <li><a href="#snel-starten" id="toc-snel-starten" class="nav-link" data-scroll-target="#snel-starten">Snel starten</a></li>
   <li><a href="#parametergids" id="toc-parametergids" class="nav-link" data-scroll-target="#parametergids">Parametergids</a>
   <ul class="collapse">
   <li><a href="#thematic-layer" id="toc-thematic-layer" class="nav-link" data-scroll-target="#thematic-layer">Thematic Layer</a></li>
-  <li><a href="#thematic-id" id="toc-thematic-id" class="nav-link" data-scroll-target="#thematic-id">Thematic ID</a></li>
-  <li><a href="#reference-local-reference-layer-reference-id-unique" id="toc-reference-local-reference-layer-reference-id-unique" class="nav-link" data-scroll-target="#reference-local-reference-layer-reference-id-unique">Reference / Local reference layer / Reference ID (unique!)</a></li>
-  <li><a href="#relevant-distance-meters" id="toc-relevant-distance-meters" class="nav-link" data-scroll-target="#relevant-distance-meters">Relevant Distance (meters)</a></li>
+  <li><a href="#thematic-id-unique" id="toc-thematic-id-unique" class="nav-link" data-scroll-target="#thematic-id-unique">Thematic ID (unique!)</a></li>
+  <li><a href="#reference" id="toc-reference" class="nav-link" data-scroll-target="#reference">Reference</a></li>
+  <li><a href="#local-reference-layer-en-reference-id-unique" id="toc-local-reference-layer-en-reference-id-unique" class="nav-link" data-scroll-target="#local-reference-layer-en-reference-id-unique">Local reference layer en Reference ID (unique!)</a></li>
+  <li><a href="#relevant-distance-m" id="toc-relevant-distance-m" class="nav-link" data-scroll-target="#relevant-distance-m">Relevant distance (m)</a></li>
   <li><a href="#use-predictions" id="toc-use-predictions" class="nav-link" data-scroll-target="#use-predictions">Use predictions</a></li>
   <li><a href="#prediction-strategy" id="toc-prediction-strategy" class="nav-link" data-scroll-target="#prediction-strategy">Prediction Strategy</a></li>
   <li><a href="#full-reference-strategy" id="toc-full-reference-strategy" class="nav-link" data-scroll-target="#full-reference-strategy">Full Reference Strategy</a></li>
@@ -334,22 +341,30 @@ window.Quarto = {
   <li><a href="#open-domain-strategy" id="toc-open-domain-strategy" class="nav-link" data-scroll-target="#open-domain-strategy">Open Domain Strategy</a></li>
   <li><a href="#snap-strategy" id="toc-snap-strategy" class="nav-link" data-scroll-target="#snap-strategy">Snap Strategy</a></li>
   <li><a href="#threshold-overlap-percentage" id="toc-threshold-overlap-percentage" class="nav-link" data-scroll-target="#threshold-overlap-percentage">Threshold overlap percentage (%)</a></li>
-  <li><a href="#review_percentage" id="toc-review_percentage" class="nav-link" data-scroll-target="#review_percentage">REVIEW_PERCENTAGE</a></li>
   <li><a href="#work-folder" id="toc-work-folder" class="nav-link" data-scroll-target="#work-folder">Work Folder</a></li>
-  <li><a href="#show-intermediate-processing-results" id="toc-show-intermediate-processing-results" class="nav-link" data-scroll-target="#show-intermediate-processing-results">Show Intermediate processing results</a></li>
+  <li><a href="#review_percentage" id="toc-review_percentage" class="nav-link" data-scroll-target="#review_percentage">REVIEW_PERCENTAGE (%)</a></li>
+  <li><a href="#verwerk-objecten-in-batches-process_in_batches" id="toc-verwerk-objecten-in-batches-process_in_batches" class="nav-link" data-scroll-target="#verwerk-objecten-in-batches-process_in_batches">Verwerk objecten in batches (<code>PROCESS_IN_BATCHES</code>)</a></li>
+  <li><a href="#generate-correction-reviewworkflow-layer" id="toc-generate-correction-reviewworkflow-layer" class="nav-link" data-scroll-target="#generate-correction-reviewworkflow-layer">Generate CORRECTION review/workflow layer</a></li>
+  <li><a href="#load-created-layers-in-qgis-project" id="toc-load-created-layers-in-qgis-project" class="nav-link" data-scroll-target="#load-created-layers-in-qgis-project">Load created layers in QGIS project</a></li>
+  <li><a href="#add-metadata-to-output" id="toc-add-metadata-to-output" class="nav-link" data-scroll-target="#add-metadata-to-output">Add METADATA to output</a></li>
+  <li><a href="#add-attributes-to-output" id="toc-add-attributes-to-output" class="nav-link" data-scroll-target="#add-attributes-to-output">Add ATTRIBUTES to output</a></li>
+  <li><a href="#show-intermediate-processing-results-if-provided-by-processor" id="toc-show-intermediate-processing-results-if-provided-by-processor" class="nav-link" data-scroll-target="#show-intermediate-processing-results-if-provided-by-processor">Show Intermediate processing results (if provided by processor)</a></li>
   <li><a href="#write-extra-logging-from-brdr-log" id="toc-write-extra-logging-from-brdr-log" class="nav-link" data-scroll-target="#write-extra-logging-from-brdr-log">Write extra logging (from brdr-log)</a></li>
   </ul></li>
   <li><a href="#aanbevolen-presets" id="toc-aanbevolen-presets" class="nav-link" data-scroll-target="#aanbevolen-presets">Aanbevolen presets</a></li>
   <li><a href="#uitvoerparameters" id="toc-uitvoerparameters" class="nav-link" data-scroll-target="#uitvoerparameters">Uitvoerparameters</a></li>
+  <li><a href="#workflow-rechtstreeks-resultdiff-gebruiken" id="toc-workflow-rechtstreeks-resultdiff-gebruiken" class="nav-link" data-scroll-target="#workflow-rechtstreeks-resultdiff-gebruiken">Workflow: rechtstreeks RESULT/DIFF gebruiken</a></li>
+  <li><a href="#workflow-review-met-de-correction-laag" id="toc-workflow-review-met-de-correction-laag" class="nav-link" data-scroll-target="#workflow-review-met-de-correction-laag">Workflow: review met de CORRECTION-laag</a></li>
+  <li><a href="#gebruik-buiten-qgis-bijvoorbeeld-fme" id="toc-gebruik-buiten-qgis-bijvoorbeeld-fme" class="nav-link" data-scroll-target="#gebruik-buiten-qgis-bijvoorbeeld-fme">Gebruik buiten QGIS, bijvoorbeeld FME</a></li>
   <li><a href="#voorbeeldgebruik" id="toc-voorbeeldgebruik" class="nav-link" data-scroll-target="#voorbeeldgebruik">Voorbeeldgebruik</a></li>
   <li><a href="#tips" id="toc-tips" class="nav-link" data-scroll-target="#tips">Tips</a></li>
-  <li><a href="#output---velden" id="toc-output---velden" class="nav-link" data-scroll-target="#output---velden">OUTPUT - VELDEN</a></li>
+  <li><a href="#uitvoervelden" id="toc-uitvoervelden" class="nav-link" data-scroll-target="#uitvoervelden">Uitvoervelden</a></li>
   </ul></li>
   </ul>
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content">
+<main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
@@ -370,8 +385,9 @@ window.Quarto = {
 </header>
 
 
-<section id="documentatie-van-qgis-python-plugin-brdrq---autocorrectborders" class="level1">
-<h1>Documentatie van QGIS Python-plugin brdrQ - Autocorrectborders</h1>
+<section id="autocorrectborders-een-hele-laag-uitlijnen" class="level1">
+<h1>Autocorrectborders: een hele laag uitlijnen</h1>
+<p>Nieuw met brdrQ? Volg <a href="../nl/getting-started.html">Aan de slag</a> voor een eerste run, en lees <a href="../nl/concepts.html">Begrippen</a> voor de betekenis van relevante afstand, referentiebronnen, predictions en <code>brdrq_state</code>.</p>
 <section id="video" class="level2">
 <h2 class="anchored" data-anchor-id="video">Video</h2>
 <div class="quarto-video"><video id="video_shortcode_videojs_video1" width="600" height="400" class="video-js vjs-default-skin vjs-big-play-centered " controls="" preload="auto" data-setup="{}" title="BrdrQ Autocorrectborders Demo"><source src="../figures/brdrQ_autocorrectborders_bulk.mp4"></video></div>
@@ -382,195 +398,678 @@ window.Quarto = {
 <p>Het processing-algoritme <strong>Autocorrectborders</strong> is ontwikkeld om thematische grenzen automatisch aan te passen aan referentiegrenzen. Het zoekt relevante overlap tussen thematische grenzen en referentiegrenzen en maakt op basis daarvan een resulterende grens.</p>
 <p>Omdat <strong>Autocorrectborders</strong> beschikbaar is als QGIS Processing-algoritme, kan het ook gebruikt worden in de QGIS Model Designer.</p>
 </section>
+<section id="snel-starten" class="level2">
+<h2 class="anchored" data-anchor-id="snel-starten">Snel starten</h2>
+<ol type="1">
+<li>Kies je thematische laag en een uniek thematisch ID.</li>
+<li>Kies een referentiebron: <code>LOCREF</code> voor een lokale referentielaag, of een on-the-fly referentiebron.</li>
+<li>Start voorzichtig met een beperkte <code>RELEVANT_DISTANCE</code>, bijvoorbeeld <code>2-5</code> meter.</li>
+<li>Kies hoe je de output wil gebruiken: rechtstreeks met <code>RESULT_</code> en <code>DIFF_</code>, of met de optionele <code>CORRECTION_</code>-reviewlaag.</li>
+<li>Zet in Model Designer <code>LOAD_OUTPUT_LAYERS=False</code> wanneer het algoritme alleen een tussenstap is en je de gemaakte lagen niet in de QGIS-lagenlijst wil laden.</li>
+<li>Gebruik je de <code>CORRECTION_</code>-workflow, open dan twijfelgevallen in FeatureAligner en sla een gekozen voorspelling op indien nodig.</li>
+</ol>
+</section>
 <section id="parametergids" class="level2">
 <h2 class="anchored" data-anchor-id="parametergids">Parametergids</h2>
-<p>Elke parameter wordt eenduidig uitgelegd met: <strong>Definitie</strong>, <strong>Waarom gebruiken</strong>, <strong>Mogelijke keuzes</strong>, en <strong>Gevolg</strong>.</p>
+<p>De parameters volgen de volgorde van het toolvenster. De meeste staan in het deel <strong>Geavanceerde parameters</strong>; hun standaardwaarden zijn een goed vertrekpunt. Bij elke parameter staan de <strong>keuzes</strong> en wat elke keuze <strong>betekent voor je resultaat</strong>.</p>
 <section id="thematic-layer" class="level3">
 <h3 class="anchored" data-anchor-id="thematic-layer">Thematic Layer</h3>
+<p>De laag met de objecten die je wilt uitlijnen (polygonen, lijnen of punten).</p>
 <ul>
-<li><strong>Definitie</strong>: Invoer-vectorlaag (polygoon, lijn of punt) in geprojecteerde CRS (meter).</li>
-<li><strong>Waarom gebruiken</strong>: Bepaalt welke geometrie gecorrigeerd wordt.</li>
-<li><strong>Mogelijke keuzes</strong>: Elke geldige laag met stabiele geometrie en geldige CRS.</li>
-<li><strong>Gevolg</strong>: Ongeldige CRS of gemengde inputkwaliteit geeft onbetrouwbare uitlijning.</li>
+<li><strong>Alleen geselecteerde objecten</strong>: als er objecten geselecteerd zijn, vink je <code>Alleen geselecteerde objecten</code> aan om enkel die uit te lijnen. Handig om instellingen eerst op enkele objecten te testen voordat je de hele laag verwerkt.</li>
+<li><strong>CRS</strong>: de laag moet in een geprojecteerd CRS in meter staan (bijvoorbeeld Belgian Lambert 72 of 2008). Een laag zonder CRS of in graden wordt geweigerd: herprojecteer ze eerst. Het resultaat wordt berekend en geschreven in het CRS van deze laag.</li>
+<li><strong>Je inputlaag wordt nooit aangepast.</strong> Alle resultaten komen in nieuwe lagen.</li>
 </ul>
 </section>
-<section id="thematic-id" class="level3">
-<h3 class="anchored" data-anchor-id="thematic-id">Thematic ID</h3>
+<section id="thematic-id-unique" class="level3">
+<h3 class="anchored" data-anchor-id="thematic-id-unique">Thematic ID (unique!)</h3>
+<p>Een veld met een unieke, ingevulde waarde voor elk object, bijvoorbeeld een perceelnummer of <code>fid</code>.</p>
 <ul>
-<li><strong>Definitie</strong>: Unieke identifier van een feature in de thematische laag.</li>
-<li><strong>Waarom gebruiken</strong>: Houdt herkomst en resultaten eenduidig traceerbaar.</li>
-<li><strong>Mogelijke keuzes</strong>: Tekst- of numeriek veld met unieke waarden.</li>
-<li><strong>Gevolg</strong>: Niet-unieke IDs maken interpretatie en review foutgevoeliger.</li>
+<li>Elke uitvoerrij is via deze waarde gekoppeld aan het inputobject (veld <code>brdr_id</code>).</li>
+<li>Heeft het veld lege of dubbele waarden, dan stopt de tool en somt ze op. Kies een ander veld, of maak er een met de veldberekening (bijvoorbeeld met de expressie <code>$id</code>).</li>
 </ul>
 </section>
-<section id="reference-local-reference-layer-reference-id-unique" class="level3">
-<h3 class="anchored" data-anchor-id="reference-local-reference-layer-reference-id-unique">Reference / Local reference layer / Reference ID (unique!)</h3>
+<section id="reference" class="level3">
+<h3 class="anchored" data-anchor-id="reference">Reference</h3>
+<p>Waarop je grenzen worden uitgelijnd. Zie <a href="../nl/concepts.html#reference-sources">Referentiebronnen</a>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Keuze</th>
+<th style="text-align: left;">Wat gebeurt er?</th>
+<th style="text-align: left;">Wanneer gebruiken?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>LOCREF</code> (standaard)</td>
+<td style="text-align: left;">Een laag uit je project wordt als referentie gebruikt. Vul <code>Local reference layer</code> en <code>Reference ID</code> in.</td>
+<td style="text-align: left;">Je eigen referentie, elk land, zeer grote gebieden, of als je offline werkt.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>BE - GRB - ...</code> (bv. ADP administratieve percelen, GBG gebouwen, KNW kunstwerken, WBN wegbaan)</td>
+<td style="text-align: left;">Het actuele GRB van dat type wordt rond je objecten gedownload.</td>
+<td style="text-align: left;">Vlaanderen: uitlijnen op de grootschalige referentiekaart.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>BE - ADPF</code> (per jaar)</td>
+<td style="text-align: left;">De fiscale administratieve percelen (toestand op 1 januari van dat jaar) worden gedownload.</td>
+<td style="text-align: left;">Vlaanderen: uitlijnen op de perceelstoestand van een bepaald jaar.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>BE - Cadastral Parcels</code></td>
+<td style="text-align: left;">Belgische kadastrale percelen voor heel België.</td>
+<td style="text-align: left;">Buiten Vlaanderen, of als je de kadastrale toestand nodig hebt.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>NL - BRK - ...</code></td>
+<td style="text-align: left;">Nederlandse kadastrale percelen.</td>
+<td style="text-align: left;">Nederland.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>OSM - ...</code></td>
+<td style="text-align: left;">OpenStreetMap-objecten van het gekozen type.</td>
+<td style="text-align: left;">Als er geen officiële referentie bestaat; let op de wisselende kwaliteit van OSM.</td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li><strong>Definitie</strong>: Keuze van referentiebron (LOCREF of GRB on-the-fly) plus bijhorend referentie-ID-veld.</li>
-<li><strong>Waarom gebruiken</strong>: Bepaalt de geometrische waarheid voor uitlijning.</li>
-<li><strong>Mogelijke keuzes</strong>: Lokale referentie voor gecontroleerde workflows; GRB voor service-gebaseerde referentie.</li>
-<li><strong>Gevolg</strong>: Betere referentie = betere outputkwaliteit.</li>
+<li>Downloads zijn beperkt tot 550 km² thematische oppervlakte. Voor grotere gebieden download je de referentie zelf en gebruik je <code>LOCREF</code>.</li>
+<li>De lijst van on-the-fly bronnen wordt deels uit online diensten gelezen en kan dus in de tijd veranderen.</li>
 </ul>
 </section>
-<section id="relevant-distance-meters" class="level3">
-<h3 class="anchored" data-anchor-id="relevant-distance-meters">Relevant Distance (meters)</h3>
+<section id="local-reference-layer-en-reference-id-unique" class="level3">
+<h3 class="anchored" data-anchor-id="local-reference-layer-en-reference-id-unique">Local reference layer en Reference ID (unique!)</h3>
+<p>Alleen gebruikt bij <code>LOCREF</code>; anders genegeerd.</p>
 <ul>
-<li><strong>Definitie</strong>: Maximum allowed geometry shift.</li>
-<li><strong>Waarom gebruiken</strong>: Stuurt hoe ver features mogen verschuiven richting referentie.</li>
-<li><strong>Mogelijke keuzes</strong>: Laag (<code>1-2</code>), midden (<code>3-5</code>), hoog (<code>&gt;10</code>) afhankelijk van bronkwaliteit.</li>
-<li><strong>Gevolg</strong>: Lage waarden zijn voorzichtiger/sneller; hoge waarden zijn krachtiger/trager en verhogen vaak review.</li>
+<li><strong>Local reference layer</strong>: een polygoon-, lijn- of puntlaag. Een laag in een ander CRS wordt geherprojecteerd naar het CRS van de thematische laag.</li>
+<li><strong>Reference ID</strong>: een uniek veld van de referentielaag (bijvoorbeeld <code>CAPAKEY</code>). Het ID wordt in <code>brdr_observations</code> en <code>brdr_metadata</code> gebruikt om vast te leggen welke referentieobjecten een resultaat bedekt. Referentieobjecten met een leeg of dubbel ID worden overgeslagen, met een waarschuwing.</li>
+</ul>
+</section>
+<section id="relevant-distance-m" class="level3">
+<h3 class="anchored" data-anchor-id="relevant-distance-m">Relevant distance (m)</h3>
+<p>De grootste afstand waarover een grens mag verschuiven. Standaard 3 m. Zie <a href="../nl/concepts.html#relevant-distance">Relevante afstand</a>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Keuze</th>
+<th style="text-align: left;">Wat gebeurt er?</th>
+<th style="text-align: left;">Wanneer gebruiken?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">Er verschuift niets; brdrQ beschrijft alleen de originele geometrie.</td>
+<td style="text-align: left;">Alleen om te analyseren (bv. met metadata).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">klein (0,5–2 m)</td>
+<td style="text-align: left;">Alleen kleine afwijkingen worden gecorrigeerd; de vorm blijft zoals getekend.</td>
+<td style="text-align: left;">Data die op dezelfde (of een oudere versie van de) referentie getekend werd.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">middel (2–5 m)</td>
+<td style="text-align: left;">Typische afwijkingen van gedigitaliseerde data worden gecorrigeerd.</td>
+<td style="text-align: left;">De meeste datasets.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">groot (5–20 m en meer)</td>
+<td style="text-align: left;">Grote afwijkingen worden gecorrigeerd, maar hele referentiepolygonen kunnen erbij komen of wegvallen.</td>
+<td style="text-align: left;">Ruw getekende data (bv. bestemmingsplannen getekend op een kleinschalige kaart). Kijk de resultaten goed na.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Impact:</strong></p>
+<ul>
+<li>Te klein: grenzen die verder van de referentie liggen dan deze afstand blijven waar ze zijn; het resultaat is een mengeling van uitgelijnde en niet-uitgelijnde grenzen.</li>
+<li>Te groot: kleine, bewuste details (een inham, een smalle strook) verdwijnen omdat ze binnen de afstand vallen. De berekening duurt ook langer.</li>
+<li>Met <code>PREDICTIONS</code> is dit het <strong>maximum</strong>: elke afstand van 0 tot en met deze waarde wordt berekend in stappen van 10 cm, en het beste stabiele resultaat wordt gekozen. De gekozen afstand komt in <code>brdr_relevant_distance</code>.</li>
 </ul>
 </section>
 <section id="use-predictions" class="level3">
 <h3 class="anchored" data-anchor-id="use-predictions">Use predictions</h3>
-<ul>
-<li><strong>Definitie</strong>: Enables full-scan candidate search over distance steps.</li>
-<li><strong>Waarom gebruiken</strong>: Vindt stabiele kandidaten in ambigue situaties.</li>
-<li><strong>Mogelijke keuzes</strong>: False (quick scan) or True (full scan).</li>
-<li><strong>Gevolg</strong>: <code>True</code> verhoogt kandidaatkwaliteit maar kost meer rekentijd.</li>
-</ul>
+<p>Of brdrQ één resultaat berekent, of het beste resultaat zoekt over een reeks afstanden. Zie <a href="../nl/concepts.html#predictions-and-evaluation">Predictions en evaluatie</a>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Keuze</th>
+<th style="text-align: left;">Wat gebeurt er?</th>
+<th style="text-align: left;">Wanneer gebruiken?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>NO_PREDICTIONS</code> (standaard)</td>
+<td style="text-align: left;">Eén berekening, op precies de relevante afstand. <code>brdr_evaluation</code> is <code>not_evaluated</code>.</td>
+<td style="text-align: left;">Een snelle eerste blik, zeer grote lagen, of als je de juiste afstand kent.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>PREDICTIONS</code></td>
+<td style="text-align: left;">Elke afstand van 0 tot de relevante afstand wordt berekend (stappen van 10 cm). De stabiele resultaten zijn de predictions; ze worden geëvalueerd en gescoord, en één of meer ervan komen in de uitvoer.</td>
+<td style="text-align: left;">Beste kwaliteit. Aanbevolen voor productie, en als de afwijking van object tot object verschilt.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Impact:</strong> <code>PREDICTIONS</code> duurt veel langer (bij een relevante afstand van 3 m: 31 berekeningen per object in plaats van 1), maar elk object krijgt zijn eigen beste afstand, plus de velden <code>brdr_prediction_score</code>, <code>brdr_prediction_count</code> en <code>brdr_evaluation</code> om het resultaat te beoordelen.</p>
 </section>
 <section id="prediction-strategy" class="level3">
 <h3 class="anchored" data-anchor-id="prediction-strategy">Prediction Strategy</h3>
-<ul>
-<li><strong>Definitie</strong>: Output policy when multiple predictions exist.</li>
-<li><strong>Waarom gebruiken</strong>: Bepaalt of output deterministisch of analysegericht is.</li>
-<li><strong>Mogelijke keuzes</strong>: BEST, ALL, ORIGINAL.</li>
-<li><strong>Gevolg</strong>: <code>BEST</code> is productiegericht, <code>ALL</code> is analysegericht, <code>ORIGINAL</code> is de veiligste fallback.</li>
-</ul>
+<p>Alleen gebruikt met <code>PREDICTIONS</code>. Wat er in de uitvoer komt als een object meer dan één prediction heeft.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Keuze</th>
+<th style="text-align: left;">Wat gebeurt er?</th>
+<th style="text-align: left;">Wanneer gebruiken?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>BEST</code> (standaard)</td>
+<td style="text-align: left;">Eén resultaat per object: de prediction met de hoogste <code>brdr_prediction_score</code>. Waren er alternatieven, dan begint <code>brdr_evaluation</code> met <code>to_check_</code>.</td>
+<td style="text-align: left;">Productie: één resultaat per object, met een <code>CORRECTION_</code>-laag.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>ALL</code></td>
+<td style="text-align: left;">Elke prediction wordt een rij: een object kan meerdere rijen met dezelfde <code>brdr_id</code> hebben, elk met een eigen <code>brdr_relevant_distance</code>. Er wordt geen <code>CORRECTION_</code>-laag gemaakt.</td>
+<td style="text-align: left;">Analyse: de alternatieven vergelijken, of zelf kiezen met een filter.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>ORIGINAL</code></td>
+<td style="text-align: left;">Bij meer dan één prediction blijft de <strong>originele</strong> geometrie behouden (<code>brdr_evaluation = to_check_original</code>); een object met precies één prediction krijgt die prediction.</td>
+<td style="text-align: left;">Als een verkeerde automatische keuze erger is dan geen wijziging: je beslist zelf (bv. in FeatureAligner) voor de twijfelgevallen.</td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="full-reference-strategy" class="level3">
 <h3 class="anchored" data-anchor-id="full-reference-strategy">Full Reference Strategy</h3>
-<ul>
-<li><strong>Definitie</strong>: Preference for predictions with full overlap to reference.</li>
-<li><strong>Waarom gebruiken</strong>: Verhoogt geometrische zekerheid indien gewenst.</li>
-<li><strong>Mogelijke keuzes</strong>: <code>ONLY_FULL_REFERENCE</code>, <code>PREFER_FULL_REFERENCE</code>, <code>NO_FULL_REFERENCE</code>.</li>
-<li><strong>Gevolg</strong>: Strikter verlaagt risico, maar kan bruikbare alternatieven uitsluiten.</li>
-</ul>
+<p>Alleen gebruikt met <code>PREDICTIONS</code>. Hoeveel gewicht een “full reference”-prediction krijgt: een prediction die volledig uit hele referentiepolygonen bestaat (bijvoorbeeld precies drie volledige percelen).</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Keuze</th>
+<th style="text-align: left;">Wat gebeurt er?</th>
+<th style="text-align: left;">Wanneer gebruiken?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>ONLY_FULL_REFERENCE</code></td>
+<td style="text-align: left;">Alleen full-reference-predictions blijven over. Een object zonder zo’n prediction krijgt er geen (<code>to_check_no_prediction</code>, origineel behouden).</td>
+<td style="text-align: left;">Data die uit hele referentiepolygonen moet bestaan, bv. een verzameling volledige percelen.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>PREFER_FULL_REFERENCE</code></td>
+<td style="text-align: left;">Full-reference-predictions krijgen +50 op hun score en winnen dus als ze bestaan; andere predictions blijven mogelijk.</td>
+<td style="text-align: left;">Data die <em>meestal</em> hele referentiepolygonen volgt.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>NO_FULL_REFERENCE</code> (standaard)</td>
+<td style="text-align: left;">Geen voorkeur; alleen de stabiliteit telt.</td>
+<td style="text-align: left;">Data die door referentiepolygonen snijdt, bv. zones, buffers, natuurgebieden.</td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="processor" class="level3">
 <h3 class="anchored" data-anchor-id="processor">Processor</h3>
-<ul>
-<li><strong>Definitie</strong>: Geometry processing engine selector.</li>
-<li><strong>Waarom gebruiken</strong>: Optimaliseert runtime en robuustheid per geometrietype.</li>
-<li><strong>Mogelijke keuzes</strong>: Prefer AlignerGeometryProcessor.</li>
-<li><strong>Gevolg</strong>: Juiste processor geeft betere snelheid en stabiliteit.</li>
-</ul>
+<p>De rekenmethode. Zie <a href="../nl/concepts.html#processor">Processor</a>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Keuze</th>
+<th style="text-align: left;">Wat gebeurt er?</th>
+<th style="text-align: left;">Wanneer gebruiken?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>AlignerGeometryProcessor</code> (standaard)</td>
+<td style="text-align: left;">Kiest de juiste methode per geometrietype: polygonen volgen de referentiepolygonen (met de open-domeinstrategie); lijnen en punten snappen naar de referentie.</td>
+<td style="text-align: left;">Begin hiermee; geschikt voor bijna elk geval.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>NetworkGeometryProcessor</code></td>
+<td style="text-align: left;">Beschouwt de referentie als een netwerk van lijnen en laat je grenzen het kortste pad erlangs volgen.</td>
+<td style="text-align: left;">Lijndata (of polygoongrenzen) die een lijnennetwerk moeten volgen, bv. wegassen of waterlopen.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>SnapGeometryProcessor</code></td>
+<td style="text-align: left;">Verplaatst hoekpunten naar het dichtstbijzijnde referentiehoekpunt of -grens binnen de relevante afstand, zonder naar referentiepolygonen te kijken.</td>
+<td style="text-align: left;">Eenvoudig snappen, als de vorm moet blijven zoals getekend en enkel de hoekpunten op de referentie moeten liggen.</td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="open-domain-strategy" class="level3">
 <h3 class="anchored" data-anchor-id="open-domain-strategy">Open Domain Strategy</h3>
-<ul>
-<li><strong>Definitie</strong>: Behavior for geometry parts not covered by reference (Open Domain).</li>
-<li><strong>Waarom gebruiken</strong>: Stemt output af op inhoudelijk/operationeel grensbeleid.</li>
-<li><strong>Mogelijke keuzes</strong>: EXCLUDE, ASIS, SNAP_INNER_SIDE, SNAP_ALL_SIDE.</li>
-<li><strong>Gevolg</strong>: Bepaalt of en hoe niet-gedekte zones behouden of aangepast worden.</li>
-</ul>
+<p>Wat er gebeurt met de delen van een object die door geen enkele referentiepolygoon bedekt zijn (het open domein, bijvoorbeeld een straat of een rivier tussen percelen). Zie <a href="../nl/concepts.html#open-domain">Open domein</a>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Keuze</th>
+<th style="text-align: left;">Wat gebeurt er?</th>
+<th style="text-align: left;">Wanneer gebruiken?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>EXCLUDE</code></td>
+<td style="text-align: left;">Delen in het open domein worden uit het resultaat verwijderd.</td>
+<td style="text-align: left;">Data die alleen referentiepolygonen bedekt, bv. percelen, als straten er niet bij mogen.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>AS_IS</code></td>
+<td style="text-align: left;">Delen in het open domein blijven precies zoals getekend.</td>
+<td style="text-align: left;">Als het open domein correct getekend werd en niet mag veranderen.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>SNAP_INNER_SIDE</code></td>
+<td style="text-align: left;">Delen in het open domein blijven behouden, maar hun grenzen verschuiven alleen naar de binnenkant van je object: het object kan open domein verliezen, maar groeit er niet in.</td>
+<td style="text-align: left;">Zones die een deel van een straat bevatten, waarvan de straatkant niet door de referentie bepaald wordt.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>SNAP_ALL_SIDE</code> (standaard)</td>
+<td style="text-align: left;">Delen in het open domein blijven behouden, en hun grenzen verschuiven naar de referentie aan zowel de binnen- als de buitenkant: het object kan open domein verliezen of erbij krijgen.</td>
+<td style="text-align: left;">De algemene keuze.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Impact:</strong> met polygoonreferenties kan deze keuze de oppervlakte van een resultaat sterk veranderen. Met een lijn- of puntreferentie heeft ze weinig effect.</p>
 </section>
 <section id="snap-strategy" class="level3">
 <h3 class="anchored" data-anchor-id="snap-strategy">Snap Strategy</h3>
-<ul>
-<li><strong>Definitie</strong>: Vertex snapping policy (mainly line/point workflows).</li>
-<li><strong>Waarom gebruiken</strong>: Stuurt de strengheid van snapping naar echte referentievertices.</li>
-<li><strong>Mogelijke keuzes</strong>: NO_PREFERENCE, PREFER_VERTICES, ONLY_VERTICES.</li>
-<li><strong>Gevolg</strong>: Strikter geeft nettere topologie, maar vaak minder kandidaten.</li>
-</ul>
+<p>Voor lijnen en punten (en voor het snappen door de processors): waar op de referentie een hoekpunt mag terechtkomen.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Keuze</th>
+<th style="text-align: left;">Wat gebeurt er?</th>
+<th style="text-align: left;">Wanneer gebruiken?</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>ONLY_VERTICES</code></td>
+<td style="text-align: left;">Alleen naar referentiehoekpunten, nooit naar een punt halverwege een referentiegrens.</td>
+<td style="text-align: left;">Punten die exact op een referentiehoekpunt moeten liggen (bv. grenspunten).</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>PREFER_VERTICES</code> (standaard)</td>
+<td style="text-align: left;">Bij voorkeur naar een referentiehoekpunt; naar het dichtstbijzijnde punt op een referentiegrens als er geen hoekpunt in de buurt is.</td>
+<td style="text-align: left;">De algemene keuze.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>PREFER_ENDS_AND_ANGLES</code></td>
+<td style="text-align: left;">Eerst de eindpunten van referentielijnen, dan scherpe hoeken, dan andere hoekpunten.</td>
+<td style="text-align: left;">Lijnen waarvan de uiteinden en hoeken belangrijk zijn, bv. netwerksegmenten.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>NO_PREFERENCE</code></td>
+<td style="text-align: left;">Naar het dichtstbijzijnde punt op de referentie, hoekpunt of niet.</td>
+<td style="text-align: left;">Vloeiende lijnen; de kortste verplaatsing.</td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="threshold-overlap-percentage" class="level3">
 <h3 class="anchored" data-anchor-id="threshold-overlap-percentage">Threshold overlap percentage (%)</h3>
-<ul>
-<li><strong>Definitie</strong>: Fallback overlapdrempel voor relevantiebeslissingen.</li>
-<li><strong>Waarom gebruiken</strong>: Lost randgevallen op waar relevantie onduidelijk is.</li>
-<li><strong>Mogelijke keuzes</strong>: <code>0-100</code> (standaard vaak rond <code>50</code>).</li>
-<li><strong>Gevolg</strong>: Hogere waarden zijn strenger, lagere waarden toleranter.</li>
-</ul>
-</section>
-<section id="review_percentage" class="level3">
-<h3 class="anchored" data-anchor-id="review_percentage">REVIEW_PERCENTAGE</h3>
-<ul>
-<li><strong>Definitie</strong>: Drempel om resultaten als <code>to_review</code> te classificeren.</li>
-<li><strong>Waarom gebruiken</strong>: Stuurt de QA-werklast.</li>
-<li><strong>Mogelijke keuzes</strong>: Lager voor strikte QA, hoger voor meer automatisatie.</li>
-<li><strong>Gevolg</strong>: Lagere drempel geeft meer manuele review.</li>
-</ul>
+<p>Een terugvalregel. Standaard 50. Normaal beslist brdrQ op basis van de relevante afstand of een referentiepolygoon bij je object hoort. Lukt dat niet (de polygoon ligt niet duidelijk binnen en niet duidelijk buiten), dan beslist dit percentage: de referentiepolygoon wordt meegenomen als minstens dit percentage ervan door je object bedekt is.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Keuze</th>
+<th style="text-align: left;">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">laag (bv. 20)</td>
+<td style="text-align: left;">Twijfelachtige referentiepolygonen worden sneller meegenomen: resultaten worden eerder groter.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">50 (standaard)</td>
+<td style="text-align: left;">Meegenomen als minstens de helft bedekt is.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">hoog (bv. 80)</td>
+<td style="text-align: left;">Alleen meegenomen als (bijna) volledig bedekt: resultaten worden eerder kleiner.</td>
+</tr>
+</tbody>
+</table>
 </section>
 <section id="work-folder" class="level3">
 <h3 class="anchored" data-anchor-id="work-folder">Work Folder</h3>
+<p>Map voor de uitvoerbestanden en het log van elke run: <code>&lt;werkmap&gt;/brdrqautocorrectborders/&lt;datum-tijd&gt;/</code>. Standaard <code>brdrQ</code>. Zie <a href="../nl/concepts.html#output-location">Waar staat mijn uitvoer?</a>.</p>
 <ul>
-<li><strong>Definitie</strong>: Locatie voor output en logbestanden.</li>
-<li><strong>Waarom gebruiken</strong>: Zorgt voor reproduceerbare outputorganisatie.</li>
-<li><strong>Mogelijke keuzes</strong>: Leeg (standaard lokaal) of expliciet pad.</li>
-<li><strong>Gevolg</strong>: Expliciet pad vereenvoudigt batch-audit en traceerbaarheid.</li>
+<li>Elke run krijgt een eigen submap, zodat eerdere resultaten nooit overschreven worden.</li>
+<li>Een relatief pad komt in de map van je QGIS-project (of je persoonlijke map als het project niet bewaard is). Gebruik een volledig pad om een andere plaats te kiezen.</li>
+<li>Kan er niet in de map geschreven worden, dan wordt een tijdelijke map gebruikt, met een waarschuwing; die map wordt verwijderd als QGIS sluit. <strong>Bewaar de lagen</strong> die je wilt houden.</li>
 </ul>
 </section>
-<section id="show-intermediate-processing-results" class="level3">
-<h3 class="anchored" data-anchor-id="show-intermediate-processing-results">Show Intermediate processing results</h3>
+<section id="review_percentage" class="level3">
+<h3 class="anchored" data-anchor-id="review_percentage">REVIEW_PERCENTAGE (%)</h3>
+<p>Standaard 10. Gebruikt voor de <code>CORRECTION_</code>-laag: een object waarvan het resultaat meer dan dit percentage van het origineel verschilt (<code>brdr_sym_diff_area_index_perc</code>) krijgt <code>brdrq_state = to_review</code> in plaats van <code>auto_updated</code>.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Keuze</th>
+<th style="text-align: left;">Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">laag (bv. 2–5)</td>
+<td style="text-align: left;">Meer objecten na te kijken; ook kleine veranderingen worden gecontroleerd.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">10 (standaard)</td>
+<td style="text-align: left;">Alleen duidelijk zichtbare veranderingen worden nagekeken.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">hoog (bv. 25–50)</td>
+<td style="text-align: left;">Minder objecten na te kijken; meer wordt automatisch aanvaard.</td>
+</tr>
+</tbody>
+</table>
+<p>Het verandert de berekende geometrie niet; alleen de workflowstatus.</p>
+</section>
+<section id="verwerk-objecten-in-batches-process_in_batches" class="level3">
+<h3 class="anchored" data-anchor-id="verwerk-objecten-in-batches-process_in_batches">Verwerk objecten in batches (<code>PROCESS_IN_BATCHES</code>)</h3>
+<p>Standaard uit. Als je dit inschakelt, worden de thematische objecten verdeeld in kleinere groepen en wordt per groep één brdr-berekening uitgevoerd.</p>
 <ul>
-<li><strong>Definitie</strong>: Adds intermediate layers for diagnostics.</li>
-<li><strong>Waarom gebruiken</strong>: Maakt duidelijk waarom uitlijning wel/niet slaagde.</li>
-<li><strong>Mogelijke keuzes</strong>: False/True.</li>
-<li><strong>Gevolg</strong>: Beter inzicht, met iets zwaardere output.</li>
+<li><strong>Aan</strong>: verwerkt 50 objecten per batch zonder predictions, of 5 objecten per batch met predictions. Tussen batches wordt de voortgang bijgewerkt en vóór de volgende batch wordt gecontroleerd of de gebruiker de verwerking heeft geannuleerd. Dit kan QGIS responsief houden bij grote verwerkingen.</li>
+<li><strong>Uit (standaard)</strong>: verwerkt alle objecten in één brdr-aanroep. Dat vermijdt overhead per batch, maar voortgang en annulering zijn pas beschikbaar wanneer die aanroep klaar is.</li>
 </ul>
+<p>De batchgrootte wordt door brdrQ bepaald. Deze keuze verandert het berekende resultaat niet.</p>
+</section>
+<section id="generate-correction-reviewworkflow-layer" class="level3">
+<h3 class="anchored" data-anchor-id="generate-correction-reviewworkflow-layer">Generate CORRECTION review/workflow layer</h3>
+<p>Standaard aan. Maakt de <code>CORRECTION_</code>-laag: een kopie van je laag met het resultaat als geometrie en de velden <code>brdrq_state</code>, <code>brdrq_original_wkt</code>, <code>brdr_evaluation</code>, <code>brdr_metadata</code> en het veranderingspercentage. Zie <a href="#workflow-review-met-de-correction-laag">Workflow: review met de CORRECTION-laag</a>.</p>
+<ul>
+<li><strong>Aan</strong>: je krijgt een werklaag om het resultaat na te kijken en te corrigeren, bijvoorbeeld met FeatureAligner.</li>
+<li><strong>Uit</strong>: alleen <code>RESULT_</code>- en <code>DIFF_</code>-lagen; handig als een ander proces het resultaat gebruikt.</li>
+<li>Wordt niet gemaakt met <code>Prediction Strategy = ALL</code> (meer dan één rij per object).</li>
+</ul>
+</section>
+<section id="load-created-layers-in-qgis-project" class="level3">
+<h3 class="anchored" data-anchor-id="load-created-layers-in-qgis-project">Load created layers in QGIS project</h3>
+<p>Standaard aan. Voegt de gemaakte lagen toe aan het lagenpaneel, in een groep.</p>
+<ul>
+<li><strong>Aan</strong>: normaal interactief gebruik.</li>
+<li><strong>Uit</strong>: de lagen worden gemaakt en aan Processing teruggegeven (bv. aan de volgende stap in een model), maar niet aan het project toegevoegd.</li>
+</ul>
+</section>
+<section id="add-metadata-to-output" class="level3">
+<h3 class="anchored" data-anchor-id="add-metadata-to-output">Add METADATA to output</h3>
+<p>Standaard uit. Voegt <code>brdr_metadata</code> (en <code>brdr_observations</code>) toe aan <code>RESULT_</code>, <code>DIFF_</code> en de <code>CORRECTION_</code>-laag. Zie <a href="../nl/output-attributes.html#traceability">Traceerbaarheid</a>.</p>
+<ul>
+<li><strong>Aan</strong>: elk resultaat legt vast wanneer en hoe het gemaakt werd, en op welke versie van de referentie. Zet het aan als het resultaat in productiedata komt die je later wilt bijwerken met de <a href="../nl/autoupdateborders.html">GRB Updater</a>.</li>
+<li><strong>Uit</strong>: kleinere uitvoer, iets sneller.</li>
+</ul>
+</section>
+<section id="add-attributes-to-output" class="level3">
+<h3 class="anchored" data-anchor-id="add-attributes-to-output">Add ATTRIBUTES to output</h3>
+<p>Standaard uit. Kopieert de attributen van je inputlaag naar de <code>RESULT_</code>- en <code>DIFF_</code>-lagen.</p>
+<ul>
+<li><strong>Aan</strong>: de resultaatlagen zijn meteen bruikbaar, zonder join.</li>
+<li><strong>Uit</strong>: alleen de <code>brdr_</code>-velden; join op <code>brdr_id</code> als je je eigen attributen nodig hebt. (De <code>CORRECTION_</code>-laag heeft altijd je attributen, want ze is een kopie van je laag.)</li>
+</ul>
+</section>
+<section id="show-intermediate-processing-results-if-provided-by-processor" class="level3">
+<h3 class="anchored" data-anchor-id="show-intermediate-processing-results-if-provided-by-processor">Show Intermediate processing results (if provided by processor)</h3>
+<p>Standaard uit. Voegt lagen toe die tonen <em>waarom</em> het resultaat eruitziet zoals het eruitziet:</p>
+<ul>
+<li><code>RLVNT_ISECT_...</code>: de relevante intersecties, de delen van referentiepolygonen die meegenomen werden;</li>
+<li><code>RLVNT_DIFF_...</code>: de relevante verschillen, de delen van je object die weggelaten werden.</li>
+</ul>
+<p>Nuttig om een verrassend resultaat te begrijpen; niet nodig voor productie. Niet elke processor levert ze.</p>
 </section>
 <section id="write-extra-logging-from-brdr-log" class="level3">
 <h3 class="anchored" data-anchor-id="write-extra-logging-from-brdr-log">Write extra logging (from brdr-log)</h3>
+<p>Standaard uit. Schrijft het gedetailleerde log van de brdr-bibliotheek naar een bestand in de werkmap (het logtabblad toont waar).</p>
 <ul>
-<li><strong>Definitie</strong>: Writes extended processing logs.</li>
-<li><strong>Waarom gebruiken</strong>: Troubleshooting en audit.</li>
-<li><strong>Mogelijke keuzes</strong>: False/True.</li>
-<li><strong>Gevolg</strong>: Meer diagnose-inzicht, met grotere logbestanden.</li>
+<li><strong>Aan</strong>: als een resultaat onverwacht is of iets misloopt en je wilt weten waarom (of om naar support te sturen).</li>
+<li><strong>Uit</strong>: normaal gebruik; het logtabblad toont alleen de hoofdstappen.</li>
 </ul>
 </section>
 </section>
 <section id="aanbevolen-presets" class="level2">
 <h2 class="anchored" data-anchor-id="aanbevolen-presets">Aanbevolen presets</h2>
 <ul>
-<li><strong>Snelle scan</strong>: PREDICTIONS=False, Relevant Distance=2-4, REVIEW_PERCENTAGE=10.</li>
-<li><strong>Gebalanceerde productie</strong>: PREDICTIONS=True, Prediction Strategy=BEST, Full Reference Strategy=PREFER_FULL_REFERENCE, Relevant Distance=3-5.</li>
-<li><strong>Strikte QA</strong>: lower REVIEW_PERCENTAGE (5-8), conservative Relevant Distance, stricter full-reference mode.</li>
-<li><strong>Verkenning</strong>: PREDICTIONS=True, Prediction Strategy=ALL, SHOW_INTERMEDIATE_LAYERS=True, LOG_INFO=True.</li>
+<li><strong>Snelle scan</strong>: <code>PREDICTIONS=NO_PREDICTIONS</code>, <code>Relevant Distance=2-4</code>, <code>REVIEW_PERCENTAGE=10</code>.</li>
+<li><strong>Gebalanceerde productie</strong>: <code>PREDICTIONS=PREDICTIONS</code>, <code>Prediction Strategy=BEST</code>, <code>Full Reference Strategy=PREFER_FULL_REFERENCE</code>, <code>Relevant Distance=3-5</code>.</li>
+<li><strong>Strikte QA</strong>: lagere <code>REVIEW_PERCENTAGE</code> (<code>5-8</code>), voorzichtige <code>Relevant Distance</code>, striktere full-reference-instelling.</li>
+<li><strong>Verkenning</strong>: <code>PREDICTIONS=PREDICTIONS</code>, <code>Prediction Strategy=ALL</code>, <code>SHOW_INTERMEDIATE_LAYERS=True</code>, <code>LOG_INFO=True</code>.</li>
+<li><strong>Enkel directe output</strong>: <code>GENERATE_CORRECTION_LAYER=False</code> wanneer je proces alleen <code>RESULT_</code>- en <code>DIFF_</code>-lagen gebruikt.</li>
+<li><strong>Tussenstap in Model Designer</strong>: <code>LOAD_OUTPUT_LAYERS=False</code> zodat volgende modelstappen de outputs kunnen gebruiken zonder de QGIS-lagenlijst te vullen met tussenlagen.</li>
 </ul>
 </section>
 <section id="uitvoerparameters" class="level2">
 <h2 class="anchored" data-anchor-id="uitvoerparameters">Uitvoerparameters</h2>
-<p>Het script genereert een GROUP-laag met meerdere outputlagen in de TOC:</p>
+<p>Met <code>LOAD_OUTPUT_LAYERS=True</code> genereert het script een groep in de QGIS-lagenlijst. De laagnamen krijgen een suffix volgens dit patroon: <code>_DIST_&lt;relevant_distance&gt;_&lt;reference&gt;_&lt;timestamp&gt;</code>. Bij <code>PREDICTIONS=PREDICTIONS</code> komt daar <code>_PREDICTIONS</code> bij.</p>
+<p>Met <code>LOAD_OUTPUT_LAYERS=False</code> worden dezelfde outputs gemaakt en aan QGIS Processing teruggegeven, maar niet automatisch in het project geladen. Dit is nuttig wanneer Autocorrectborders een tussenstap is in Model Designer.</p>
+<p>De belangrijkste outputlagen zijn:</p>
 <ul>
-<li><code>CORRECTION_X_Y</code>: kopie van thematische laag met aangepaste geometrieen, opgesplitst per categorie (<code>brdrq_state</code>)</li>
-<li><code>brdrQ_RESULT_X_Y</code>: resulterende geometrieen na uitlijning</li>
-<li><code>brdrQ_DIFF_X_Y</code>: verschillen (+ en -) tussen origineel en resultaat</li>
-<li><code>brdrQ_DIFF_MIN_X_Y</code>: verschillen (-) tussen origineel en resultaat</li>
-<li><code>brdrQ_DIFF_PLUS_X_Y</code>: verschillen (+) tussen origineel en resultaat</li>
-<li>(optioneel) <code>brdrQ_RLVNT_DIFF_X_Y</code>: relevante verschillen (te verwijderen delen), gebruikt bij verwerken van resultaat</li>
-<li>(optioneel) <code>brdrQ_RLVNT_ISECT_X_Y</code>: relevante intersectie (op te nemen delen), gebruikt bij verwerken van resultaat</li>
+<li><code>RESULT_DIST_...</code>: resulterende geometrieen na uitlijning.</li>
+<li><code>DIFF_DIST_...</code>: verschillen (+ en -) tussen origineel en resultaat.</li>
+<li><code>DIFF_MIN_DIST_...</code>: verschillen (-) tussen origineel en resultaat.</li>
+<li><code>DIFF_PLUS_DIST_...</code>: verschillen (+) tussen origineel en resultaat.</li>
+<li>optioneel <code>RLVNT_DIFF_DIST_...</code>: relevante verschillen (te verwijderen delen), gebruikt bij verwerken van resultaat.</li>
+<li>optioneel <code>RLVNT_ISECT_DIST_...</code>: relevante intersectie (op te nemen delen), gebruikt bij verwerken van resultaat.</li>
+<li>optioneel <code>CORRECTION_DIST_...</code>: workflowlaag op basis van de thematische laag, met aangepaste geometrieen en <code>brdrq_state</code> voor review.</li>
 </ul>
-<p>De naam bevat welke <code>RELEVANT_DISTANCE (X)</code> en <code>REFERENCE (Y)</code> gebruikt zijn.</p>
+<p>De <code>RESULT_</code>- en <code>DIFF_</code>-lagen zijn de primaire tooloutput. Je kan die rechtstreeks gebruiken in je eigen workflow zonder iets met de <code>CORRECTION_</code>-laag te doen.</p>
+<p>De <code>CORRECTION_</code>-laag wordt alleen aangemaakt wanneer <code>GENERATE_CORRECTION_LAYER=True</code> en de output een gekozen resultaat per feature bevat. Wanneer je <code>PREDICTIONS=PREDICTIONS</code> combineert met <code>Prediction Strategy=ALL</code>, wordt er geen <code>CORRECTION_</code>-laag aangemaakt omdat die instelling bedoeld is om alle kandidaatvoorspellingen te analyseren.</p>
 <p><img src="../figures/output.png" width="100%"></p>
+</section>
+<section id="workflow-rechtstreeks-resultdiff-gebruiken" class="level2">
+<h2 class="anchored" data-anchor-id="workflow-rechtstreeks-resultdiff-gebruiken">Workflow: rechtstreeks RESULT/DIFF gebruiken</h2>
+<p>Gebruik deze workflow wanneer je proces alleen de berekende geometrie en de verschillen met de originele input nodig heeft:</p>
+<ol type="1">
+<li>Run Autocorrectborders.</li>
+<li>Gebruik <code>RESULT_DIST_...</code> als uitgelijnde geometrie-output.</li>
+<li>Gebruik <code>DIFF_DIST_...</code>, <code>DIFF_PLUS_DIST_...</code> en <code>DIFF_MIN_DIST_...</code> voor QA, rapportering of filtering.</li>
+<li>Zet <code>GENERATE_CORRECTION_LAYER</code> uit wanneer de extra reviewlaag alleen ruis in je project zou geven.</li>
+<li>Zet in Model Designer ook <code>LOAD_OUTPUT_LAYERS=False</code> wanneer de volgende modelstap de output gebruikt en de lagen niet in het project moeten verschijnen.</li>
+</ol>
+<p>Dit is vaak de duidelijkste keuze voor ETL, model builder, batchverwerking of gebruikers die al een eigen QA-proces hebben.</p>
+</section>
+<section id="workflow-review-met-de-correction-laag" class="level2">
+<h2 class="anchored" data-anchor-id="workflow-review-met-de-correction-laag">Workflow: review met de CORRECTION-laag</h2>
+<p>Gebruik deze workflow wanneer je wil dat brdrQ een QGIS-werklaag klaarzet voor menselijke review.</p>
+<p>De <code>CORRECTION_DIST_...</code>-laag bevat een kopie van de thematische laag, aangevuld met brdr/brdrQ-velden. De originele inputlaag wordt niet aangepast.</p>
+<p><code>brdrq_state</code> is een workflowstatus van brdrQ. Het is dus geen kwaliteits- of evaluatiescore van het onderliggende brdr-algoritme. Gebruik deze status om te bepalen welke features automatisch verwerkt zijn en welke nog manueel aandacht vragen.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><code>brdrq_state</code></th>
+<th style="text-align: left;">Betekenis</th>
+<th style="text-align: left;">Typische actie</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>not_changed</code></td>
+<td style="text-align: left;">De feature wordt als ongewijzigd beschouwd. Dit gebeurt bijvoorbeeld wanneer brdr <code>no_change</code> teruggeeft of wanneer het symmetrisch verschil zeer klein is.</td>
+<td style="text-align: left;">Geen actie nodig, tenzij je steekproefsgewijs controleert.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>auto_updated</code></td>
+<td style="text-align: left;">Autocorrectborders heeft een bruikbaar resultaat gevonden en de berekende geometrie automatisch in de <code>CORRECTION_</code>-laag geplaatst.</td>
+<td style="text-align: left;">Controleer eventueel steekproefsgewijs of volgens je QA-procedure.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>to_review</code></td>
+<td style="text-align: left;">Er is een resultaat of voorstel, maar brdrQ markeert de feature voor controle. Dat kan bijvoorbeeld door meerdere kandidaten voor dezelfde ID, een wijzigingspercentage boven <code>REVIEW_PERCENTAGE</code>, of een stabiel maar niet automatisch af te handelen resultaat.</td>
+<td style="text-align: left;">Open de feature in FeatureAligner en beslis of de voorgestelde geometrie inhoudelijk klopt.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>to_update</code></td>
+<td style="text-align: left;">Er kon geen automatisch toepasbaar resultaat worden bepaald. In de <code>CORRECTION_</code>-laag blijft de originele geometrie zichtbaar en worden verschilwaarden op <code>-1</code> gezet.</td>
+<td style="text-align: left;">Behandel de feature manueel in FeatureAligner of in QGIS. Bekijk eventuele predicties als startpunt.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>manual_updated</code></td>
+<td style="text-align: left;">Een gebruiker heeft in FeatureAligner zelf een voorgestelde geometrie gekozen en opgeslagen met <code>Save Geometry</code>. Deze status wordt dus niet door Autocorrectborders zelf gezet.</td>
+<td style="text-align: left;">Beschouw als manueel nagekeken en aangepast.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>none</code></td>
+<td style="text-align: left;">Technische beginwaarde voordat brdrQ een workflowstatus toekent.</td>
+<td style="text-align: left;">Hoort normaal niet als eindstatus voor te komen. Controleer verwerking/logs als dit toch in output staat.</td>
+</tr>
+</tbody>
+</table>
+<p><code>brdr_evaluation</code> is iets anders dan <code>brdrq_state</code>. Dit veld komt uit de evaluatiefase van brdr en beschrijft hoe brdr een voorspelling inhoudelijk categoriseert. brdrQ vertaalt die evaluatie daarna naar een praktische workflowstatus in <code>brdrq_state</code>.</p>
+<p>Mogelijke waarden zijn onder meer:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><code>brdr_evaluation</code></th>
+<th style="text-align: left;">Interpretatie</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>no_change</code></td>
+<td style="text-align: left;">brdr beoordeelt dat de geometrie niet hoeft te wijzigen.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>prediction_unique</code>, <code>prediction_unique_full</code></td>
+<td style="text-align: left;">Er is een unieke kandidaatvoorspelling gevonden; <code>full</code> wijst op volledige referentie-overlap.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>equality_by_id</code>, <code>equality_by_full_reference</code>, <code>equality_by_id_and_full_reference</code></td>
+<td style="text-align: left;">brdr vindt gelijkheid op basis van ID, volledige referentie-overlap, of beide.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>to_check_prediction_full</code>, <code>to_check_prediction_multi</code>, <code>to_check_prediction_multi_full</code></td>
+<td style="text-align: left;">Er zijn kandidaten, maar menselijke controle is nodig.</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>to_check_original</code>, <code>to_check_no_prediction</code></td>
+<td style="text-align: left;">De originele geometrie of het ontbreken van een voorspelling vraagt controle.</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>not_evaluated</code></td>
+<td style="text-align: left;">Er is geen volledige evaluatiefase uitgevoerd of geen bruikbare evaluatiewaarde beschikbaar.</td>
+</tr>
+</tbody>
+</table>
+<p>Als je alleen <code>not_evaluated</code> ziet, is dat meestal verwacht bij <code>PREDICTIONS=NO_PREDICTIONS</code>. Autocorrectborders voert dan een snelle berekening uit voor de opgegeven <code>RELEVANT_DISTANCE</code> en doorloopt niet de volledige evaluatie en selectie van alle voorspellingen. Kies <code>PREDICTIONS=PREDICTIONS</code> als je de brdr-evaluaties van kandidaatvoorspellingen wil gebruiken.</p>
+</section>
+<section id="gebruik-buiten-qgis-bijvoorbeeld-fme" class="level2">
+<h2 class="anchored" data-anchor-id="gebruik-buiten-qgis-bijvoorbeeld-fme">Gebruik buiten QGIS, bijvoorbeeld FME</h2>
+<p>Autocorrectborders is een QGIS Processing-algoritme rond de Python-bibliotheek <code>brdr</code>. Voor FME, ETL-pijplijnen of andere software is de aanbevolen integratie daarom om <code>brdr</code> rechtstreeks aan te roepen, bijvoorbeeld via een FME PythonCaller of een custom transformer.</p>
+<p>Dat vermijdt een onnodige afhankelijkheid van QGIS en brdrQ in een geautomatiseerde datastroom. De bulklogica van Autocorrectborders kan inhoudelijk gereproduceerd worden door <code>brdr</code> met dezelfde conceptuele parameters aan te roepen: thematische geometrie, referentiegeometrie, relevante afstand, prediction-instellingen, open-domainstrategie, snapstrategie en evaluatiestrategie. brdrQ blijft vooral de kant-en-klare QGIS-interface en QGIS-workflow voor die functionaliteit.</p>
+<p>Er is geen aparte brdrQ-API die je vanuit FME moet aanspreken. Als je een API-gebaseerde integratie nodig hebt, bouw je die best als een lichte service rond <code>brdr</code> zelf.</p>
 </section>
 <section id="voorbeeldgebruik" class="level2">
 <h2 class="anchored" data-anchor-id="voorbeeldgebruik">Voorbeeldgebruik</h2>
-<p>Voorbeeld van gebruik in Python:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>{</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"INPUT_THEMATIC"</span>: themelayername,</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"COMBOBOX_ID_THEME"</span>: <span class="st">"theme_identifier"</span>,</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"RELEVANT_DISTANCE"</span>: <span class="dv">2</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ENUM_REFERENCE"</span>: <span class="dv">1</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"INPUT_REFERENCE"</span>: <span class="va">None</span>,</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"COMBOBOX_ID_REFERENCE"</span>: <span class="va">None</span>,</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"WORK_FOLDER"</span>: <span class="st">'brdrq'</span>,</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ENUM_OD_STRATEGY"</span>: <span class="dv">1</span>,</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ENUM_SNAP_STRATEGY"</span>: <span class="dv">1</span>,</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ENUM_PROCESSOR"</span>: <span class="dv">0</span>,</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"THRESHOLD_OVERLAP_PERCENTAGE"</span>: <span class="dv">50</span>,</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"PREDICTIONS"</span>: <span class="dv">0</span>,</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"FULL_REFERENCE_STRATEGY"</span>: <span class="dv">2</span>,</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"PREDICTION_STRATEGY"</span>: <span class="dv">0</span>,</span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">"REVIEW_PERCENTAGE"</span>: <span class="dv">10</span>,</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ADD_METADATA"</span>: <span class="va">True</span>,</span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ADD_ATTRIBUTES"</span>: <span class="va">True</span>,</span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SHOW_INTERMEDIATE_LAYERS"</span>: <span class="va">True</span>,</span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">"LOG_INFO"</span>: <span class="va">False</span>,</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>processing.run(<span class="st">'brdrqprovider:brdrqautocorrectborders'</span>, params)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Je kan Autocorrectborders uitvoeren vanuit de Python-console van QGIS of vanuit een script. Parameters die je weglaat, krijgen hun standaardwaarde.</p>
+<p>De keuzelijst-parameters (<code>ENUM_...</code>, <code>PREDICTIONS</code>, <code>..._STRATEGY</code>) verwachten de <strong>positie</strong> (index, vanaf 0) van de optie in de lijst. Toon de actuele lijsten met:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>processing.algorithmHelp(<span class="st">"brdrqprovider:brdrqautocorrectborders"</span>)</span></code></pre></div><button title="Kopieer naar klembord" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Waarschuwing
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>De lijst van referentiebronnen wordt deels uit online diensten gelezen (GRB-collecties, ADPF-jaren, Nederlandse BRK-collecties). De index van een on-the-fly referentie kan dus wijzigen tussen brdrQ-versies of na verloop van tijd. Index <code>0</code> is altijd <code>LOCREF</code>. Voor scripts die moeten blijven werken, gebruik je <code>LOCREF</code> met een referentielaag die je zelf voorbereidde, of controleer je de index eerst met <code>processing.algorithmHelp</code>.</p>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> processing</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>params <span class="op">=</span> {</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"INPUT_THEMATIC"</span>: <span class="st">"themelayer"</span>,          <span class="co"># laagnaam, laag-id of pad</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"COMBOBOX_ID_THEME"</span>: <span class="st">"theme_identifier"</span>, <span class="co"># uniek ID-veld</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ENUM_REFERENCE"</span>: <span class="dv">0</span>,                     <span class="co"># 0 = LOCREF (lokale referentielaag)</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"INPUT_REFERENCE"</span>: <span class="st">"referencelayer"</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"COMBOBOX_ID_REFERENCE"</span>: <span class="st">"CAPAKEY"</span>,      <span class="co"># uniek ID-veld van de referentie</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"RELEVANT_DISTANCE"</span>: <span class="dv">2</span>,                  <span class="co"># meter</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"PREDICTIONS"</span>: <span class="dv">0</span>,                        <span class="co"># 0 = NO_PREDICTIONS, 1 = PREDICTIONS</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"PREDICTION_STRATEGY"</span>: <span class="dv">1</span>,                <span class="co"># 0 = ALL, 1 = BEST, 2 = ORIGINAL</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"FULL_REFERENCE_STRATEGY"</span>: <span class="dv">2</span>,            <span class="co"># 0 = ONLY_, 1 = PREFER_, 2 = NO_FULL_REFERENCE</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ENUM_PROCESSOR"</span>: <span class="dv">0</span>,                     <span class="co"># 0 = AlignerGeometryProcessor</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ENUM_OD_STRATEGY"</span>: <span class="dv">3</span>,                   <span class="co"># 0 = EXCLUDE, 1 = AS_IS, 2 = SNAP_INNER_SIDE, 3 = SNAP_ALL_SIDE</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ENUM_SNAP_STRATEGY"</span>: <span class="dv">1</span>,                 <span class="co"># zie processing.algorithmHelp</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">"THRESHOLD_OVERLAP_PERCENTAGE"</span>: <span class="dv">50</span>,</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">"REVIEW_PERCENTAGE"</span>: <span class="dv">10</span>,</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">"WORK_FOLDER"</span>: <span class="st">"D:/gis/brdrq_output"</span>,    <span class="co"># gebruik een volledig pad in scripts</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">"PROCESS_IN_BATCHES"</span>: <span class="va">False</span>,              <span class="co"># zet aan om in batches te verwerken</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">"GENERATE_CORRECTION_LAYER"</span>: <span class="va">True</span>,</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    <span class="st">"LOAD_OUTPUT_LAYERS"</span>: <span class="va">True</span>,</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ADD_METADATA"</span>: <span class="va">True</span>,</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    <span class="st">"ADD_ATTRIBUTES"</span>: <span class="va">True</span>,</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    <span class="st">"SHOW_INTERMEDIATE_LAYERS"</span>: <span class="va">False</span>,</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    <span class="st">"LOG_INFO"</span>: <span class="va">False</span>,</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> processing.run(<span class="st">"brdrqprovider:brdrqautocorrectborders"</span>, params)</span></code></pre></div><button title="Kopieer naar klembord" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="tips" class="level2">
 <h2 class="anchored" data-anchor-id="tips">Tips</h2>
@@ -586,116 +1085,20 @@ window.Quarto = {
 </ul>
 <p>Dit helpt om een passende <code>RELEVANT_DISTANCE</code> te kiezen.</p>
 <ul>
-<li>De huidige versie van het script gaat ervan uit dat thematische laag en referentielaag in dezelfde geprojecteerde CRS staan met meter als eenheid.</li>
+<li>De thematische laag moet in een geprojecteerd CRS met meter als eenheid staan. Het resultaat wordt in dat CRS berekend; een lokale referentielaag in een ander CRS wordt automatisch geherprojecteerd.</li>
 <li>Thematische grenzen met 1 of enkele referentiepolygonen worden meestal in seconden verwerkt. Voor zeer grote gebieden (~1000+ referentiepolygonen) kan de berekening minuten duren.</li>
 <li>In de praktijk zijn grote afbakeningen soms ruwer getekend, waardoor een hogere <code>RELEVANT_DISTANCE</code> nodig is (bv. &gt;10 m):
 <ul>
 <li><code>OD-strategy EXCLUDE</code>: volledig open domein uitsluiten</li>
 <li><code>OD-strategy AS_IS</code>: bedekt open domein ongewijzigd meenemen</li>
-<li><code>OD-strategy SNAP_SINGLE_SIDE</code>: open domein behouden, randen naar binnenzijde verplaatsen</li>
+<li><code>OD-strategy SNAP_INNER_SIDE</code>: open domein behouden, randen naar binnenzijde verplaatsen</li>
 <li><code>OD-strategy SNAP_ALL_SIDE</code>: open domein behouden, randen naar binnen- en buitenzijde verplaatsen</li>
 </ul></li>
 </ul>
 </section>
-<section id="output---velden" class="level2">
-<h2 class="anchored" data-anchor-id="output---velden">OUTPUT - VELDEN</h2>
-<p>Deze sectie geeft veldnamen van de outputlaag en hun betekenis.</p>
-<table class="caption-top table">
-<colgroup>
-<col style="width: 33%">
-<col style="width: 33%">
-<col style="width: 33%">
-</colgroup>
-<thead>
-<tr class="header">
-<th style="text-align: left;">Attribuut</th>
-<th style="text-align: left;">Type</th>
-<th style="text-align: left;">Beschrijving</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_id</strong></td>
-<td style="text-align: left;">Integer</td>
-<td style="text-align: left;">Interne unieke identificatie van de verwerkte feature.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_area</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">Berekende oppervlakte van de resulterende geometrie (<span class="math inline">\(m^2\)</span>).</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_perimeter</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">Totale grenslengte van de resulterende geometrie (<span class="math inline">\(m\)</span>).</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_shape_index</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">Complexiteitsmaat van de vorm (bv. compactheidsratio).</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_stability</strong></td>
-<td style="text-align: left;">Boolean</td>
-<td style="text-align: left;">Geeft aan of geometrie stabiel blijft over meerdere berekeningen.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_prediction_score</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">Betrouwbaarheidsscore (%) van de uitlijningsvoorspelling.</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_prediction_count</strong></td>
-<td style="text-align: left;">Integer</td>
-<td style="text-align: left;">Aantal kandidaatmatches gevonden voor de uitlijning.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_evaluation</strong></td>
-<td style="text-align: left;">String</td>
-<td style="text-align: left;">Categorie van het resultaat (bv. <code>prediction_unique</code>, <code>to_check_prediction_multi</code>).</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_relevant_distance</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">Gebruikte buffer/zoekafstand tijdens uitlijning (<span class="math inline">\(m\)</span>).</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_sym_diff_area_index</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">Absolute oppervlakte van het symmetrisch verschil tussen basis en target (<span class="math inline">\(m^2\)</span>).</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_sym_diff_area_index_perc</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">Symmetrisch verschil uitgedrukt als percentage van totale oppervlakte.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_diff_area_index</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">Absolute oppervlakteverschil tussen input- en outputgeometrieen (<span class="math inline">\(m^2\)</span>).</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_diff_length_index</strong></td>
-<td style="text-align: left;">Double</td>
-<td style="text-align: left;">Absoluut verschil in grenslengte (<span class="math inline">\(m\)</span>).</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_full_actual</strong></td>
-<td style="text-align: left;">Boolean</td>
-<td style="text-align: left;">Vlag die aangeeft of uitlijning de volledige actuele feature dekt.</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;"><strong>brdr_remark</strong></td>
-<td style="text-align: left;">String</td>
-<td style="text-align: left;">Automatische logs of waarschuwingen uit geometrieverwerking.</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;"><strong>brdr_metadata</strong></td>
-<td style="text-align: left;">JSON/Object</td>
-<td style="text-align: left;">Ingesloten SOSA/SSN-metadata met lineage, sensoren en procedures.</td>
-</tr>
-</tbody>
-</table>
+<section id="uitvoervelden" class="level2">
+<h2 class="anchored" data-anchor-id="uitvoervelden">Uitvoervelden</h2>
+<p>De velden in de uitvoerlagen (<code>brdr_area</code>, <code>brdr_stability</code>, <code>brdr_prediction_score</code>, <code>brdr_evaluation</code>, <code>brdrq_state</code>, …) worden uitgelegd op een aparte pagina: <a href="../nl/output-attributes.html">Uitvoervelden</a>. Ze somt elk veld op, wanneer je het krijgt en wat je ermee kunt doen.</p>
 
 
 </section>
@@ -727,12 +1130,12 @@ window.Quarto = {
       // flash "checked"
       button.classList.add('code-copy-button-checked');
       var currentTitle = button.getAttribute("title");
-      button.setAttribute("title", "Copied!");
+      button.setAttribute("title", "Gekopieerd!");
       let tooltip;
       if (window.bootstrap) {
         button.setAttribute("data-bs-toggle", "tooltip");
         button.setAttribute("data-bs-placement", "left");
-        button.setAttribute("data-bs-title", "Copied!");
+        button.setAttribute("data-bs-title", "Gekopieerd!");
         tooltip = new bootstrap.Tooltip(button, 
           { trigger: "manual", 
             customClass: "code-copy-button-tooltip",
@@ -780,7 +1183,8 @@ window.Quarto = {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -789,8 +1193,69 @@ window.Quarto = {
           if (link.dataset.originalHref !== undefined) {
             link.href = link.dataset.originalHref;
           }
+          if (!link.classList.contains('no-external-icon')) {
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -804,6 +1269,7 @@ window.Quarto = {
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -966,44 +1432,54 @@ window.Quarto = {
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -1101,6 +1577,9 @@ window.Quarto = {
       }
     }
   });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollbare code","output":"Scrollbare uitvoer"};
   </script>
 </div> <!-- /content -->
 <script>videojs(video_shortcode_videojs_video1);</script>
