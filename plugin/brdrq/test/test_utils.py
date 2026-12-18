@@ -100,13 +100,6 @@ class TestQtValueToPython(unittest.TestCase):
 
         self.assertIsNone(qt_value_to_python(None))
 
-    def test_null_qvariant(self):
-        from qgis.PyQt.QtCore import QVariant
-
-        from ..brdrq_utils import qt_value_to_python
-
-        self.assertIsNone(qt_value_to_python(QVariant()))
-
     def test_qgis_null(self):
         # qgis.core.NULL is a NULL QVariant on QGIS 3; on QGIS 4 it may be None.
         from qgis.core import NULL
@@ -175,12 +168,13 @@ class TestQtValueToPython(unittest.TestCase):
     def test_list_and_map_recursive(self):
         import datetime
 
-        from qgis.PyQt.QtCore import QDate, QTime, QVariant
+        from qgis.core import NULL
+        from qgis.PyQt.QtCore import QDate, QTime
 
         from ..brdrq_utils import qt_value_to_python
 
         value = qt_value_to_python(
-            {"a": [QDate(2020, 1, 2), QVariant()], "b": {"c": QTime(1, 2, 3)}}
+            {"a": [QDate(2020, 1, 2), NULL], "b": {"c": QTime(1, 2, 3)}}
         )
         self.assertEqual(
             value,
