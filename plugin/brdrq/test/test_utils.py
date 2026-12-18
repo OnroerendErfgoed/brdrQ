@@ -526,3 +526,111 @@ class TestMetadataToFieldValue(unittest.TestCase):
         self.assertEqual(base_observation(read_back), expected)
         # The old Python repr (#329) could not be read by brdr.
         self.assertIsNone(base_observation(str(metadata)))
+
+
+class TestReferenceFeaturesNearGeometry(unittest.TestCase):
+    """FeatureAligner: a local reference layer in another CRS is reprojected to
+    the thematic CRS, and only features near the thematic feature are loaded
+    (#328)."""
+
+    THEMATIC_CRS = "EPSG:31370"
+
+    @staticmethod
+    def _box(x, y, size=10):
+        from qgis.core import QgsGeometry, QgsRectangle
+
+        return QgsGeometry.fromRect(QgsRectangle(x, y, x + size, y + size))
+
+    def _reference_layer(self, crs, boxes):
+        """Memory layer in `crs` with the given 31370 boxes {id: geometry}."""
+        from qgis.core import (
+            QgsCoordinateReferenceSystem,
+            QgsCoordinateTransform,
+            QgsFeature,
+            QgsField,
+            QgsGeometry,
+            QgsProject,
+            QgsVectorLayer,
+        )
+        from ..qt_compat import qgs_field_type_string
+
+        uri = f"Polygon?crs={crs}" if crs else "Polygon"
+        layer = QgsVectorLayer(uri, "reference", "memory")
+        layer.dataProvider().addAttributes([QgsField("ref_id", qgs_field_type_string())])
+        layer.updateFields()
+        transform = None
+        if crs and crs != self.THEMATIC_CRS:
+            transform = QgsCoordinateTransform(
+                QgsCoordinateReferenceSystem(self.THEMATIC_CRS),
+                QgsCoordinateReferenceSystem(crs),
+                QgsProject.instance(),
+            )
+        features = []
+        for ref_id, geom in boxes.items():
+            geom = QgsGeometry(geom)
+            if transform is not None:
+                geom.transform(transform)
+            feature = QgsFeature(layer.fields())
+            feature.setGeometry(geom)
+            feature.setAttribute("ref_id", ref_id)
+            features.append(feature)
+        layer.dataProvider().addFeatures(features)
+        layer.updateExtents()
+        return layer
+
+    def _boxes(self):
+        # Thematic feature at x0, y0; "near" touches it, "far" is 500 m away.
+        x0, y0 = 150000, 200000
+        thematic = self._box(x0, y0)
+        boxes = {
+            "near": self._box(x0 + 10.5, y0),
+            "far": self._box(x0 + 500, y0),
+        }
+        return thematic, boxes
+
+    def _check(self, reference_crs):
+        from ..brdrq_utils import reference_features_near_geometry
+
+        thematic, boxes = self._boxes()
+        layer = self._reference_layer(reference_crs, boxes)
+        self.assertEqual(layer.sourceCrs().authid(), reference_crs)
+        result = reference_features_near_geometry(
+            layer, "ref_id", thematic, self.THEMATIC_CRS, 2
+        )
+        # The extent/distance filter works in the thematic CRS.
+        self.assertEqual(set(result), {"near"})
+        # The geometry is back in the thematic CRS (round trip, < 5 cm).
+        expected = boxes["near"]
+        minx, miny, maxx, maxy = result["near"].bounds
+        bbox = expected.boundingBox()
+        for got, want in (
+            (minx, bbox.xMinimum()),
+            (miny, bbox.yMinimum()),
+            (maxx, bbox.xMaximum()),
+            (maxy, bbox.yMaximum()),
+        ):
+            self.assertAlmostEqual(got, want, delta=0.05)
+        self.assertAlmostEqual(result["near"].area, 100, delta=0.5)
+
+    def test_same_crs(self):
+        self._check(self.THEMATIC_CRS)
+
+    def test_reference_in_projected_crs_is_reprojected(self):
+        self._check("EPSG:3812")
+
+    def test_reference_in_geographic_crs_is_reprojected(self):
+        self._check("EPSG:4326")
+
+    def test_reference_without_crs_is_refused(self):
+        from qgis.core import QgsCoordinateReferenceSystem, QgsProcessingException
+
+        from ..brdrq_utils import reference_features_near_geometry
+
+        thematic, boxes = self._boxes()
+        layer = self._reference_layer(None, boxes)
+        layer.setCrs(QgsCoordinateReferenceSystem())
+        self.assertFalse(layer.sourceCrs().isValid())
+        with self.assertRaises(QgsProcessingException):
+            reference_features_near_geometry(
+                layer, "ref_id", thematic, self.THEMATIC_CRS, 2
+            )

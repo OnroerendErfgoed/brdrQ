@@ -103,8 +103,7 @@ Herstart daarna QGIS.
 
 brdrQ rekent in meter. De thematische laag moet een CRS hebben, en dat moet een **geprojecteerd** CRS in meter zijn (bijvoorbeeld EPSG:31370 of EPSG:3812 in België, EPSG:28992 in Nederland). Een laag in graden (bijvoorbeeld EPSG:4326) wordt geweigerd. Herprojecteer ze via `Vector` → `Gereedschap voor databeheer` → `Laag herprojecteren` en gebruik de nieuwe laag.
 
-* De bulktools herprojecteren een lokale referentielaag naar het CRS van de thematische laag.
-* FeatureAligner heeft de lokale referentielaag nodig in hetzelfde CRS als de thematische laag.
+* De bulktools en FeatureAligner herprojecteren een lokale referentielaag naar het CRS van de thematische laag. Een referentielaag zonder CRS wordt geweigerd.
 * De on-the-fly referentiebronnen ondersteunen maar enkele CRS'en; zie [Referentiebronnen](concepts.qmd#reference-sources).
 
 ## "Thematic ID ... is empty or not unique"

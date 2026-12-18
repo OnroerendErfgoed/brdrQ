@@ -104,8 +104,7 @@ Then restart QGIS.
 
 brdrQ calculates in meters. The thematic layer must have a CRS, and it must be a **projected** CRS in meters (for example EPSG:31370 or EPSG:3812 in Belgium, EPSG:28992 in the Netherlands). A layer in degrees (for example EPSG:4326) is refused. Reproject it with `Vector` → `Data Management Tools` → `Reproject Layer` and use the new layer.
 
-* The bulk tools reproject a local reference layer to the CRS of the thematic layer.
-* FeatureAligner needs the local reference layer in the same CRS as the thematic layer.
+* The bulk tools and FeatureAligner reproject a local reference layer to the CRS of the thematic layer. A reference layer without CRS is refused.
 * The on-the-fly reference sources only support some CRSs; see [Reference sources](concepts.qmd#reference-sources).
 
 ## "Thematic ID ... is empty or not unique"

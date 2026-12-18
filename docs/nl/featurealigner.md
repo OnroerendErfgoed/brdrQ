@@ -85,7 +85,7 @@ Waarop de objecten uitgelijnd worden. Zie [Referentiebronnen](concepts.qmd#refer
 
 | Keuze | Wat gebeurt er? |
 | :--- | :--- |
-| `LOCREF` | Een laag uit je project. Vul de lokale referentielaag en haar unieke ID in. Ze moet in **hetzelfde CRS** staan als de thematische laag. |
+| `LOCREF` | Een laag uit je project. Vul de lokale referentielaag en haar unieke ID in. Een laag in een ander CRS wordt meteen geherprojecteerd naar het CRS van de thematische laag. |
 | een on-the-fly bron (GRB, ADPF, kadastrale percelen, BRK, OSM) | De referentie rond het geselecteerde object wordt gedownload telkens je een object berekent. Vraagt een internetverbinding. |
 
 ### Maximal relevant distance (m)
@@ -140,7 +140,7 @@ FeatureAligner berekent elke afstandsstap voor één object terwijl je wacht. Om
 | Object groter dan 1 km² (1 000 000 m²) | Geen berekening. Gebruik [Autocorrectborders](autocorrectborders.md) voor dit object. |
 | Laag in bewerkingsmodus | Save en Reset worden geweigerd. Stop eerst met bewerken (en bewaar of verwerp je eigen wijzigingen). |
 | Laag zonder CRS, of met een geografisch CRS (graden) | De laag wordt geweigerd. Herprojecteer ze naar een geprojecteerd CRS in meter. |
-| Lokale referentielaag in een ander CRS dan de thematische laag | De referentie wordt geweigerd. Zet beide lagen in hetzelfde CRS. |
+| Lokale referentielaag zonder CRS | De referentie wordt geweigerd. Definieer het CRS van de referentielaag. |
 
 ## Reset: wat is de "originele" geometrie?
 

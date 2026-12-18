@@ -85,7 +85,7 @@ What the features are aligned to. See [Reference sources](concepts.qmd#reference
 
 | Choice | What happens |
 | :--- | :--- |
-| `LOCREF` | A layer in your project. Fill in the local reference layer and its unique ID. It must be in the **same CRS** as the thematic layer. |
+| `LOCREF` | A layer in your project. Fill in the local reference layer and its unique ID. A layer in another CRS is reprojected on the fly to the CRS of the thematic layer. |
 | an on-the-fly source (GRB, ADPF, cadastral parcels, BRK, OSM) | The reference around the selected feature is downloaded each time you calculate a feature. Needs an internet connection. |
 
 ### Maximal relevant distance (m)
@@ -140,7 +140,7 @@ FeatureAligner calculates every distance step for one feature while you wait, so
 | Feature larger than 1 km² (1 000 000 m²) | No calculation. Use [Autocorrectborders](autocorrectborders.md) for this feature. |
 | Layer in edit mode | Save and Reset are refused. Stop editing first (saving or discarding your own edits). |
 | Layer without CRS, or with a geographic CRS (degrees) | The layer is refused. Reproject it to a projected CRS in meters. |
-| Local reference layer in another CRS than the thematic layer | The reference is refused. Put both layers in the same CRS. |
+| Local reference layer without a CRS | The reference is refused. Define the CRS of the reference layer. |
 
 ## Reset: what is the "original" geometry?
 
