@@ -869,7 +869,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         ):
             feedback.pushInfo("Generating correction layer")
             try:
-                correction_layer = generate_correction_layer(thematic, result,id_theme_brdrq_fieldname=self.ID_THEME_BRDRQ_FIELDNAME,workfolder=self.WORKFOLDER, correction_layer_name = "CORRECTION" + self.SUFFIX,review_percentage=self.REVIEW_PERCENTAGE, add_metadata=self.ADD_METADATA)
+                correction_layer = generate_correction_layer(thematic, result,id_theme_brdrq_fieldname=self.ID_THEME_BRDRQ_FIELDNAME,workfolder=self.WORKFOLDER, correction_layer_name = "CORRECTION" + self.SUFFIX,review_percentage=self.REVIEW_PERCENTAGE, add_metadata=self.ADD_METADATA, remove_existing=self.LOAD_OUTPUT_LAYERS)
                 if self.LOAD_OUTPUT_LAYERS:
                     QgsProject.instance().addMapLayer(correction_layer)
                     set_layer_visibility(correction_layer, True)
