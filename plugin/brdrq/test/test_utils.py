@@ -144,26 +144,28 @@ class TestMixedGeometryLayers(unittest.TestCase):
 
         from ..brdrq_utils import featurecollection_to_layer
 
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tempfolder:
-            layer = featurecollection_to_layer(
-                "mixed_result",
-                self._mixed_result(),
-                None,
-                True,
-                None,
-                tempfolder,
-                add_to_project=False,
-            )
-            self.assertIsNotNone(layer)
-            self.assertTrue(layer.isValid())
-            self.assertEqual(layer.name(), "mixed_result_MultiPolygon")
-            self.assertEqual(layer.geometryType(), Qgis.GeometryType.Polygon)
-            self.assertEqual(layer.featureCount(), 1)
-            # The other geometry types are written to their own layers.
-            written = sorted(os.listdir(tempfolder))
-            for suffix in ("MultiLineString", "MultiPoint", "MultiPolygon"):
-                self.assertIn(f"mixed_result_{suffix}.gpkg", written)
-            del layer
+        # Not removed afterwards: OGR keeps the GeoPackages open until QGIS
+        # exits, and deleting them earlier crashed QGIS 4 at exit (CI).
+        tempfolder = tempfile.mkdtemp(prefix="brdrq_test_327_")
+        layer = featurecollection_to_layer(
+            "mixed_result",
+            self._mixed_result(),
+            None,
+            True,
+            None,
+            tempfolder,
+            add_to_project=False,
+        )
+        self.assertIsNotNone(layer)
+        self.assertTrue(layer.isValid())
+        self.assertEqual(layer.name(), "mixed_result_MultiPolygon")
+        self.assertEqual(layer.geometryType(), Qgis.GeometryType.Polygon)
+        self.assertEqual(layer.featureCount(), 1)
+        # The other geometry types are written to their own layers.
+        written = sorted(os.listdir(tempfolder))
+        for suffix in ("MultiLineString", "MultiPoint", "MultiPolygon"):
+            self.assertIn(f"mixed_result_{suffix}.gpkg", written)
+        del layer
 
     def test_featurecollection_to_layer_single_type_keeps_name(self):
         import tempfile
@@ -172,15 +174,17 @@ class TestMixedGeometryLayers(unittest.TestCase):
 
         fc = self._mixed_result()
         fc["features"] = fc["features"][:1]
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tempfolder:
-            layer = featurecollection_to_layer(
-                "single_result", fc, None, True, None, tempfolder,
-                add_to_project=False,
-            )
-            self.assertIsNotNone(layer)
-            self.assertEqual(layer.name(), "single_result")
-            self.assertEqual(layer.featureCount(), 1)
-            del layer
+        # Not removed afterwards: OGR keeps the GeoPackages open until QGIS
+        # exits, and deleting them earlier crashed QGIS 4 at exit (CI).
+        tempfolder = tempfile.mkdtemp(prefix="brdrq_test_327_")
+        layer = featurecollection_to_layer(
+            "single_result", fc, None, True, None, tempfolder,
+            add_to_project=False,
+        )
+        self.assertIsNotNone(layer)
+        self.assertEqual(layer.name(), "single_result")
+        self.assertEqual(layer.featureCount(), 1)
+        del layer
 
     def test_correction_layer_from_mixed_result(self):
         """A mixed RESULT still gives a CORRECTION layer for every feature."""
@@ -212,31 +216,33 @@ class TestMixedGeometryLayers(unittest.TestCase):
             features.append(feat)
         provider.addFeatures(features)
 
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tempfolder:
-            result = featurecollection_to_layer(
-                "mixed_result", self._mixed_result(), None, True, None,
-                tempfolder, add_to_project=False,
-            )
-            correction = generate_correction_layer(
-                thematic,
-                result,
-                correction_layer_name="CORRECTION_test_327",
-                id_theme_brdrq_fieldname="brdrq_id",
-                workfolder=tempfolder,
-            )
-            self.assertIsNotNone(correction)
-            self.assertTrue(correction.isValid())
-            states = {
-                f["brdrq_id"]: f[BRDRQ_STATE_FIELDNAME]
-                for f in correction.getFeatures()
-            }
-            self.assertEqual(set(states), {"1", "2", "3"})
-            self.assertNotEqual(states["1"], BrdrQState.TO_UPDATE.value)
-            # Line/point results are not in the main (polygon) layer: those
-            # features keep their geometry and are marked to update.
-            self.assertEqual(states["2"], BrdrQState.TO_UPDATE.value)
-            self.assertEqual(states["3"], BrdrQState.TO_UPDATE.value)
-            del correction, result
+        # Not removed afterwards: OGR keeps the GeoPackages open until QGIS
+        # exits, and deleting them earlier crashed QGIS 4 at exit (CI).
+        tempfolder = tempfile.mkdtemp(prefix="brdrq_test_327_")
+        result = featurecollection_to_layer(
+            "mixed_result", self._mixed_result(), None, True, None,
+            tempfolder, add_to_project=False,
+        )
+        correction = generate_correction_layer(
+            thematic,
+            result,
+            correction_layer_name="CORRECTION_test_327",
+            id_theme_brdrq_fieldname="brdrq_id",
+            workfolder=tempfolder,
+        )
+        self.assertIsNotNone(correction)
+        self.assertTrue(correction.isValid())
+        states = {
+            f["brdrq_id"]: f[BRDRQ_STATE_FIELDNAME]
+            for f in correction.getFeatures()
+        }
+        self.assertEqual(set(states), {"1", "2", "3"})
+        self.assertNotEqual(states["1"], BrdrQState.TO_UPDATE.value)
+        # Line/point results are not in the main (polygon) layer: those
+        # features keep their geometry and are marked to update.
+        self.assertEqual(states["2"], BrdrQState.TO_UPDATE.value)
+        self.assertEqual(states["3"], BrdrQState.TO_UPDATE.value)
+        del correction, result
 
     def test_warn_if_result_split(self):
         from ..brdrq_utils import warn_if_result_split
