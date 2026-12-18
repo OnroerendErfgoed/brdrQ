@@ -1,21 +1,18 @@
 param(
     [string[]]$Tests = @(),
-    [string]$QgisPython = "C:\Program Files\QGIS 3.38.1\bin\python.exe",
-    [string]$ProjPath = "C:\Program Files\QGIS 3.38.1\share\proj"
+    [string]$QgisRoot = "C:\Program Files\QGIS 3.38.1"
 )
+
+# Runs the brdrQ tests with the Python of a QGIS 3 install on Windows.
+# python-qgis.bat sets up the QGIS environment (PYTHONHOME, PATH, PROJ, ...);
+# calling bin\python.exe directly fails outside an OSGeo4W shell.
 
 $ErrorActionPreference = "Stop"
 
-if (-not (Test-Path $QgisPython)) {
-    throw "QGIS Python not found: $QgisPython"
+$pythonQgis = Join-Path $QgisRoot "bin\python-qgis.bat"
+if (-not (Test-Path $pythonQgis)) {
+    throw "python-qgis.bat not found: $pythonQgis (pass -QgisRoot, e.g. 'C:\Program Files\QGIS 3.44.7')"
 }
-
-if (-not (Test-Path $ProjPath)) {
-    throw "PROJ path not found: $ProjPath"
-}
-
-$env:PROJ_LIB = $ProjPath
-$env:PROJ_DATA = $ProjPath
 
 if ($Tests.Count -eq 0) {
     $Tests = Get-ChildItem -Path "plugin/brdrq/test" -Filter "test_*.py" |
@@ -23,11 +20,13 @@ if ($Tests.Count -eq 0) {
         ForEach-Object { $_.FullName }
 }
 
-Write-Host "Using QGIS Python: $QgisPython"
-Write-Host "Using PROJ path: $ProjPath"
+# Do not let another Python installation leak into the QGIS interpreter.
+Remove-Item Env:PYTHONHOME, Env:PYTHONPATH -ErrorAction SilentlyContinue
+
+Write-Host "Using QGIS: $QgisRoot"
 Write-Host "Running tests:" ($Tests -join ", ")
 
-& $QgisPython -m pytest @Tests
+& $pythonQgis -m pytest -p no:cacheprovider @Tests
 $exitCode = $LASTEXITCODE
 
 if ($exitCode -ne 0) {

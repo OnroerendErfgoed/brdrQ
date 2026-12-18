@@ -239,7 +239,8 @@ if ($Tests.Count -eq 0) {
             "plugin/brdrq/test/test_init.py",
             "plugin/brdrq/test/test_toolbar.py",
             "plugin/brdrq/test/test_utils.py",
-            "plugin/brdrq/test/test_brdrqdockwidgetfeaturealigner.py"
+            "plugin/brdrq/test/test_brdrqdockwidgetfeaturealigner.py",
+            "plugin/brdrq/test/test_module_importer.py"
         )
     }
 }
