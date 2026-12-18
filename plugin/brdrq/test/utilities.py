@@ -91,13 +91,15 @@ def get_qgis_app(cleanup=True):  # noqa: C901
             @atexit.register
             def exitQgis():
                 """
-                Gracefully closes the QgsApplication instance
+                Gracefully closes the QgsApplication instance.
+
+                This must really run: without exitQgis() the OGR connection
+                pool still holds GDAL datasets at process exit, and Qt closes
+                them after GDAL is unloaded, which crashes (#340).
+                Do not assign QGISAPP here: that makes it a local name and
+                the call fails silently.
                 """
-                try:
-                    QGISAPP.exitQgis()  # noqa: F823
-                    QGISAPP = None  # noqa: F841
-                except NameError:
-                    pass
+                QGISAPP.exitQgis()
 
     if PARENT is None:
         # noinspection PyPep8Naming
