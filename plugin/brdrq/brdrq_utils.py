@@ -635,10 +635,13 @@ def qt_value_to_python(value):
 
 
 def attributes_to_python(feature):
-    """Attributes of a QgsFeature as a dict {field name: plain Python value}."""
+    """
+    Attributes of a QgsFeature as a dict {field name: plain Python value}, in
+    the field order of the layer (attributeMap() is sorted by name) [#211].
+    """
     return {
-        name: qt_value_to_python(value)
-        for name, value in feature.attributeMap().items()
+        field.name(): qt_value_to_python(feature[field.name()])
+        for field in feature.fields()
     }
 
 
