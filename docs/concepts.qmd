@@ -140,7 +140,7 @@ When it is added:
 | :--- | :--- |
 | Autocorrectborders | Only with `Add METADATA to output` switched on. |
 | AutoUpdateBorders | Always: the next update needs it. |
-| FeatureAligner | Only when your layer has a `brdr_metadata` field (every `CORRECTION_` layer has one). `Save Geometry` writes the metadata of the saved result there when `Add brdr_metadata?` is on in the settings, and empties the field when it is off (the old value no longer describes the new geometry). `Reset Geometry` empties it too. |
+| FeatureAligner | Only when your layer has a `brdr_metadata` field (every `CORRECTION_` layer has one). `Save Geometry` writes the metadata of the saved result there (as JSON, the format AutoUpdateBorders reads) when `Add brdr_metadata?` is on in the settings, and empties the field when it is off (the old value no longer describes the new geometry). `Reset Geometry` empties it too. |
 
 ## Output location {#output-location}
 

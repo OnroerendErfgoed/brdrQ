@@ -343,3 +343,109 @@ class TestQtValueToPython(unittest.TestCase):
         self.assertEqual(attributes["b"], b"blob")
         self.assertIsNone(attributes["n"])
         self.assertIsNone(attributes["i"])
+
+
+class TestMetadataToFieldValue(unittest.TestCase):
+    """brdr_metadata written by the FeatureAligner (Save/Reset) [#329]."""
+
+    @staticmethod
+    def _aligned_metadata():
+        """brdr metadata of a real (offline) alignment, as the FeatureAligner
+        gets it with 'Add brdr_metadata?' on."""
+        from brdr.aligner import Aligner
+        from brdr.configs import AlignerConfig
+        from brdr.loader import DictLoader
+        from shapely.geometry import box
+
+        config = AlignerConfig()
+        config.log_metadata = True
+        config.add_observations = True
+        aligner = Aligner(crs="EPSG:31370", config=config)
+        aligner.load_thematic_data(DictLoader({"1": box(0.3, 0.3, 8.7, 8.7)}))
+        aligner.load_reference_data(DictLoader({"ref": box(0, 0, 9, 9)}))
+        result = aligner.process(relevant_distances=[1])
+        metadata = result.results["1"][1]["metadata"]
+        return aligner, metadata
+
+    def _write_and_read(self, value):
+        """Write value in a brdr_metadata field of a layer and read it back
+        the way AutoUpdateBorders does."""
+        from brdr.constants import METADATA_FIELD_NAME
+        from qgis.core import QgsFeature, QgsVectorLayer
+
+        from ..brdrq_utils import qt_value_to_python
+
+        layer = QgsVectorLayer(
+            f"Polygon?crs=EPSG:31370&field={METADATA_FIELD_NAME}:string(0)",
+            "metadata",
+            "memory",
+        )
+        self.assertTrue(layer.isValid())
+        layer.dataProvider().addFeatures([QgsFeature(layer.fields())])
+        feat = next(layer.getFeatures())
+        ix = layer.fields().indexOf(METADATA_FIELD_NAME)
+        # Through the provider: an edit session is not available in every
+        # QGIS 4 CI image ("layer not editable").
+        self.assertTrue(
+            layer.dataProvider().changeAttributeValues({feat.id(): {ix: value}})
+        )
+        stored = next(layer.getFeatures())
+        return qt_value_to_python(stored.attribute(METADATA_FIELD_NAME))
+
+    def test_empty_metadata_gives_null(self):
+        from qgis.core import NULL
+
+        from ..brdrq_utils import metadata_to_field_value
+
+        for value in (None, {}, "", "  ", NULL):
+            with self.subTest(value=value):
+                field_value = metadata_to_field_value(value)
+                self.assertEqual(field_value, NULL)
+                self.assertNotEqual(field_value, "{}")
+                self.assertIsNone(self._write_and_read(field_value))
+
+    def test_json_string_kept(self):
+        from ..brdrq_utils import metadata_to_field_value
+
+        self.assertEqual(metadata_to_field_value('{"a": 1}'), '{"a": 1}')
+
+    def test_dates_and_decimals(self):
+        import datetime
+        import json
+        from decimal import Decimal
+
+        from ..brdrq_utils import metadata_to_field_value
+
+        value = metadata_to_field_value(
+            {"d": datetime.date(2024, 1, 2), "x": Decimal("1.5"), "t": "é"}
+        )
+        self.assertEqual(json.loads(value), {"d": "2024-01-02", "x": 1.5, "t": "é"})
+
+    def test_round_trip_save_to_autoupdate(self):
+        """Saved metadata is read back by brdr (as in AutoUpdateBorders)."""
+        import json
+
+        from brdr.constants import METADATA_FIELD_NAME
+
+        from ..brdrq_utils import metadata_to_field_value
+
+        aligner, metadata = self._aligned_metadata()
+        self.assertIsInstance(metadata, dict)
+        self.assertIn("observations", metadata)
+
+        read_back = self._write_and_read(metadata_to_field_value(metadata))
+        self.assertIsInstance(read_back, str)
+        self.assertEqual(json.loads(read_back), json.loads(json.dumps(metadata)))
+
+        def base_observation(field_value):
+            aligner.descriptor._base_observation_cache.clear()
+            return aligner.descriptor.get_base_observation(
+                feature_properties={METADATA_FIELD_NAME: field_value},
+                metadata_field=METADATA_FIELD_NAME,
+            )
+
+        expected = base_observation(metadata)
+        self.assertIsNotNone(expected)
+        self.assertEqual(base_observation(read_back), expected)
+        # The old Python repr (#329) could not be read by brdr.
+        self.assertIsNone(base_observation(str(metadata)))

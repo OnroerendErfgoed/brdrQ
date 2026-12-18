@@ -40,6 +40,7 @@ from .brdrq_utils import (
     BRDRQ_STATE_FIELDNAME,
     BrdrQState,
     get_original_geometry,
+    metadata_to_field_value,
     setFilterOnLayer,
 )
 from .qt_compat import (
@@ -186,13 +187,14 @@ class brdrQDockWidgetAligner(object):
                         feat.id(), ix_brdrq_original_wkt, original_geometry.asWkt()
                     )
                 if ix_brdr_metadata_fieldname >= 0:
+                    # JSON, as AutoUpdateBorders reads it back [#329].
                     # Without 'Add brdr_metadata?' the result has no metadata:
-                    # clear the field, as the old value no longer describes
-                    # the saved geometry (same as Reset).
+                    # clear the field (NULL), as the old value no longer
+                    # describes the saved geometry (same as Reset).
                     layer.changeAttributeValue(
                         feat.id(),
                         ix_brdr_metadata_fieldname,
-                        str(result.get("metadata") or {}),
+                        metadata_to_field_value(result.get("metadata")),
                     )
         except Exception as e:
             self.iface.messageBar().pushMessage(
@@ -256,8 +258,11 @@ class brdrQDockWidgetAligner(object):
                         feat.id(), ix_brdrq_original_wkt, str(original_geometry.asWkt())
                     )
                 if ix_brdr_metadata_fieldname >= 0:
+                    # The old metadata no longer describes the geometry: NULL.
                     layer.changeAttributeValue(
-                        feat.id(), ix_brdr_metadata_fieldname, str({})
+                        feat.id(),
+                        ix_brdr_metadata_fieldname,
+                        metadata_to_field_value(None),
                     )
         except Exception as e:
             self.iface.messageBar().pushMessage(
