@@ -528,6 +528,145 @@ class TestMetadataToFieldValue(unittest.TestCase):
         self.assertIsNone(base_observation(str(metadata)))
 
 
+class TestUpdateSummary(unittest.TestCase):
+    """Summary of a GRB update (AutoUpdateBorders) [#330]."""
+
+    @staticmethod
+    def _fc(*features):
+        from brdr.constants import EVALUATION_FIELD_NAME, ID_THEME_FIELD_NAME
+
+        return {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": None,
+                    "properties": {
+                        ID_THEME_FIELD_NAME: key,
+                        EVALUATION_FIELD_NAME: evaluation,
+                    },
+                }
+                for key, evaluation in features
+            ],
+        }
+
+    def test_counts(self):
+        from ..brdrq_algorithm_common import summarize_update_result
+
+        summary = summarize_update_result(
+            self._fc(
+                ("a", "not_evaluated"),
+                ("b", "no_change"),
+                ("c", "equality_by_id"),
+                ("d", "prediction_unique"),
+                ("e", "to_check_no_prediction"),
+                # Two predictions of one feature count once, as to check.
+                ("f", "prediction_unique"),
+                ("f", "to_check_prediction_multi"),
+            )
+        )
+        self.assertEqual(
+            summary,
+            {
+                "not_affected": 1,
+                "no_change": 1,
+                "updated": 2,
+                "to_check": 2,
+                "total": 6,
+                "affected": 5,
+            },
+        )
+
+    def test_empty_and_missing(self):
+        from ..brdrq_algorithm_common import summarize_update_result
+
+        for value in (None, {}, {"features": []}):
+            with self.subTest(value=value):
+                summary = summarize_update_result(value)
+                self.assertEqual(summary["total"], 0)
+                self.assertEqual(summary["affected"], 0)
+
+    def test_messages(self):
+        from ..brdrq_algorithm_common import (
+            summarize_update_result,
+            update_summary_messages,
+        )
+
+        nothing = update_summary_messages(
+            summarize_update_result(
+                self._fc(("a", "not_evaluated"), ("b", "no_change"))
+            )
+        )
+        self.assertIn("1 affected by GRB changes, 1 not affected", nothing[0])
+        self.assertTrue(any("nothing to update" in m for m in nothing))
+
+        changed = update_summary_messages(
+            summarize_update_result(self._fc(("a", "prediction_unique")))
+        )
+        self.assertIn("1 updated, 0 to check, 0 unchanged", changed[1])
+        self.assertFalse(any("nothing to update" in m for m in changed))
+
+    def _run_update(self, affected_ids):
+        """Run brdr's GRB update offline: the actual GRB is replaced by a
+        local reference equal to the thematic data, and the GRB change
+        check returns ``affected_ids``."""
+        from brdr.be.grb import grb
+        from brdr.constants import METADATA_FIELD_NAME
+        from brdr.loader import DictLoader
+        from shapely.geometry import box, mapping
+
+        thematic = {"1": box(0, 0, 10, 10), "2": box(20, 0, 30, 10)}
+        fc = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": mapping(geom),
+                    "properties": {
+                        "theme_id": key,
+                        METADATA_FIELD_NAME: {"last_version_date": "2024-01-01"},
+                    },
+                }
+                for key, geom in thematic.items()
+            ],
+        }
+        reference = {f"ref{k}": geom for k, geom in thematic.items()}
+        with mock.patch.object(
+            grb, "GRBActualLoader", lambda **kwargs: DictLoader(reference)
+        ), mock.patch.object(
+            grb, "get_affected_ids_by_grb_change", lambda **kwargs: affected_ids
+        ):
+            return grb.update_featurecollection_to_actual_grb(
+                fc,
+                id_theme_fieldname="theme_id",
+                base_metadata_field=METADATA_FIELD_NAME,
+                max_distance_for_actualisation=1,
+                crs="EPSG:31370",
+                max_workers=-1,
+            )
+
+    def test_brdr_returns_results_when_nothing_affected(self):
+        """brdr 0.19 never returns None/{}: the old 'No changes found'
+        branch was unreachable. The summary must detect it instead."""
+        from ..brdrq_algorithm_common import summarize_update_result
+
+        fcs = self._run_update(affected_ids=[])
+        self.assertTrue(fcs)
+        self.assertIn("result", fcs)
+        summary = summarize_update_result(fcs["result"])
+        self.assertEqual(summary["total"], 2)
+        self.assertEqual(summary["not_affected"], 2)
+        self.assertEqual(summary["affected"], 0)
+
+    def test_brdr_affected_but_unchanged(self):
+        from ..brdrq_algorithm_common import summarize_update_result
+
+        fcs = self._run_update(affected_ids=["1"])
+        summary = summarize_update_result(fcs["result"])
+        self.assertEqual(summary["total"], 2)
+        self.assertEqual(summary["not_affected"], 1)
+        self.assertEqual(summary["no_change"], 1)
+        self.assertEqual(summary["affected"], 1)
 class TestReferenceFeaturesNearGeometry(unittest.TestCase):
     """FeatureAligner: a local reference layer in another CRS is reprojected to
     the thematic CRS, and only features near the thematic feature are loaded

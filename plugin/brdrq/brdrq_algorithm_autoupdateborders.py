@@ -67,6 +67,8 @@ from .brdrq_algorithm_common import (
     processing_output_value,
     resolve_thematic_layer_and_crs,
     sanitize_enum_defaults,
+    summarize_update_result,
+    update_summary_messages,
 )
 from .brdrq_utils import (
     qt_value_to_python,
@@ -523,12 +525,13 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             raise
         except Exception as e:
             raise QgsProcessingException(str(e))
-        if fcs_actualisation is None or fcs_actualisation == {}:
-            feedback.pushInfo(
-                "No changes found in the GRB reference data for the features in this period: nothing to update."
-            )
-            feedback.pushInfo("END")
-            return {}
+        # brdr always returns every thematic feature (also when nothing
+        # changed), so the summary comes from the evaluation of the result
+        # features [#330]. The output layers are still created: they are
+        # declared Processing outputs that models may depend on.
+        update_summary = summarize_update_result(fcs_actualisation.get("result"))
+        for message in update_summary_messages(update_summary):
+            feedback.pushInfo(message)
 
         # Add RESULT TO TOC
         result_diff_min = None

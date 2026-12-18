@@ -4,7 +4,8 @@ from pathlib import Path
 
 from brdr.aligner import Aligner, AlignerResult
 from brdr.configs import AlignerConfig, ProcessorConfig
-from brdr.enums import PredictionStrategy
+from brdr.constants import EVALUATION_FIELD_NAME, ID_THEME_FIELD_NAME
+from brdr.enums import Evaluation, PredictionStrategy
 from qgis.core import (
     QgsProcessing,
     QgsProcessingFeatureSourceDefinition,
@@ -596,3 +597,78 @@ def processing_output_value(layer, load_output_layers):
     if hasattr(layer, "source"):
         return layer.source()
     return layer
+
+
+def summarize_update_result(featurecollection, id_fieldname=ID_THEME_FIELD_NAME):
+    """Count the features of a GRB update result by what happened to them.
+
+    ``featurecollection`` is the GeoJSON ``result`` collection that brdr's
+    ``update_featurecollection_to_actual_grb`` returns. brdr 0.19 always
+    returns every thematic feature, also when nothing changed, so the
+    counts come from the evaluation field:
+
+    - ``not_affected``: no GRB change near the feature (``not_evaluated``);
+    - ``no_change``: near a GRB change, but the alignment stays the same
+      (``no_change``);
+    - ``updated``: aligned to the actual GRB without a manual check;
+    - ``to_check``: aligned or kept, but a manual check is advised
+      (``to_check_*``).
+
+    A feature with several predictions (prediction strategy ALL) is counted
+    once, with its most significant evaluation.
+    Returns a dict with these counts plus ``total`` and ``affected``
+    (``no_change + updated + to_check``).
+    """
+    rank = {"not_affected": 0, "no_change": 1, "updated": 2, "to_check": 3}
+    status_by_id = {}
+    features = (featurecollection or {}).get("features") or []
+    for index, feature in enumerate(features):
+        properties = feature.get("properties") or {}
+        key = properties.get(id_fieldname)
+        if key is None:
+            key = ("__index__", index)
+        try:
+            evaluation = Evaluation(properties.get(EVALUATION_FIELD_NAME))
+        except ValueError:
+            evaluation = None
+        if evaluation == Evaluation.NOT_EVALUATED:
+            status = "not_affected"
+        elif evaluation == Evaluation.NO_CHANGE:
+            status = "no_change"
+        elif evaluation is None or evaluation.value.startswith("to_check"):
+            status = "to_check"
+        else:
+            status = "updated"
+        previous = status_by_id.get(key)
+        if previous is None or rank[status] > rank[previous]:
+            status_by_id[key] = status
+    summary = {status: 0 for status in rank}
+    for status in status_by_id.values():
+        summary[status] += 1
+    summary["total"] = len(status_by_id)
+    summary["affected"] = (
+        summary["no_change"] + summary["updated"] + summary["to_check"]
+    )
+    return summary
+
+
+def update_summary_messages(summary):
+    """Log lines for a summary of ``summarize_update_result``."""
+    messages = [
+        f"Features: {summary['total']} in total, "
+        f"{summary['affected']} affected by GRB changes, "
+        f"{summary['not_affected']} not affected."
+    ]
+    if summary["affected"]:
+        messages.append(
+            f"Affected features: {summary['updated']} updated, "
+            f"{summary['to_check']} to check, "
+            f"{summary['no_change']} unchanged."
+        )
+    if summary["updated"] == 0 and summary["to_check"] == 0:
+        messages.append(
+            "No changes found in the GRB reference data for the features in "
+            "this period: nothing to update. The output layers contain the "
+            "unchanged features."
+        )
+    return messages
