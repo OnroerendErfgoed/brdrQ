@@ -140,7 +140,7 @@ Wanneer het toegevoegd wordt:
 | :--- | :--- |
 | Autocorrectborders | Alleen met `Add METADATA to output` aan. |
 | AutoUpdateBorders | Altijd: de volgende update heeft het nodig. |
-| FeatureAligner | Alleen als je laag een veld `brdr_metadata` heeft (elke `CORRECTION_`-laag heeft er een). `Save Geometry` schrijft daar de metadata van het bewaarde resultaat als `Add brdr_metadata?` aan staat in de instellingen, en maakt het veld leeg als het uit staat (de oude waarde beschrijft de nieuwe geometrie niet meer). `Reset Geometry` maakt het ook leeg. |
+| FeatureAligner | Alleen als je laag een veld `brdr_metadata` heeft (elke `CORRECTION_`-laag heeft er een). `Save Geometry` schrijft daar de metadata van het bewaarde resultaat (als JSON, het formaat dat AutoUpdateBorders leest) als `Add brdr_metadata?` aan staat in de instellingen, en maakt het veld leeg als het uit staat (de oude waarde beschrijft de nieuwe geometrie niet meer). `Reset Geometry` maakt het ook leeg. |
 
 ## Waar staat mijn uitvoer? {#output-location}
 

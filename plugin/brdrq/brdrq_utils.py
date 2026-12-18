@@ -47,6 +47,7 @@ from qgis.core import QgsProcessingException
 from qgis.core import QgsProcessingFeatureSourceDefinition, QgsProperty
 from qgis.core import QgsRasterLayer
 from qgis.core import QgsRectangle
+from qgis.core import NULL
 from qgis.core import QgsSettings
 from qgis.core import QgsVectorFileWriter, QgsProject, QgsVectorLayer
 from qgis.core import QgsWkbTypes
@@ -54,6 +55,7 @@ from qgis.gui import QgsMapTool
 from qgis.gui import QgsRubberBand
 
 import datetime
+from decimal import Decimal
 from math import ceil
 
 from brdr.enums import (
@@ -643,6 +645,35 @@ def attributes_to_python(feature):
         field.name(): qt_value_to_python(feature[field.name()])
         for field in feature.fields()
     }
+
+
+def _metadata_json_default(obj):
+    # Same fallback as brdr's own JSON export of the brdr_metadata column.
+    if isinstance(obj, (datetime.date, datetime.datetime)):
+        return obj.isoformat()
+    if isinstance(obj, Decimal):
+        return float(obj)
+    raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
+
+
+def metadata_to_field_value(metadata):
+    """
+    Value to write in a brdr_metadata field for brdr's metadata of a result
+    (process_result["metadata"], a dict) [#329].
+
+    brdr reads this field back as a dict or a JSON string (AutoUpdateBorders
+    passes it on for a better prediction), so a dict is written as JSON, the
+    same as brdr's GeoJSON export (and so the CORRECTION layer). Without
+    metadata (None, {} or an empty string) the field is emptied: NULL, which
+    AutoUpdateBorders reads as "no metadata". A string is assumed to be JSON
+    already and is kept.
+    """
+    metadata = qt_value_to_python(metadata)
+    if metadata is None or metadata == {}:
+        return NULL
+    if isinstance(metadata, str):
+        return metadata if metadata.strip() else NULL
+    return json.dumps(metadata, ensure_ascii=False, default=_metadata_json_default)
 
 
 def get_string_type(val):
