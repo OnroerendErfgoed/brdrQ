@@ -1195,11 +1195,12 @@ def featurecollection_to_layer(
         return primary_layer
 
     qinst = QgsProject.instance()
-    lyrs = qinst.mapLayersByName(name)
     root = qinst.layerTreeRoot()
 
-    if len(lyrs) != 0:
-        for lyr in lyrs:
+    # Only touch the project when the new layer is added to it: with
+    # add_to_project=False (LOAD_OUTPUT_LAYERS off) existing layers stay [#331].
+    if add_to_project:
+        for lyr in qinst.mapLayersByName(name):
             root.removeLayer(lyr)
             qinst.removeMapLayer(lyr.id())
     if tempfolder is None or str(tempfolder) == "NULL" or str(tempfolder) == "":
@@ -1690,14 +1691,23 @@ def generate_correction_layer(
     workfolder,
     review_percentage=5,
     add_metadata=False,
+    remove_existing=True,
 ):
+    """
+    Build the CORRECTION layer (not added to the project; the caller does that).
 
+    With remove_existing=True (default) a project layer named
+    correction_layer_name is removed first, so the new one replaces it. Pass
+    False when the output is not loaded into the project (LOAD_OUTPUT_LAYERS
+    off), so existing project layers are left alone [#331].
+    """
     source_layer = input
     results_layer = result
 
     # Copy source layer to gpkg-layers
 
-    remove_layer_by_name(correction_layer_name)
+    if remove_existing:
+        remove_layer_by_name(correction_layer_name)
 
     path = os.path.join(workfolder, GPKG_FILENAME)
 

@@ -112,3 +112,107 @@ class TestCorrectionLayerMixedGeometry(unittest.TestCase):
         self.assertEqual(states["2"], BrdrQState.TO_UPDATE.value)
         self.assertEqual(states["3"], BrdrQState.TO_UPDATE.value)
         del correction, result
+
+
+class TestCorrectionLayerRemoveExisting(unittest.TestCase):
+    """generate_correction_layer only removes an existing project layer with
+    the same name when remove_existing is set (LOAD_OUTPUT_LAYERS) [#331]."""
+
+    def _run(self, name, remove_existing):
+        import tempfile
+
+        from qgis.core import (
+            QgsFeature,
+            QgsField,
+            QgsGeometry,
+            QgsProject,
+            QgsVectorLayer,
+        )
+
+        from ..brdrq_utils import (
+            featurecollection_to_layer,
+            generate_correction_layer,
+            qgs_field_type_string,
+        )
+        from brdr.constants import (
+            EVALUATION_FIELD_NAME,
+            ID_THEME_FIELD_NAME,
+            SYMMETRICAL_AREA_CHANGE,
+            SYMMETRICAL_AREA_PERCENTAGE_CHANGE,
+        )
+
+        thematic = QgsVectorLayer("Polygon?crs=EPSG:31370", "thematic", "memory")
+        provider = thematic.dataProvider()
+        provider.addAttributes([QgsField("brdrq_id", qgs_field_type_string())])
+        thematic.updateFields()
+        feat = QgsFeature(thematic.fields())
+        feat.setAttribute("brdrq_id", "1")
+        feat.setGeometry(QgsGeometry.fromWkt("POLYGON((0 0,9 0,9 9,0 9,0 0))"))
+        provider.addFeatures([feat])
+
+        result_fc = {
+            "type": "FeatureCollection",
+            "crs": {
+                "type": "name",
+                "properties": {"name": "urn:ogc:def:crs:EPSG::31370"},
+            },
+            "features": [
+                {
+                    "type": "Feature",
+                    "properties": {
+                        ID_THEME_FIELD_NAME: "1",
+                        SYMMETRICAL_AREA_CHANGE: 0.0,
+                        SYMMETRICAL_AREA_PERCENTAGE_CHANGE: 0.0,
+                        EVALUATION_FIELD_NAME: "to_check_no_prediction",
+                    },
+                    "geometry": {
+                        "type": "Polygon",
+                        "coordinates": [
+                            [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]
+                        ],
+                    },
+                }
+            ],
+        }
+
+        project = QgsProject.instance()
+        initial = set(project.mapLayers())
+        existing = QgsVectorLayer("Polygon?crs=EPSG:31370", name, "memory")
+        project.addMapLayer(existing)
+        existing_id = existing.id()
+        before = set(project.mapLayers())
+
+        # Not removed afterwards: OGR keeps the GeoPackages open until QGIS
+        # exits, and deleting them earlier crashed QGIS 4 at exit (CI).
+        tempfolder = tempfile.mkdtemp(prefix="brdrq_test_331_")
+        result = featurecollection_to_layer(
+            "result_331", result_fc, None, True, None, tempfolder,
+            add_to_project=False,
+        )
+        correction = generate_correction_layer(
+            thematic,
+            result,
+            correction_layer_name=name,
+            id_theme_brdrq_fieldname="brdrq_id",
+            workfolder=tempfolder,
+            remove_existing=remove_existing,
+        )
+        after = set(project.mapLayers())
+        self.addCleanup(project.removeMapLayers, list(after - initial))
+        self.assertTrue(correction.isValid())
+        # generate_correction_layer never adds the layer itself.
+        self.assertNotIn(correction.id(), after)
+        return existing_id, before, after
+
+    def test_not_loaded_keeps_existing_layer(self):
+        existing_id, before, after = self._run(
+            "CORRECTION_test_331_off", remove_existing=False
+        )
+        self.assertEqual(after, before)
+        self.assertIn(existing_id, after)
+
+    def test_loaded_removes_existing_layer(self):
+        existing_id, before, after = self._run(
+            "CORRECTION_test_331_on", remove_existing=True
+        )
+        self.assertEqual(after, before - {existing_id})

@@ -201,6 +201,83 @@ class TestMixedGeometryLayers(unittest.TestCase):
         self.assertIn(
             "brdrQ_RESULT_MultiPolygon", feedback.pushWarning.call_args[0][0]
         )
+
+
+class TestLoadOutputLayers(unittest.TestCase):
+    """featurecollection_to_layer only touches the project when it loads the
+    layer into it (LOAD_OUTPUT_LAYERS) [#331]."""
+
+    @staticmethod
+    def _featurecollection():
+        square = [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]]
+        return {
+            "type": "FeatureCollection",
+            "crs": {
+                "type": "name",
+                "properties": {"name": "urn:ogc:def:crs:EPSG::31370"},
+            },
+            "features": [
+                {
+                    "type": "Feature",
+                    "properties": {"id": "1"},
+                    "geometry": {"type": "Polygon", "coordinates": square},
+                }
+            ],
+        }
+
+    @staticmethod
+    def _add_existing_layer(name):
+        from qgis.core import QgsProject, QgsVectorLayer
+
+        existing = QgsVectorLayer("Polygon?crs=EPSG:31370", name, "memory")
+        QgsProject.instance().addMapLayer(existing)
+        return existing.id()
+
+    def _run(self, name, add_to_project):
+        import tempfile
+
+        from qgis.core import QgsProject
+
+        from ..brdrq_utils import featurecollection_to_layer
+
+        project = QgsProject.instance()
+        initial = set(project.mapLayers())
+        existing_id = self._add_existing_layer(name)
+        before = set(project.mapLayers())
+        # Not removed afterwards: OGR keeps the GeoPackages open until QGIS
+        # exits, and deleting them earlier crashed QGIS 4 at exit (CI).
+        tempfolder = tempfile.mkdtemp(prefix="brdrq_test_331_")
+        layer = featurecollection_to_layer(
+            name, self._featurecollection(), None, True, None, tempfolder,
+            add_to_project=add_to_project,
+        )
+        after = set(project.mapLayers())
+        self.addCleanup(project.removeMapLayers, list(after - initial))
+        self.assertIsNotNone(layer)
+        self.assertTrue(layer.isValid())
+        return existing_id, before, after, layer
+
+    def test_not_loaded_leaves_project_alone(self):
+        existing_id, before, after, layer = self._run(
+            "brdrq_test_331_off", add_to_project=False
+        )
+        self.assertEqual(after, before)
+        self.assertIn(existing_id, after)
+        self.assertNotIn(layer.id(), after)
+
+    def test_loaded_replaces_layer_with_same_name(self):
+        from qgis.core import QgsProject
+
+        name = "brdrq_test_331_on"
+        existing_id, before, after, layer = self._run(name, add_to_project=True)
+        self.assertNotIn(existing_id, after)
+        self.assertIn(layer.id(), after)
+        self.assertEqual(
+            [lyr.id() for lyr in QgsProject.instance().mapLayersByName(name)],
+            [layer.id()],
+        )
+
+
 class TestQtValueToPython(unittest.TestCase):
     """qt_value_to_python converts Qt attribute values to plain Python."""
 
