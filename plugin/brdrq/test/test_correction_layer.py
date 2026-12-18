@@ -1,9 +1,4 @@
-"""CORRECTION layer from a RESULT with several geometry types [#327].
-
-Not in the CI smoke set: in the QGIS 4 Linux CI container the test process
-crashes at exit after generate_correction_layer (#340).
-Run it locally with the QGIS interpreter (see CLAUDE.md).
-"""
+"""CORRECTION layer from a RESULT with several geometry types [#327]."""
 
 import unittest
 
