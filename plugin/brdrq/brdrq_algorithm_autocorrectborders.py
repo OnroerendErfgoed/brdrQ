@@ -46,7 +46,6 @@ from brdr.nl.loader import BRKLoader
 from brdr.osm.loader import OSMLoader
 from qgis import processing
 from qgis.PyQt.QtCore import QCoreApplication
-from qgis.PyQt.QtCore import QDate, QDateTime
 from qgis.core import Qgis
 from qgis.core import QgsFeatureRequest
 from qgis.core import QgsProcessing
@@ -86,6 +85,7 @@ from .brdrq_algorithm_common import (
     sanitize_enum_defaults,
 )
 from .brdrq_utils import (
+    attributes_to_python,
     ENUM_REFERENCE_OPTIONS,
     ENUM_OD_STRATEGY_OPTIONS,
     ENUM_SNAP_STRATEGY_OPTIONS,
@@ -574,17 +574,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                 continue
             dict_thematic[id_theme] = geom_qgis_to_shapely(feature_geom)
             if self.ATTRIBUTES:
-                # dict_thematic_properties[id_theme] = feature.__geo_interface__["properties"]
-                attributes = feature.attributeMap()
-                attributes_dict = {}
-                for key, value in attributes.items():
-                    if isinstance(value, QDate):
-                        attributes_dict[key] = value.toPyDate()
-                    elif isinstance(value, QDateTime):
-                        attributes_dict[key] = value.toPyDateTime()
-                    else:
-                        attributes_dict[key] = value
-                dict_thematic_properties[id_theme] = attributes_dict
+                dict_thematic_properties[id_theme] = attributes_to_python(feature)
         # Duplicate or empty ids would silently drop features and mix up
         # geometries in the CORRECTION layer.
         id_checker.raise_if_invalid("thematic layer")

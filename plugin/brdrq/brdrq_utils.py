@@ -29,7 +29,7 @@ from brdr.processor import (
 from brdr.utils import (
     write_featurecollection_to_geopackage,
 )
-from qgis.PyQt.QtCore import QByteArray, QUrl
+from qgis.PyQt.QtCore import QByteArray, QDate, QDateTime, QTime, QUrl, QVariant
 from qgis.PyQt.QtGui import QColor, QPainter
 from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 from qgis.core import Qgis, QgsMessageLog
@@ -601,6 +601,45 @@ def serialize_value(value):
         }
 
     return value
+
+
+def qt_value_to_python(value):
+    """
+    Convert a QGIS/Qt attribute value to a plain Python value for brdr.
+
+    brdr is Qt-agnostic, so attribute values are converted before they are
+    passed to it: NULL (a NULL QVariant on QGIS 3, None on QGIS 4) -> None,
+    QDate -> datetime.date, QDateTime -> datetime.datetime,
+    QTime -> datetime.time, QByteArray -> bytes; lists and maps are converted
+    recursively. Other values are returned unchanged.
+    """
+    if value is None:
+        return None
+    if isinstance(value, QVariant):
+        if value.isNull():
+            return None
+        return qt_value_to_python(value.value())
+    if isinstance(value, QDateTime):
+        return value.toPyDateTime() if value.isValid() else None
+    if isinstance(value, QDate):
+        return value.toPyDate() if value.isValid() else None
+    if isinstance(value, QTime):
+        return value.toPyTime() if value.isValid() else None
+    if isinstance(value, QByteArray):
+        return None if value.isNull() else bytes(value)
+    if isinstance(value, dict):
+        return {key: qt_value_to_python(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [qt_value_to_python(item) for item in value]
+    return value
+
+
+def attributes_to_python(feature):
+    """Attributes of a QgsFeature as a dict {field name: plain Python value}."""
+    return {
+        name: qt_value_to_python(value)
+        for name, value in feature.attributeMap().items()
+    }
 
 
 def get_string_type(val):
