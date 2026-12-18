@@ -92,6 +92,7 @@ from .brdrq_utils import (
     ADPF_VERSIONS,
     geom_qgis_to_shapely,
     featurecollection_to_layer,
+    warn_if_result_split,
     get_workfolder,
     thematic_preparation,
     get_reference_params,
@@ -858,6 +859,8 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             result_diff_plus,
             result_diff,
         ])
+
+        warn_if_result_split(result, self.LAYER_RESULT, feedback)
 
         correction_layer = None
         if (

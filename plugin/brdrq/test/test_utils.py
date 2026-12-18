@@ -92,6 +92,115 @@ class TestUtils(unittest.TestCase):
                     self.assertNotIn("not_evaluated", evaluations)
 
 
+class TestMixedGeometryLayers(unittest.TestCase):
+    """featurecollection_to_layer with several geometry types [#327]."""
+
+    @staticmethod
+    def _result_feature(theme_id, geometry):
+        from brdr.constants import (
+            EVALUATION_FIELD_NAME,
+            ID_THEME_FIELD_NAME,
+            SYMMETRICAL_AREA_CHANGE,
+            SYMMETRICAL_AREA_PERCENTAGE_CHANGE,
+        )
+
+        return {
+            "type": "Feature",
+            "properties": {
+                ID_THEME_FIELD_NAME: theme_id,
+                SYMMETRICAL_AREA_CHANGE: 0.0,
+                SYMMETRICAL_AREA_PERCENTAGE_CHANGE: 0.0,
+                EVALUATION_FIELD_NAME: "to_check_no_prediction",
+            },
+            "geometry": geometry,
+        }
+
+    def _mixed_result(self):
+        square = [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]]
+        return {
+            "type": "FeatureCollection",
+            "crs": {
+                "type": "name",
+                "properties": {"name": "urn:ogc:def:crs:EPSG::31370"},
+            },
+            "features": [
+                self._result_feature(
+                    "1", {"type": "Polygon", "coordinates": square}
+                ),
+                self._result_feature(
+                    "2",
+                    {"type": "LineString", "coordinates": [[20, 0], [30, 0]]},
+                ),
+                self._result_feature(
+                    "3", {"type": "Point", "coordinates": [40, 0]}
+                ),
+            ],
+        }
+
+    def test_featurecollection_to_layer_returns_main_layer_for_mixed_types(self):
+        import tempfile
+
+        from qgis.core import Qgis
+
+        from ..brdrq_utils import featurecollection_to_layer
+
+        # Not removed afterwards: OGR keeps the GeoPackages open until QGIS
+        # exits, and deleting them earlier crashed QGIS 4 at exit (CI).
+        tempfolder = tempfile.mkdtemp(prefix="brdrq_test_327_")
+        layer = featurecollection_to_layer(
+            "mixed_result",
+            self._mixed_result(),
+            None,
+            True,
+            None,
+            tempfolder,
+            add_to_project=False,
+        )
+        self.assertIsNotNone(layer)
+        self.assertTrue(layer.isValid())
+        self.assertEqual(layer.name(), "mixed_result_MultiPolygon")
+        self.assertEqual(layer.geometryType(), Qgis.GeometryType.Polygon)
+        self.assertEqual(layer.featureCount(), 1)
+        # The other geometry types are written to their own layers.
+        written = sorted(os.listdir(tempfolder))
+        for suffix in ("MultiLineString", "MultiPoint", "MultiPolygon"):
+            self.assertIn(f"mixed_result_{suffix}.gpkg", written)
+        del layer
+
+    def test_featurecollection_to_layer_single_type_keeps_name(self):
+        import tempfile
+
+        from ..brdrq_utils import featurecollection_to_layer
+
+        fc = self._mixed_result()
+        fc["features"] = fc["features"][:1]
+        # Not removed afterwards: OGR keeps the GeoPackages open until QGIS
+        # exits, and deleting them earlier crashed QGIS 4 at exit (CI).
+        tempfolder = tempfile.mkdtemp(prefix="brdrq_test_327_")
+        layer = featurecollection_to_layer(
+            "single_result", fc, None, True, None, tempfolder,
+            add_to_project=False,
+        )
+        self.assertIsNotNone(layer)
+        self.assertEqual(layer.name(), "single_result")
+        self.assertEqual(layer.featureCount(), 1)
+        del layer
+
+    def test_warn_if_result_split(self):
+        from ..brdrq_utils import warn_if_result_split
+
+        feedback = mock.Mock()
+        layer = mock.Mock()
+        layer.name.return_value = "brdrQ_RESULT"
+        warn_if_result_split(layer, "brdrQ_RESULT", feedback)
+        feedback.pushWarning.assert_not_called()
+
+        layer.name.return_value = "brdrQ_RESULT_MultiPolygon"
+        warn_if_result_split(layer, "brdrQ_RESULT", feedback)
+        feedback.pushWarning.assert_called_once()
+        self.assertIn(
+            "brdrQ_RESULT_MultiPolygon", feedback.pushWarning.call_args[0][0]
+        )
 class TestQtValueToPython(unittest.TestCase):
     """qt_value_to_python converts Qt attribute values to plain Python."""
 

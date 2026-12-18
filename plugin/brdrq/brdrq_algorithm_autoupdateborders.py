@@ -72,6 +72,7 @@ from .brdrq_utils import (
     qt_value_to_python,
     geom_qgis_to_shapely,
     featurecollection_to_layer,
+    warn_if_result_split,
     get_workfolder,
     GRB_TYPES,
     thematic_preparation,
@@ -592,6 +593,8 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
 
         feedback.pushInfo("Resulting geometry calculated")
         feedback.pushInfo("END ACTUALISATION")
+
+        warn_if_result_split(result, self.LAYER_RESULT, feedback)
 
         correction_layer = None
         if (
