@@ -1,3 +1,7 @@
+# v1.2.0
+
+- Fixed: Autocorrectborders/AutoUpdateBorders: when the result contains several geometry types (e.g. polygons and lines), `OUTPUT_RESULT` was empty and the CORRECTION layer was not created; now the polygon (highest-dimension) result layer is used, a warning explains the split, and features with another result geometry type are marked to update in the CORRECTION layer [#327]
+
 # v1.1.0
 
 - Upgrade to brdr release version 0.19.0

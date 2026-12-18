@@ -1070,20 +1070,43 @@ def _expand_geometry_collections(featurecollection):
     return dict(featurecollection, features=expanded_features)
 
 
+# Dimension of the (multi) GeoJSON geometry types; used to choose the main layer
+# when a featurecollection is split by geometry type.
+_GEOJSON_TYPE_DIMENSION = {
+    "Point": 0,
+    "MultiPoint": 0,
+    "LineString": 1,
+    "MultiLineString": 1,
+    "Polygon": 2,
+    "MultiPolygon": 2,
+}
+
+
 def featurecollection_to_layer(
     name, featurecollection, symbol, visible, group, tempfolder, add_to_project=True
 ):
     """
-    Add a featurecollection to a QGIS-layer to add it to the TOC. If featurecollection has multiple types (point,line, polygon) these types are added seperately.
+    Write a featurecollection to a GeoPackage layer and (optionally) add it to the TOC.
+
+    Returns one QgsVectorLayer. If the featurecollection has several geometry types
+    (point, line, polygon), one layer per type is created, named
+    ``<name>_<GeometryType>`` (e.g. ``brdrQ_RESULT_MultiPolygon``), and the layer of
+    the highest dimension (polygon > line > point) is returned: that is the main
+    output, the one that matches a polygon (or line) thematic layer. The other
+    layers are only in the TOC; get them with
+    ``get_layer_by_name_or_geometry_splits(name)``.
     """
     featurecollection = _expand_geometry_collections(featurecollection)
     featurecollection = featurecollection_to_multi(featurecollection)
     feature_types = get_geojson_type(featurecollection)
     if len(feature_types) > 1:
-        for x in feature_types:
+        primary_layer = None
+        primary_rank = None
+        # Sorted, so the layer order in the TOC does not depend on set order.
+        for x in sorted(feature_types, key=str):
             name_x = name + "_" + str(x)
             geojson_x = filter_geojson_by_geometry_type(featurecollection, x)
-            featurecollection_to_layer(
+            layer_x = featurecollection_to_layer(
                 name_x,
                 geojson_x,
                 symbol,
@@ -1092,7 +1115,11 @@ def featurecollection_to_layer(
                 tempfolder,
                 add_to_project=add_to_project,
             )
-        return
+            rank = _GEOJSON_TYPE_DIMENSION.get(str(x), -1)
+            if primary_rank is None or rank > primary_rank:
+                primary_layer = layer_x
+                primary_rank = rank
+        return primary_layer
 
     qinst = QgsProject.instance()
     lyrs = qinst.mapLayersByName(name)
@@ -1142,6 +1169,26 @@ def featurecollection_to_layer(
         if iface is not None:
             iface.layerTreeView().refreshLayerSymbology(vl.id())
     return vl
+
+
+def warn_if_result_split(result_layer, result_name, feedback):
+    """
+    Tell the user when featurecollection_to_layer split the RESULT by geometry type.
+
+    OUTPUT_RESULT and the CORRECTION layer then use only the returned (main) layer;
+    features whose result has another geometry type keep their original geometry in
+    the CORRECTION layer and are marked to update.
+    """
+    if result_layer is None or feedback is None:
+        return
+    if result_layer.name() == result_name:
+        return
+    feedback.pushWarning(
+        f"The result contains several geometry types and is split into layers "
+        f"'{result_name}_<type>'. OUTPUT_RESULT and the CORRECTION layer use "
+        f"'{result_layer.name()}'; features with another result geometry type keep "
+        f"their original geometry in the CORRECTION layer and are marked to update."
+    )
 
 
 def filter_geojson_by_geometry_type(input_geojson, geometry_type):
