@@ -34,7 +34,6 @@ from brdr.constants import BASE_METADATA_FIELD_NAME
 from brdr.enums import OpenDomainStrategy, FullReferenceStrategy, SnapStrategy
 from brdr.loader import DictLoader
 from qgis.PyQt.QtCore import QCoreApplication
-from qgis.PyQt.QtCore import QDate, QDateTime
 from qgis.core import Qgis
 from qgis.core import QgsProcessing
 from qgis.core import QgsProcessingAlgorithm
@@ -70,6 +69,7 @@ from .brdrq_algorithm_common import (
     sanitize_enum_defaults,
 )
 from .brdrq_utils import (
+    qt_value_to_python,
     geom_qgis_to_shapely,
     featurecollection_to_layer,
     get_workfolder,
@@ -458,12 +458,10 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             attributes_dict[self.ID_THEME_BRDRQ_FIELDNAME] = id_theme
             # Autoupdate only needs metadata for better prediction quality.
             if metadata_field_name:
-                metadata_value = feature.attribute(metadata_field_name)
-                if isinstance(metadata_value, QDate):
-                    metadata_value = metadata_value.toPyDate()
-                elif isinstance(metadata_value, QDateTime):
-                    metadata_value = metadata_value.toPyDateTime()
-                attributes_dict[metadata_field_name] = metadata_value
+                # A NULL value becomes None: brdr treats it as "no metadata".
+                attributes_dict[metadata_field_name] = qt_value_to_python(
+                    feature.attribute(metadata_field_name)
+                )
             dict_thematic_properties[id_theme] = attributes_dict
         # Duplicate or empty ids would silently drop features and mix up
         # geometries in the CORRECTION layer.
