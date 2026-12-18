@@ -7,6 +7,7 @@
 - Fixed: Autocorrectborders/AutoUpdateBorders: time, binary (blob) and NULL attribute values are converted to plain Python before they are passed to brdr, so the RESULT/DIFF export no longer fails or writes the text "NULL" or a Qt object; a NULL `brdr_metadata` value is treated as no metadata [#326]
 - Fixed: FeatureAligner: `Save Geometry` writes `brdr_metadata` as JSON (it was a Python repr that AutoUpdateBorders could not read); without metadata, Save and Reset empty the field (NULL) instead of writing `{}` [#329]
 - Fixed: AutoUpdateBorders: the log now shows how many features were affected by GRB changes (updated, to check, unchanged) and how many were not; when no feature changes it says "nothing to update" (this message was never shown before). The output layers are still created [#330]
+- FeatureAligner: a local reference layer in another CRS than the thematic layer is reprojected on the fly to the thematic CRS (as the bulk tools do) instead of being refused; a reference layer without CRS is still refused [#328]
 
 # v1.1.0
 

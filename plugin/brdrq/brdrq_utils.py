@@ -1993,6 +1993,40 @@ def get_reference_params(ref, layer_reference, id_reference_fieldname, thematic_
     return selected_reference, layer_reference_name, ref_suffix
 
 
+def reference_features_near_geometry(
+    layer_reference, id_reference_fieldname, geometry, crs, distance
+):
+    """Reference geometries of a local layer within `distance` of `geometry`.
+
+    `geometry` and `distance` are in `crs` (the thematic CRS). A reference layer
+    in another CRS is reprojected on the fly, as the bulk tools do: the request
+    gets `crs` as destination CRS, so QGIS transforms the search rectangle to
+    the reference CRS for the spatial filter and returns the features in `crs`.
+    A reference layer without a valid CRS is refused (QgsProcessingException).
+
+    Returns a dict {reference id: shapely geometry in `crs`}.
+    """
+    if not layer_reference.sourceCrs().isValid():
+        raise QgsProcessingException(
+            "The reference layer has no CRS. Please define its CRS "
+            "(with units in meter, f.e. for Belgium EPSG:31370 or EPSG:3812)."
+        )
+    target_crs = QgsCoordinateReferenceSystem(crs)
+    search_extent = geometry.buffer(distance, 5).boundingBox()
+    request = QgsFeatureRequest().setFilterRect(search_extent)
+    if layer_reference.sourceCrs() != target_crs:
+        request.setDestinationCrs(target_crs, QgsProject.instance().transformContext())
+    dict_reference = {}
+    for ref_feat in layer_reference.getFeatures(request):
+        ref_geom = ref_feat.geometry()
+        if ref_geom is None or ref_geom.isEmpty():
+            continue
+        if ref_geom.distance(geometry) <= distance:
+            id_reference = ref_feat.attribute(id_reference_fieldname)
+            dict_reference[id_reference] = geom_qgis_to_shapely(ref_geom)
+    return dict_reference
+
+
 def _layers_from_name_or_layer(layer_or_name):
     """A layer object as-is (it may not be in the project), or for a name the
     layer and its geometry-type splits (name_Point, name_Polygon, ...)."""
