@@ -1,3 +1,7 @@
+# v1.2.0
+
+- Fixed: Autocorrectborders: with `ADD_ATTRIBUTES` the original columns in the RESULT and DIFF layers keep the field order of the thematic layer (they were sorted alphabetically); the brdr_* columns follow them [#211]
+
 # v1.1.0
 
 - Upgrade to brdr release version 0.19.0
