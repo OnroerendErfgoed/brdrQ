@@ -6,6 +6,7 @@ from processing.core.Processing import Processing
 from qgis.core import (
     QgsProcessingException,
     QgsMapLayer,
+    QgsFeature,
     QgsProcessingFeatureSourceDefinition,
 )
 from qgis.core import QgsProcessingParameterFolderDestination
@@ -14,6 +15,7 @@ from qgis.core import (
     QgsVectorLayer,
 )
 from qgis.core import QgsSettings
+from qgis.PyQt.QtCore import QDate, QDateTime, QTime
 from qgis.gui import QgsMapCanvas
 
 from .utilities import (
@@ -728,3 +730,77 @@ class TestAutoCorrectBorders(unittest.TestCase):
         # empty when BRDR returns no added or removed geometry for this case.
         assert output["OUTPUT_RESULT"].featureCount() == featurecount
 
+
+    def test_autocorrectborders_keeps_field_order(self):
+        # The original columns keep the field order of the thematic layer
+        # (not alphabetical) and the brdr_* columns come after them [#211].
+        # Date and datetime values still come through [#58].
+        path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")
+        source_layer = QgsVectorLayer(path, "themelayer_source")
+        layer_theme = QgsVectorLayer(
+            "Polygon?crs=EPSG:31370"
+            "&field=zeta:string&field=alpha:integer&field=mid:date"
+            "&field=stamp:datetime&field=theme_identifier:string",
+            "themelayer_field_order",
+            "memory",
+        )
+        features = []
+        for i, source_feature in enumerate(source_layer.getFeatures()):
+            feature = QgsFeature(layer_theme.fields())
+            feature.setGeometry(source_feature.geometry())
+            feature.setAttributes(
+                [
+                    f"z{i}",
+                    i,
+                    QDate(2020, 1, 2),
+                    QDateTime(QDate(2021, 3, 4), QTime(5, 6, 7)),
+                    source_feature["theme_identifier"],
+                ]
+            )
+            features.append(feature)
+        assert layer_theme.dataProvider().addFeatures(features)
+        QgsProject.instance().addMapLayer(layer_theme)
+
+        path = os.path.join(os.path.dirname(__file__), "referencelayer_test.geojson")
+        layer_reference = QgsVectorLayer(path, "referencelayer_test")
+        QgsProject.instance().addMapLayer(layer_reference)
+
+        output = run_processing_or_skip(
+            "brdrqprovider:brdrqautocorrectborders",
+            {
+                "INPUT_THEMATIC": layer_theme,
+                "COMBOBOX_ID_THEME": "theme_identifier",
+                "RELEVANT_DISTANCE": 2,
+                "ENUM_REFERENCE": 0,
+                "INPUT_REFERENCE": layer_reference,
+                "COMBOBOX_ID_REFERENCE": "CAPAKEY",
+                "WORK_FOLDER": QgsProcessingParameterFolderDestination(
+                    name="brdrQ"
+                ).generateTemporaryDestination(),
+                "GENERATE_CORRECTION_LAYER": False,
+                "LOAD_OUTPUT_LAYERS": False,
+                "ADD_METADATA": True,
+                "ADD_ATTRIBUTES": True,
+                "PREDICTIONS": 0,
+            },
+        )
+        original = ["zeta", "alpha", "mid", "stamp", "theme_identifier"]
+        for output_name in ["OUTPUT_RESULT", "OUTPUT_RESULT_DIFF"]:
+            output_ref = output[output_name]
+            result = QgsVectorLayer(
+                output_ref, output_ref.split("|layername=", 1)[1], "ogr"
+            )
+            assert result.isValid()
+            names = [n for n in result.fields().names() if n != "fid"]
+            assert names[: len(original)] == original, names
+            assert all(n.startswith("brdr_") for n in names[len(original):]), names
+            assert result.featureCount() == layer_theme.featureCount()
+            for f in result.getFeatures():
+                mid = f["mid"]
+                stamp = f["stamp"]
+                mid = mid.toPyDate() if isinstance(mid, QDate) else mid
+                stamp = (
+                    stamp.toPyDateTime() if isinstance(stamp, QDateTime) else stamp
+                )
+                assert str(mid).startswith("2020-01-02"), mid
+                assert str(stamp).startswith("2021-03-04"), stamp
