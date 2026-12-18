@@ -371,7 +371,7 @@ class TestMetadataToFieldValue(unittest.TestCase):
         """Write value in a brdr_metadata field of a layer and read it back
         the way AutoUpdateBorders does."""
         from brdr.constants import METADATA_FIELD_NAME
-        from qgis.core import QgsFeature, QgsVectorLayer, edit
+        from qgis.core import QgsFeature, QgsVectorLayer
 
         from ..brdrq_utils import qt_value_to_python
 
@@ -384,8 +384,11 @@ class TestMetadataToFieldValue(unittest.TestCase):
         layer.dataProvider().addFeatures([QgsFeature(layer.fields())])
         feat = next(layer.getFeatures())
         ix = layer.fields().indexOf(METADATA_FIELD_NAME)
-        with edit(layer):
-            layer.changeAttributeValue(feat.id(), ix, value)
+        # Through the provider: an edit session is not available in every
+        # QGIS 4 CI image ("layer not editable").
+        self.assertTrue(
+            layer.dataProvider().changeAttributeValues({feat.id(): {ix: value}})
+        )
         stored = next(layer.getFeatures())
         return qt_value_to_python(stored.attribute(METADATA_FIELD_NAME))
 
