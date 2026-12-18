@@ -1,3 +1,7 @@
+# v1.2.0
+
+- Docs: installation troubleshooting for 'packages do not match the hashes' (EN + NL) [#333]
+
 # v1.1.0
 
 - Upgrade to brdr release version 0.19.0
