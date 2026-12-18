@@ -1,0 +1,50 @@
+name: TMP bisect 340
+
+on:
+  push:
+    branches: [agent/340-qgis4-exit-crash]
+
+jobs:
+  bisect:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - plugin/brdrq/test/tmp340/test_a_write.py
+          - plugin/brdrq/test/tmp340/test_b_open.py
+          - plugin/brdrq/test/tmp340/test_c_addattr.py
+          - plugin/brdrq/test/tmp340/test_d_changeattr.py
+          - plugin/brdrq/test/tmp340/test_e_changegeom.py
+          - plugin/brdrq/test/tmp340/test_f_full_nocleanup.py
+          - plugin/brdrq/test/tmp340/test_g_style.py
+          - plugin/brdrq/test/test_correction_layer.py
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run
+        run: |
+          set -euxo pipefail
+          IMAGE=ghcr.io/qgis/pyqgis4-checker:main-ubuntu
+          docker pull "$IMAGE"
+          docker run --rm --platform linux/amd64 --user 0:0 \
+            -e QT_QPA_PLATFORM=offscreen -e PYTHONDONTWRITEBYTECODE=1 \
+            -e TARGET="${{ matrix.target }}" \
+            -v "${GITHUB_WORKSPACE}:/workspace" -w /workspace "$IMAGE" \
+            /bin/bash -lc '
+              set -ux
+              python3 -m venv --system-site-packages /tmp/v >/dev/null 2>&1 || \
+                (apt-get update && apt-get install -y python3-venv && python3 -m venv --system-site-packages /tmp/v)
+              . /tmp/v/bin/activate
+              python -m pip install -q --upgrade pip
+              python -m pip install -q --upgrade pytest brdr==0.19.0
+              (apt-get update -qq && apt-get install -y -qq gdb) >/dev/null 2>&1 || true
+              export QGIS_PREFIX_PATH=/usr
+              export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:${PYTHONPATH:-}"
+              python -X faulthandler -m pytest -q -s -p no:cacheprovider "$TARGET"
+              echo "PLAIN EXIT CODE: $?"
+              if command -v gdb >/dev/null; then
+                gdb -q -batch -ex run -ex "thread apply all bt 30" --args python -m pytest -q -p no:cacheprovider "$TARGET" 2>&1 | tail -150
+              fi
+              exit 0
+            '
