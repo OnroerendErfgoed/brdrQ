@@ -576,7 +576,9 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             dict_thematic[id_theme] = geom_qgis_to_shapely(feature_geom)
             if self.ATTRIBUTES:
                 # dict_thematic_properties[id_theme] = feature.__geo_interface__["properties"]
-                attributes = feature.attributeMap()
+                # Keep the field order of the layer: attributeMap() is
+                # sorted by name, which reordered the output columns.
+                attributes = {f.name(): feature[f.name()] for f in feature.fields()}
                 attributes_dict = {}
                 for key, value in attributes.items():
                     if isinstance(value, QDate):

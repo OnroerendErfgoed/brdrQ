@@ -112,9 +112,9 @@ SELECTION_ALL = "ALL"
 SELECTION_SELECTED = "SELECTED"
 
 # Partial area ("Select partial area on map"): align only the part of a feature
-# inside a polygon drawn on the map (brdr `processing_area`). Switched off until
-# brdr gives better predictions with a processing area; set to True to show the
-# button and enable the functionality again.
+# inside a polygon drawn on the map (brdr `processing_area`). Enabled since
+# v1.1.0; this flag only exists to switch the feature off again: set it to False
+# to hide the button and disable the functionality.
 PARTIAL_AREA_ENABLED = True
 
 
