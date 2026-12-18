@@ -25,7 +25,7 @@ from .utilities import (
     run_processing_or_skip,
 )
 from ..brdrq_provider import BrdrQProvider
-from ..brdrq_utils import ENUM_REFERENCE_OPTIONS
+from ..brdrq_utils import ENUM_REFERENCE_OPTIONS, attributes_to_python
 
 CANVAS: QgsMapCanvas
 QGISAPP, CANVAS, IFACE, PARENT = get_qgis_app()
@@ -203,6 +203,86 @@ class TestAutoCorrectBorders(unittest.TestCase):
         for a, b in zip(areas_same_crs, areas_other_crs):
             # reprojection changes coordinates slightly; areas stay equal
             assert abs(a - b) < 1, (a, b)
+
+    def test_autocorrectborders_qt_attribute_types(self):
+        # Date, datetime, time, blob and NULL attributes are converted to
+        # plain Python before they are passed to brdr (brdr is Qt-agnostic).
+        import datetime
+
+        from qgis.PyQt.QtCore import QByteArray, QDate, QDateTime, QTime
+        from qgis.core import QgsFeature
+
+        path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")
+        source = QgsVectorLayer(path, "themelayer_source")
+        layer_theme = QgsVectorLayer(
+            "MultiPolygon?crs=EPSG:31370&field=theme_identifier:string"
+            "&field=d:date&field=dt:datetime&field=t:time&field=b:binary"
+            "&field=n:string&field=ni:integer",
+            "themelayer_qt_types",
+            "memory",
+        )
+        assert layer_theme.isValid()
+        features = []
+        for source_feature in source.getFeatures():
+            feature = QgsFeature(layer_theme.fields())
+            feature.setGeometry(source_feature.geometry())
+            feature.setAttributes(
+                [
+                    str(source_feature["theme_identifier"]),
+                    QDate(2024, 2, 29),
+                    QDateTime(QDate(2024, 2, 29), QTime(13, 45, 30)),
+                    QTime(8, 15, 5),
+                    QByteArray(b"blob"),
+                    None,
+                    None,
+                ]
+            )
+            features.append(feature)
+        assert layer_theme.dataProvider().addFeatures(features)
+        QgsProject.instance().addMapLayer(layer_theme)
+
+        path = os.path.join(os.path.dirname(__file__), "referencelayer_test.geojson")
+        layer_reference = QgsVectorLayer(path, "referencelayer_test")
+        QgsProject.instance().addMapLayer(layer_reference)
+
+        output = run_processing_or_skip(
+            "brdrqprovider:brdrqautocorrectborders",
+            {
+                "INPUT_THEMATIC": layer_theme.name(),
+                "COMBOBOX_ID_THEME": "theme_identifier",
+                "RELEVANT_DISTANCE": 2,
+                "ENUM_REFERENCE": 0,
+                "INPUT_REFERENCE": layer_reference.name(),
+                "COMBOBOX_ID_REFERENCE": "CAPAKEY",
+                "WORK_FOLDER": QgsProcessingParameterFolderDestination(
+                    name="brdrQ"
+                ).generateTemporaryDestination(),
+                "ADD_ATTRIBUTES": True,
+                "GENERATE_CORRECTION_LAYER": False,
+                "LOAD_OUTPUT_LAYERS": False,
+                "PREDICTIONS": 0,
+            },
+        )
+        output_ref = output["OUTPUT_RESULT"]
+        result = QgsVectorLayer(
+            output_ref, output_ref.split("|layername=", 1)[1], "ogr"
+        )
+        assert result.isValid()
+        assert result.featureCount() == layer_theme.featureCount()
+        for feature in result.getFeatures():
+            values = attributes_to_python(feature)
+            # GeoPackage stores dates and times in their own field types or as
+            # ISO text, depending on the driver; compare the date/time part.
+            assert str(values["d"]).startswith("2024-02-29"), values["d"]
+            assert "2024-02-29" in str(values["dt"]), values["dt"]
+            assert "13:45:30" in str(values["dt"]), values["dt"]
+            assert str(values["t"]).startswith("08:15:05"), values["t"]
+            # brdr's GeoPackage export writes a bytes column as text.
+            assert values["b"] in (b"blob", "blob", "b'blob'"), values["b"]
+            # NULL stays empty, never the text "NULL"
+            assert values["n"] is None, values["n"]
+            assert values["ni"] is None, values["ni"]
+            assert isinstance(values["d"], (datetime.date, str))
 
     def test_autocorrectborders_without_loading_output_layers(self):
         foldername = QgsProcessingParameterFolderDestination(name="brdrQ").generateTemporaryDestination()

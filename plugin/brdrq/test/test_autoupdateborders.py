@@ -200,6 +200,53 @@ class TestAutoUpdateBorders(unittest.TestCase):
             assert isinstance(o,QgsVectorLayer)
             assert 0<o.featureCount()<=featurecount
 
+    def test_autoupdateborders_null_metadata(self):
+        # A NULL brdr_metadata value is treated as "no metadata".
+        from qgis.core import QgsFeature
+
+        from ..brdrq_utils import qt_value_to_python
+
+        path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")
+        source = QgsVectorLayer(path, "themelayer_source")
+        layer_theme = QgsVectorLayer(
+            "MultiPolygon?crs=EPSG:31370&field=theme_identifier:string"
+            f"&field={METADATA_FIELD_NAME}:string",
+            "themelayer_null_metadata",
+            "memory",
+        )
+        assert layer_theme.isValid()
+        features = []
+        for source_feature in source.getFeatures():
+            feature = QgsFeature(layer_theme.fields())
+            feature.setGeometry(source_feature.geometry())
+            feature.setAttributes([str(source_feature["theme_identifier"]), None])
+            features.append(feature)
+        assert layer_theme.dataProvider().addFeatures(features)
+        assert all(
+            qt_value_to_python(f[METADATA_FIELD_NAME]) is None
+            for f in layer_theme.getFeatures()
+        )
+        QgsProject.instance().addMapLayer(layer_theme)
+
+        output = run_processing_or_skip(
+            "brdrqprovider:brdrqautoupdateborders",
+            {
+                "INPUT_THEMATIC": layer_theme.name(),
+                "COMBOBOX_ID_THEME": "theme_identifier",
+                "ENUM_REFERENCE": 0,
+                "METADATA_FIELD": METADATA_FIELD_NAME,
+                "RELEVANT_DISTANCE": 5,
+                "WORK_FOLDER": QgsProcessingParameterFolderDestination(
+                    name="brdrQ"
+                ).generateTemporaryDestination(),
+                "GENERATE_CORRECTION_LAYER": False,
+                "LOG_INFO": False,
+            },
+        )
+        result = output["OUTPUT_RESULT"]
+        assert isinstance(result, QgsVectorLayer)
+        assert result.featureCount() == layer_theme.featureCount()
+
     def test_autoupdateborders_dossier_test_geometrycollection_regression(self):
         """Run GRB Updater with the dataset from the GeometryCollection bug report."""
 

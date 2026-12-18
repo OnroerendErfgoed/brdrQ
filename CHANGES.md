@@ -3,6 +3,7 @@
 - Fixed: Autocorrectborders: with `ADD_ATTRIBUTES` the original columns in the RESULT and DIFF layers keep the field order of the thematic layer (they were sorted alphabetically); the brdr_* columns follow them [#211]
 - Docs: installation troubleshooting for 'packages do not match the hashes' (EN + NL) [#333]
 - Fixed: Autocorrectborders/AutoUpdateBorders: when the result contains several geometry types (e.g. polygons and lines), `OUTPUT_RESULT` was empty and the CORRECTION layer was not created; now the polygon (highest-dimension) result layer is used, a warning explains the split, and features with another result geometry type are marked to update in the CORRECTION layer [#327]
+- Fixed: Autocorrectborders/AutoUpdateBorders: time, binary (blob) and NULL attribute values are converted to plain Python before they are passed to brdr, so the RESULT/DIFF export no longer fails or writes the text "NULL" or a Qt object; a NULL `brdr_metadata` value is treated as no metadata [#326]
 
 # v1.1.0
 
