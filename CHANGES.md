@@ -6,6 +6,7 @@
 - Fixed: Autocorrectborders/AutoUpdateBorders: with `LOAD_OUTPUT_LAYERS` off, existing project layers with the same name as an output layer (RESULT, DIFF, CORRECTION, ...) are no longer removed; with it on, they are still replaced [#331]
 - Fixed: Autocorrectborders/AutoUpdateBorders: time, binary (blob) and NULL attribute values are converted to plain Python before they are passed to brdr, so the RESULT/DIFF export no longer fails or writes the text "NULL" or a Qt object; a NULL `brdr_metadata` value is treated as no metadata [#326]
 - Fixed: FeatureAligner: `Save Geometry` writes `brdr_metadata` as JSON (it was a Python repr that AutoUpdateBorders could not read); without metadata, Save and Reset empty the field (NULL) instead of writing `{}` [#329]
+- FeatureAligner: a local reference layer in another CRS than the thematic layer is reprojected on the fly to the thematic CRS (as the bulk tools do) instead of being refused; a reference layer without CRS is still refused [#328]
 
 # v1.1.0
 

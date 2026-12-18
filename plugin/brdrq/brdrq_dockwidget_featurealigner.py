@@ -76,6 +76,7 @@ from .brdrq_utils import (
     DICT_NL_TYPES,
     BE_TYPES,
     Processor,
+    reference_features_near_geometry,
 )
 from .qt_compat import (
     map_layer_filter_line,
@@ -1747,21 +1748,16 @@ class brdrQDockWidgetFeatureAligner(
         else:
             # Load local referencelayer
             # check the CRS of the local layer
+            # A reference layer in another CRS is reprojected; one without a
+            # (valid) CRS is refused.
             try:
-                reference_crs = self.reference_layer.sourceCrs().authid()
+                reference_crs_valid = self.reference_layer.sourceCrs().isValid()
             except Exception:
-                reference_crs = None
-            if reference_crs is None or str(reference_crs) == "NULL" or str(reference_crs) == "":
+                reference_crs_valid = False
+            if not reference_crs_valid:
                 self._show_warning(
                     "CRS",
                     "CRS of the local Reference Layer is not defined. Please define a CRS to the REFERENCE Layer with units in meter",
-                )
-                return None
-            elif reference_crs != self.crs:
-                self._show_warning(
-                    "CRS",
-                    "Thematic layer and ReferenceLayer are in a different CRS."
-                    "Please provide them in the same CRS, with units in meter (f.e. For Belgium in EPSG:31370 or EPSG:3812)",
                 )
                 return None
             elif (
@@ -1777,45 +1773,17 @@ class brdrQDockWidgetFeatureAligner(
                 )
                 return None
 
-            # # create temp feat layer
-            # type_str = QgsWkbTypes.displayString(self.layer.wkbType())
-            # crs_authid = self.layer.crs().authid()
-            # uri = f"{type_str}?crs={crs_authid}"
-            # temp_layer = QgsVectorLayer(uri, "temp_layer", "memory")
-            # temp_layer_data = temp_layer.dataProvider()
-            # temp_layer_data.addFeatures([feat])
-            #
-            # # Load reference-layer into a shapely_dict:
-            # dict_reference = {}
-            # processing.run(
-            #     "native:selectwithindistance",
-            #     {
-            #         "INPUT": self.reference_layer,
-            #         "REFERENCE": temp_layer,
-            #         "DISTANCE": 2 * self.maximum / 100,
-            #         "METHOD": 0,
-            #     },
-            # )
-            # features = self.reference_layer.selectedFeatures()
-            # for current, feature in enumerate(features):
-            #     id_reference = feature.attribute(self.reference_id)
-            #     dict_reference[id_reference] = geom_qgis_to_shapely(feature.geometry())
-            # self.reference_layer.removeSelection()
-
-            # 1. calculate extra buffer
-            dist = 2 * self.maximum / 100
-            # 2. Get search extent
-            search_geometry = feat.geometry().buffer(dist, 5)
-            search_extent = search_geometry.boundingBox()
-            request = QgsFeatureRequest().setFilterRect(search_extent)
-            dict_reference = {}
-            # Fill dict_reference
-            for ref_feat in self.reference_layer.getFeatures(request):
-                if ref_feat.geometry().distance(feat.geometry()) <= dist:
-                    id_reference = ref_feat.attribute(self.reference_id)
-                    dict_reference[id_reference] = geom_qgis_to_shapely(
-                        ref_feat.geometry()
-                    )
+            # Only reference features near the thematic feature are loaded.
+            # A reference layer in another CRS is reprojected on the fly to the
+            # thematic CRS (as the bulk tools do), so the results stay in the
+            # thematic CRS.
+            dict_reference = reference_features_near_geometry(
+                self.reference_layer,
+                self.reference_id,
+                feat.geometry(),
+                self.crs,
+                2 * self.maximum / 100,
+            )
             self.aligner.load_reference_data(DictLoader(dict_reference))
             self.aligner.name_reference_id = self.reference_id
             self.aligner.reference_data.source["source"] = PREFIX_LOCAL_LAYER
