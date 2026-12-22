@@ -1,5 +1,6 @@
 # v1.2.0
 
+- Autocorrectborders/AutoUpdateBorders: the RESULT layer now has the columns `brdrq_state` and `brdrq_original_wkt` (appended after the existing columns), also with `GENERATE_CORRECTION_LAYER` off. RESULT and CORRECTION use the same state rules; with `PREDICTION_STRATEGY=ALL` each row gets its own state. `to_update` in RESULT means the result is not applied in CORRECTION (documented, EN + NL) [#212] [#215]
 - Fixed: Autocorrectborders: with `ADD_ATTRIBUTES` the original columns in the RESULT and DIFF layers keep the field order of the thematic layer (they were sorted alphabetically); the brdr_* columns follow them [#211]
 - Docs: installation troubleshooting for 'packages do not match the hashes' (EN + NL) [#333]
 - Fixed: Autocorrectborders/AutoUpdateBorders: when the result contains several geometry types (e.g. polygons and lines), `OUTPUT_RESULT` was empty and the CORRECTION layer was not created; now the polygon (highest-dimension) result layer is used, a warning explains the split, and features with another result geometry type are marked to update in the CORRECTION layer [#327]

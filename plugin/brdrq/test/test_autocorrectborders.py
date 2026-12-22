@@ -793,6 +793,11 @@ class TestAutoCorrectBorders(unittest.TestCase):
             assert result.isValid()
             names = [n for n in result.fields().names() if n != "fid"]
             assert names[: len(original)] == original, names
+            if output_name == "OUTPUT_RESULT":
+                # brdrq_state and brdrq_original_wkt come last, also without
+                # CORRECTION layer [#212]
+                assert names[-2:] == ["brdrq_state", "brdrq_original_wkt"], names
+                names = names[:-2]
             assert all(n.startswith("brdr_") for n in names[len(original):]), names
             assert result.featureCount() == layer_theme.featureCount()
             for f in result.getFeatures():
