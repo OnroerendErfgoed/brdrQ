@@ -1,36 +1,95 @@
-name: Publish Quarto site to GitHub Pages
+name: Build and publish docs (great-docs)
 
 on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - '.github/workflows/publish.yml'
   push:
     branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build-deploy:
+  build:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # great-docs needs Quarto >= 1.9.18
       - name: Setup Quarto
         uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: 1.11.10
 
       - name: Setup Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Install Jupyter kernel
-        run: |
-          pip install notebook ipykernel
-          python -m ipykernel install --user
+      - name: Install great-docs
+        run: pip install -r docs/requirements.txt
 
-      - name: Render Quarto site from subfolder
-        run: quarto render docs
+      - name: Build the site
+        run: great-docs build --no-execute
+
+      - name: Upload site as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: brdrq-docs-site
+          path: docs/_site
+          if-no-files-found: error
+
+  deploy:
+    # Only on push to main (not on pull requests or releases)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # push to the gh-pages branch
+
+    steps:
+      - name: Download site
+        uses: actions/download-artifact@v4
+        with:
+          name: brdrq-docs-site
+          path: site
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: docs/_site
+          publish_dir: site
           publish_branch: gh-pages  # branch for documentation deployment for github pages
+
+  release-asset:
+    # Attach the built site to a published GitHub release, as a zip
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # upload the release asset
+
+    steps:
+      - name: Download site
+        uses: actions/download-artifact@v4
+        with:
+          name: brdrq-docs-site
+          path: site
+
+      - name: Zip the site
+        run: |
+          cd site
+          zip -r -q "../brdrq-docs-${{ github.event.release.tag_name }}.zip" .
+
+      - name: Attach the zip to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" "brdrq-docs-${TAG}.zip" --clobber --repo "$GITHUB_REPOSITORY"

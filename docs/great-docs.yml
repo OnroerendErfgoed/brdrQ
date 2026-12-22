@@ -1,0 +1,111 @@
+# great-docs configuration of the brdrQ documentation site.
+# Build: `great-docs build` from the repository root (see docs/README.md).
+# brdrQ is a QGIS plugin, not an importable package for the docs, so this is a
+# docs-only site: no Python API reference.
+project_type: other
+reference: false
+display_name: "brdrQ - Aligning borders with QGIS"
+site_url: https://onroerenderfgoed.github.io/brdrQ/
+repo: https://github.com/OnroerendErfgoed/brdrQ
+logo: static/logo.svg
+favicon: static/favicon.ico
+
+# Keep the look and pages of the previous Quarto site: switch off what
+# great-docs adds by default.
+hero: false
+changelog:
+  enabled: false
+show_release_badge: false
+show_contributing: false
+show_code_of_conduct: false
+show_roadmap: false
+show_licence: false
+show_citation: false
+show_security: false
+show_homepage_metadata: false
+package_info_page: false
+skill:
+  enabled: false
+attribution: false
+freeze: false
+
+# Look and feel: light only, Onroerend Erfgoed purple (see static/custom.scss).
+dark_mode_toggle: false
+navbar_color: "#944ea1"
+logo_show_title: true
+github_style: icon
+keyboard_nav: false
+
+# The Dutch copy of the site lives in docs/nl/ (published at /nl/).
+sections:
+  - title: Nederlands
+    dir: nl
+    output: nl
+    navbar: false
+    sidebar: false
+
+quarto:
+  website:
+    repo-url: https://github.com/OnroerendErfgoed/brdrQ
+    navbar:
+      left:
+        - text: Home
+          href: index.qmd
+        - text: Getting started
+          href: getting-started.qmd
+        - text: Concepts
+          href: concepts.qmd
+        - text: Tools
+          menu:
+            - text: Autocorrectborders (bulk)
+              href: autocorrectborders.md
+            - text: FeatureAligner
+              href: featurealigner.md
+            - text: GRB Updater (bulk, Flanders)
+              href: autoupdateborders.md
+            - text: Copy geometries to original layer
+              href: copygeometries.md
+        - text: How-to
+          menu:
+            - text: Align to local reference
+              href: howto-align-local-reference.qmd
+        - text: Output attributes
+          href: output-attributes.qmd
+        - text: Q & A
+          href: qa.qmd
+  format:
+    html:
+      lang: en
+      highlight-style: github-dark
+      include-in-header:
+        - static/lang-switcher.html
+      theme:
+        - static/custom.scss
+      code-fold: false
+      embed-resources: false
+      toc: true
+      toc-location: right
+
+# Fonts referenced from static/custom.scss (published at static/fonts/).
+site_root:
+  # Explicit list so that docs/README.md (build instructions) is not published.
+  pages:
+    - index.qmd
+    - getting-started.qmd
+    - concepts.qmd
+    - autocorrectborders.md
+    - featurealigner.md
+    - autoupdateborders.md
+    - copygeometries.md
+    - howto-align-local-reference.qmd
+    - output-attributes.qmd
+    - qa.qmd
+  files:
+    - static/fonts/FlandersArtSans-Regular.eot
+    - static/fonts/FlandersArtSans-Regular.woff
+    - static/fonts/FlandersArtSans-Regular.ttf
+    - static/fonts/FlandersArtSans-Regular.svg
+    # Videos are embedded with the `video` shortcode, which great-docs does
+    # not detect as a referenced file.
+    - figures/brdrQ_autocorrectborders_bulk.mp4
+    - figures/brdrQ_featurealigner.mp4

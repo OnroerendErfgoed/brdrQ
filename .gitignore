@@ -179,19 +179,20 @@ plugin/brdrq/zip_build/brdrq/
 
 
 /workshop/
-/docs
-!/docs/
 /docs/*
-!/docs/howto-align-local-reference.qmd
-!/docs/getting-started.qmd
-!/docs/concepts.qmd
-!/docs/output-attributes.qmd
+!/docs/*.md
+!/docs/*.qmd
+!/docs/*.yml
+!/docs/*.txt
+!/docs/figures/
+!/docs/static/
 !/docs/nl/
 /docs/nl/*
-!/docs/nl/howto-align-local-reference.qmd
-!/docs/nl/getting-started.qmd
-!/docs/nl/concepts.qmd
-!/docs/nl/output-attributes.qmd
+!/docs/nl/*.md
+!/docs/nl/*.qmd
+/docs/_site/
+/docs/.quarto/
+/docs/_freeze/
 /plugin/brdrq/test/brdrQ/
 /brdrQ/autocorrectborders
 /autocorrectborders
