@@ -1,0 +1,79 @@
+name: QGIS Network Tests
+
+# Processing tests that download reference data (GRB, OSM/Overpass). Kept out of the
+# required smoke job (qgis-ci.yml) so that flaky external services never block a merge.
+on:
+  push:
+    branches: [agent/349-ci-network-tests]
+  pull_request:
+    paths:
+      - "plugin/brdrq/**"
+      - ".github/workflows/qgis-network-tests.yml"
+  schedule:
+    - cron: "0 5 * * 1" # weekly, Monday 05:00 UTC
+  workflow_dispatch:
+
+jobs:
+  network-tests:
+    name: Network Tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: qgis3
+            image: qgis/qgis:3.44
+          - name: qgis4
+            image: ghcr.io/qgis/pyqgis4-checker:main-ubuntu
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run network tests in QGIS container
+        run: |
+          set -euxo pipefail
+          IMAGE="${{ matrix.image }}"
+          HOST_UID="$(id -u)"
+          HOST_GID="$(id -g)"
+          docker pull "$IMAGE"
+          docker run --rm --platform linux/amd64 \
+            --user 0:0 \
+            -e QT_QPA_PLATFORM=offscreen \
+            -e PYTHONDONTWRITEBYTECODE=1 \
+            -e HOST_UID="$HOST_UID" \
+            -e HOST_GID="$HOST_GID" \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            -w /workspace \
+            "$IMAGE" \
+            /bin/bash -lc '
+              set -euxo pipefail
+              trap '\''chown -R "$HOST_UID:$HOST_GID" /workspace'\'' EXIT
+              if command -v python3 >/dev/null 2>&1; then
+                PYBIN=python3
+              elif command -v python >/dev/null 2>&1; then
+                PYBIN=python
+              else
+                echo "No Python interpreter found in container"
+                exit 127
+              fi
+              "$PYBIN" -m venv --system-site-packages /tmp/qgis-ci-venv >/dev/null 2>&1 || \
+                (apt-get update && apt-get install -y python3-venv && "$PYBIN" -m venv --system-site-packages /tmp/qgis-ci-venv)
+              . /tmp/qgis-ci-venv/bin/activate
+              python -m pip install --upgrade pip
+              # keep the brdr version equal to qgis-ci.yml and brdrq_module_importer.py
+              python -m pip install --upgrade pytest pytest-rerunfailures brdr==0.19.0
+              export QGIS_PREFIX_PATH=/usr
+              export PYTHONPATH="/usr/share/qgis/python:/usr/share/qgis/python/plugins:${PYTHONPATH:-}"
+              TESTS="plugin/brdrq/test/test_autocorrectborders.py \
+                     plugin/brdrq/test/test_autoupdateborders.py \
+                     plugin/brdrq/test/test_brdrq_e2e.py"
+              # Network hiccups (Overpass 502, GRB timeouts): rerun a failed test up to 3 times.
+              RUN="python -m pytest -q -rs --reruns 3 --reruns-delay 15 $TESTS"
+              if command -v xvfb-run >/dev/null 2>&1; then
+                xvfb-run -a $RUN
+              else
+                $RUN
+              fi
+            '
