@@ -143,12 +143,17 @@ The main output layers are:
 * `brdrQ_DIFF_PLUS_...`: differences (+) between original and resulting geometry.
 * `brdrQ_DIFF_MIN_...`: differences (-) between original and resulting geometry.
 * optional `CORRECTION_...`: workflow layer copied from the thematic layer, with updated geometries and `brdrq_state` for review.
+* optional `NOT_CHANGED_...`: the features that did not change, see below.
 
 AutoUpdateBorders **always** adds the field `brdr_metadata` to its results (there is no option to switch it off). It records the GRB version date each feature was aligned to, so the next run can use it as [brdr_metadata field](#brdr_metadata-field) and only update the features where the GRB has changed since. Keep this field when you copy the results into your own data. See [Metadata](concepts.qmd#metadata-brdr_metadata).
 
 The `brdrQ_RESULT_` and `brdrQ_DIFF_` layers are the primary tool output. You can use them directly without using the `CORRECTION_` layer.
 
 The `CORRECTION_` layer is only generated when `GENERATE_CORRECTION_LAYER=True` and the output represents one selected result per feature. Use `PREDICTION_STRATEGY=ALL` for ambiguity analysis. In that mode no `CORRECTION_` layer is generated because the output contains all candidate predictions rather than one reviewable update proposal per feature.
+
+### NOT_CHANGED layer (optional)
+
+With `GENERATE_NOT_CHANGED_LAYER=True` (advanced parameter, off by default) the tool adds a layer `NOT_CHANGED_...` with the features of your thematic layer that did not change according to the actual GRB. These are the features with `brdrq_state = not_changed`, plus the features that are not affected by GRB changes (`brdr_evaluation = not_evaluated`). The features keep their **original** attributes and geometry, so you can use the layer to see which parts of your data are still up to date. If nothing changed in the GRB, all input features are in this layer. The log shows how many features are unchanged and how many changed. With `LOAD_OUTPUT_LAYERS=False` the layer is returned as output `OUTPUT_NOT_CHANGED` but not loaded in the project. With the option off, the outputs are the same as before.
 
 ## Workflow Choices
 

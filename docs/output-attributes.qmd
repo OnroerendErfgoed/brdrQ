@@ -133,6 +133,7 @@ Both fields are the last two columns of the `RESULT_` layer (also when `Generate
 ## Tips for using the fields
 
 * **Work list**: in the `CORRECTION_` layer, filter on `"brdrq_state" IN ('to_review', 'to_update')` and open the features one by one in FeatureAligner.
+* **Features that did not change**: enable `GENERATE_NOT_CHANGED_LAYER` to get a `NOT_CHANGED_` layer with the thematic features whose `brdrq_state` is `not_changed` (in the GRB Updater also the features that are not affected by GRB changes), with their original attributes and geometry. It has no brdr fields: it is a subset of your own layer.
 * **Biggest changes first**: sort `RESULT_` on `brdr_sym_diff_area_index` (descending).
 * **Spot checks of automatic results**: take a random sample of `auto_updated` features with a low `brdr_prediction_score` or `brdr_full_actual = false`.
 * **Report**: the `DIFF_PLUS_` and `DIFF_MIN_` layers with `brdr_area` give you, per feature, how much area was added and removed.

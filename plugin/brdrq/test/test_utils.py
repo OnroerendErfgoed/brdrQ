@@ -834,6 +834,106 @@ class TestClassifyBrdrqStates(unittest.TestCase):
             classify_brdrq_states(rows, True, 5, per_row=True),
             ["auto_updated", "not_changed", "auto_updated", "to_update"],
         )
+class TestNotChangedLayer(unittest.TestCase):
+    """The optional NOT_CHANGED output: thematic features with state not_changed [#228]."""
+
+    _row = staticmethod(TestClassifyBrdrqStates._row)
+
+    def test_split_not_changed_ids(self):
+        from ..brdrq_utils import classify_brdrq_states, split_not_changed_ids
+
+        rows = [
+            self._row("a", change=0.0),
+            self._row("b"),
+            self._row("c", evaluation="no_change"),
+            self._row("d", evaluation="not_evaluated", pct=50.0),
+            self._row("e", change=0.0),
+            self._row("e"),
+        ]
+        states = classify_brdrq_states(rows, True, 5)
+        self.assertEqual(
+            split_not_changed_ids(rows, states), (["a", "c"], ["b", "d", "e"])
+        )
+        # GRB Updater: features not affected by GRB changes are 'not changed' too
+        self.assertEqual(
+            split_not_changed_ids(rows, states, include_not_evaluated=True),
+            (["a", "c", "d"], ["b", "e"]),
+        )
+
+    def test_not_changed_summary_message(self):
+        from ..brdrq_utils import not_changed_summary_message
+
+        self.assertEqual(
+            not_changed_summary_message(3, 10),
+            "Not changed: 3 of 10 features, changed: 7.",
+        )
+
+    def test_generate_not_changed_layer(self):
+        from qgis.core import QgsFeature, QgsGeometry, QgsVectorLayer
+
+        from ..brdrq_utils import generate_not_changed_layer
+
+        def make(name, rows, extra):
+            layer = QgsVectorLayer(
+                "Polygon?crs=EPSG:31370&field=theme_id:string&" + extra, name, "memory"
+            )
+            for values, wkt in rows:
+                feat = QgsFeature(layer.fields())
+                feat.setAttributes(values)
+                feat.setGeometry(QgsGeometry.fromWkt(wkt))
+                layer.dataProvider().addFeature(feat)
+            return layer
+
+        square = "POLYGON((0 0,10 0,10 10,0 10,0 0))"
+        shifted = "POLYGON((0 0,11 0,11 10,0 10,0 0))"
+        thematic = make(
+            "thematic",
+            [(["1", "x"], square), (["2", "y"], square), (["3", "z"], square)],
+            "field=name:string",
+        )
+        # field names of the RESULT layer as brdr writes them
+        from brdr.constants import (
+            EVALUATION_FIELD_NAME,
+            ID_THEME_FIELD_NAME,
+            SYMMETRICAL_AREA_CHANGE,
+            SYMMETRICAL_AREA_PERCENTAGE_CHANGE,
+        )
+
+        result = QgsVectorLayer(
+            "Polygon?crs=EPSG:31370"
+            f"&field={ID_THEME_FIELD_NAME}:string"
+            f"&field={EVALUATION_FIELD_NAME}:string"
+            f"&field={SYMMETRICAL_AREA_CHANGE}:double"
+            f"&field={SYMMETRICAL_AREA_PERCENTAGE_CHANGE}:double",
+            "result",
+            "memory",
+        )
+        for values, wkt in [
+            (["1", "not_evaluated", 0.0, 0.0], square),
+            (["2", "to_check_no_prediction", 10.0, 1.0], shifted),
+            (["3", "no_change", 0.0, 0.0], square),
+        ]:
+            feat = QgsFeature(result.fields())
+            feat.setAttributes(values)
+            feat.setGeometry(QgsGeometry.fromWkt(wkt))
+            result.dataProvider().addFeature(feat)
+
+        workfolder = get_workfolder(os.path.dirname(__file__), "notchangedtest", temporary=True)
+        layer, n_not_changed, n_thematic = generate_not_changed_layer(
+            thematic, result, "theme_id", "NOT_CHANGED_test", workfolder,
+            include_not_evaluated=True, remove_existing=False,
+        )
+        self.assertTrue(layer.isValid())
+        self.assertEqual((n_not_changed, n_thematic), (2, 3))
+        self.assertEqual(
+            sorted((f["theme_id"], f["name"]) for f in layer.getFeatures()),
+            [("1", "x"), ("3", "z")],
+        )
+        for feat in layer.getFeatures():
+            self.assertEqual(feat.geometry().asWkt(), QgsGeometry.fromWkt(square).asWkt())
+        self.assertNotIn("brdrq_state", layer.fields().names())
+
+
 class TestLoadGrbReferenceLayer(unittest.TestCase):
     """load_grb_reference_layer adds the reference layer, or not [#322]."""
 

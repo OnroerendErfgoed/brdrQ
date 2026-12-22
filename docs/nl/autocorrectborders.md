@@ -246,6 +246,10 @@ De `RESULT_`- en `DIFF_`-lagen zijn de primaire tooloutput. Je kan die rechtstre
 
 De `CORRECTION_`-laag wordt alleen aangemaakt wanneer `GENERATE_CORRECTION_LAYER=True` en de output een gekozen resultaat per feature bevat. Wanneer je `PREDICTIONS=PREDICTIONS` combineert met `Prediction Strategy=ALL`, wordt er geen `CORRECTION_`-laag aangemaakt omdat die instelling bedoeld is om alle kandidaatvoorspellingen te analyseren.
 
+### NOT_CHANGED-laag (optioneel)
+
+Met `GENERATE_NOT_CHANGED_LAYER=True` (geavanceerde parameter, standaard uit) voegt de tool een laag `NOT_CHANGED_...` toe met de objecten van je thematische laag waarvan `brdrq_state` gelijk is aan `not_changed`, met hun **originele** attributen en geometrie. De log toont hoeveel objecten onveranderd en hoeveel veranderd zijn. Met `LOAD_OUTPUT_LAYERS=False` wordt de laag teruggegeven als output `OUTPUT_NOT_CHANGED`, maar niet in het project geladen. Met de optie uit zijn de outputs zoals voorheen.
+
 <img src="../figures/output.png" width="100%" />
 
 ## Workflow: rechtstreeks RESULT/DIFF gebruiken

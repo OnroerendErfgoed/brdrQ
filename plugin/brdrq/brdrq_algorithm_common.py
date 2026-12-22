@@ -553,6 +553,7 @@ def add_standard_result_outputs(
     layer_result_diff_plus,
     layer_result_diff_min,
     layer_correction,
+    layer_not_changed=None,
 ):
     algorithm.addOutput(
         QgsProcessingOutputVectorLayer(
@@ -589,6 +590,14 @@ def add_standard_result_outputs(
             QgsProcessing.SourceType.TypeVectorAnyGeometry,
         )
     )
+    if layer_not_changed:
+        algorithm.addOutput(
+            QgsProcessingOutputVectorLayer(
+                "OUTPUT_NOT_CHANGED",
+                layer_not_changed,
+                QgsProcessing.SourceType.TypeVectorAnyGeometry,
+            )
+        )
 
 
 def processing_output_value(layer, load_output_layers):
