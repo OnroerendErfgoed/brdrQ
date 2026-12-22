@@ -1,5 +1,6 @@
 # v1.2.0
 
+- Fixed: AutoUpdateBorders: the chosen GRB reference layer is added to the result group, as in Autocorrectborders (the actual GRB is downloaded a second time for the extent of the thematic data); not added with `LOAD_OUTPUT_LAYERS` off [#322]
 - Fixed: Autocorrectborders: with `ADD_ATTRIBUTES` the original columns in the RESULT and DIFF layers keep the field order of the thematic layer (they were sorted alphabetically); the brdr_* columns follow them [#211]
 - Docs: installation troubleshooting for 'packages do not match the hashes' (EN + NL) [#333]
 - Fixed: Autocorrectborders/AutoUpdateBorders: when the result contains several geometry types (e.g. polygons and lines), `OUTPUT_RESULT` was empty and the CORRECTION layer was not created; now the polygon (highest-dimension) result layer is used, a warning explains the split, and features with another result geometry type are marked to update in the CORRECTION layer [#327]

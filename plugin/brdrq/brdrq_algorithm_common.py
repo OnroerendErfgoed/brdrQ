@@ -672,3 +672,40 @@ def update_summary_messages(summary):
             "unchanged features."
         )
     return messages
+
+
+def load_grb_reference_layer(
+    aligner,
+    grb_type,
+    layer_name,
+    group,
+    workfolder,
+    add_to_project=True,
+    loader_class=None,
+    partition=1000,
+):
+    """Download the actual GRB for the extent of the thematic data of `aligner`
+    and write it as reference layer (style ``reference``, visible).
+
+    brdr's GRB updater does not return the reference data it used, so the GRB
+    is downloaded a second time, limited to the thematic extent (the loader
+    only requests the extent of the thematic data plus its reference buffer) [#322].
+    With `add_to_project=False` nothing is added to the QGIS project.
+    `loader_class` defaults to brdr's GRBActualLoader (injectable for tests).
+    """
+    from .brdrq_utils import featurecollection_to_layer
+
+    if loader_class is None:
+        from brdr.be.grb.loader import GRBActualLoader as loader_class
+    aligner.load_reference_data(
+        loader_class(grb_type=grb_type, partition=partition, aligner=aligner)
+    )
+    return featurecollection_to_layer(
+        layer_name,
+        aligner.reference_data.to_geojson_dict(),
+        "reference",
+        True,
+        group,
+        workfolder,
+        add_to_project=add_to_project,
+    )
