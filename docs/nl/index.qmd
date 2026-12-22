@@ -27,6 +27,7 @@ brdrQ is gebouwd op de open-source Python-bibliotheek [`brdr`](https://github.co
 | [**Autocorrectborders**](autocorrectborders.md) (bulk) | een hele laag in één run uitlijnen | Processing-algoritme: maakt nieuwe resultaatlagen, je invoer blijft ongewijzigd. |
 | [**FeatureAligner**](featurealigner.md) | objecten één voor één bekijken, de mogelijke resultaten vergelijken en er een kiezen | Paneel naast de kaart: bewaart het gekozen resultaat rechtstreeks in je laag. |
 | [**GRB Updater**](autoupdateborders.md) (bulk, Vlaanderen) | data die op een oudere GRB werd uitgelijnd bijwerken naar de actuele GRB | Processing-algoritme: lijnt alleen objecten opnieuw uit waar het GRB veranderd is. |
+| [**Geometrieën kopiëren**](copygeometries.md) | aanvaarde geometrieën uit de `CORRECTION_`-laag terugschrijven naar je originele laag | Processing-algoritme: kopieert op thematisch ID naar de edit buffer (ongedaan te maken). |
 
 ## Gebruikelijke werkwijzen
 

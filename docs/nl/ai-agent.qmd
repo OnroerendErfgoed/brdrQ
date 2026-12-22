@@ -1,0 +1,34 @@
+---
+title: "Gebruiken met een AI-agent"
+lang: nl
+---
+
+# brdrQ gebruiken met een AI-agent
+
+Je kan een AI-agent zoals [Claude Code](https://claude.com/claude-code) laten meehelpen bij het uitlijnen van grenzen: hij kan de brdrQ Processing-algoritmes uitvoeren, of de uitlijning doen met de bibliotheek [`brdr`](https://github.com/OnroerendErfgoed/brdr) en je het resultaat geven om in QGIS te openen. Deze pagina zegt wat je moet installeren en wat de agent wel en niet mag doen.
+
+## De brdr-plugin voor Claude Code
+
+Het `brdr`-project levert een Claude Code-plugin met twee skills (wanneer welke `brdr`-functie gebruiken, en hoe de `brdr` MCP-server bediend wordt) en de MCP-server zelf. Zie de [brdr Claude Code-pagina](https://onroerenderfgoed.github.io/brdr/claude-code.html) voor de installatie. Staat die pagina nog niet online, gebruik dan de [brdr-repository](https://github.com/OnroerendErfgoed/brdr) en [brdr issue #409](https://github.com/OnroerendErfgoed/brdr/issues/409).
+
+## De brdrQ-skill
+
+brdrQ heeft een eigen skill, `brdrq-usage`. Die vertelt de agent wanneer brdrQ gebruikt moet worden (QGIS-interface en Processing) en wanneer `brdr` (bibliotheek, CLI, MCP), welke brdrQ-tool bij je taak past, hoe resultaten als QGIS-lagen geopend worden, de CRS-regel en hoe de uitvoervelden gelezen worden.
+
+De skill staat in deze repository op [`.claude/skills/brdrq-usage/SKILL.md`](https://github.com/OnroerendErfgoed/brdrQ/blob/development/.claude/skills/brdrq-usage/SKILL.md).
+
+* **Werken in een kloon van de brdrQ-repository**: Claude Code vindt ze automatisch.
+* **In je eigen project**: kopieer de map `brdrq-usage` naar `.claude/skills/` in je project (of naar `~/.claude/skills/` voor alle projecten).
+
+## Regels voor de agent
+
+::: {.callout-important}
+**Installeer nooit pakketten in de Python van QGIS.** brdrQ beheert zijn eigen `brdr`-installatie (zie [Aan de slag](getting-started.qmd)). De agent gebruikt `brdr` en de `brdr` MCP-server in zijn eigen omgeving (de brdr-plugin start de server met `uvx`), niet in de Python van QGIS.
+:::
+
+* Gebruik een **geprojecteerd CRS in meter** (bijvoorbeeld EPSG:31370 of EPSG:3812) voor de thematische laag en het QGIS-project. `brdr` herprojecteert niet.
+* Elk object heeft een **unieke ID** nodig.
+* Werk op een kopie van je data en probeer eerst enkele objecten.
+* Resultaten van de MCP-server zijn GeoJSON. Bewaar het `result` als `.geojson`-bestand, voeg het toe aan QGIS en controleer dat het CRS van de laag het CRS is waarin de agent gewerkt heeft. Koppel het terug aan je laag via `brdr_id`.
+* Het interactieve FeatureAligner-paneel is voor jou; de agent kan de bulkalgoritmes uitvoeren (`processing.run("brdrqprovider:brdrqautocorrectborders", ...)`) of `brdr` rechtstreeks gebruiken.
+* Controleer `brdr_evaluation` en `brdrq_state` voor je een resultaat vertrouwt; zie [Uitvoervelden](output-attributes.qmd).

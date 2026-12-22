@@ -291,3 +291,58 @@ class TestAutoUpdateBorders(unittest.TestCase):
             assert isinstance(o,QgsVectorLayer)
             assert 0<=o.featureCount()<=featurecount
 
+
+
+class TestAutoUpdateBordersReferenceLayer(unittest.TestCase):
+    """The chosen GRB reference layer is added to the result group [#322]."""
+
+    def setUp(self):
+        clear_settings_prefix("brdrqautoupdateborders")
+        self.provider = BrdrQProvider()
+        QGISAPP.processingRegistry().addProvider(self.provider)
+
+    def tearDown(self):
+        QGISAPP.processingRegistry().removeProvider(self.provider)
+        QgsProject.instance().clear()
+
+    def _run(self, load_output_layers):
+        path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")
+        layer_theme = QgsVectorLayer(path, "themelayer_test")
+        QgsProject.instance().addMapLayer(layer_theme)
+        return run_processing_or_skip(
+            "brdrqprovider:brdrqautoupdateborders",
+            {
+                "INPUT_THEMATIC": "themelayer_test",
+                "COMBOBOX_ID_THEME": "theme_identifier",
+                "ENUM_REFERENCE": 0,
+                "METADATA_FIELD": "",
+                "RELEVANT_DISTANCE": 5,
+                "WORK_FOLDER": QgsProcessingParameterFolderDestination(
+                    name="brdrQ"
+                ).generateTemporaryDestination(),
+                "GENERATE_CORRECTION_LAYER": False,
+                "LOAD_OUTPUT_LAYERS": load_output_layers,
+                "LOG_INFO": False,
+            },
+        )
+
+    def test_reference_layer_in_result_group(self):
+        self._run(True)
+        root = QgsProject.instance().layerTreeRoot()
+        groups = [g for g in root.findGroups() if g.name().startswith("brdrQ")]
+        self.assertEqual(len(groups), 1)
+        group = groups[0]
+        reference_nodes = [
+            n for n in group.findLayers() if n.name().startswith("ADP_")
+        ]
+        self.assertEqual(len(reference_nodes), 1)
+        node = reference_nodes[0]
+        self.assertTrue(node.isVisible())
+        self.assertGreater(node.layer().featureCount(), 0)
+
+    def test_no_reference_layer_without_load_output_layers(self):
+        self._run(False)
+        names = [lyr.name() for lyr in QgsProject.instance().mapLayers().values()]
+        self.assertFalse([n for n in names if n.startswith(("ADP_", "brdrQ_"))])
+        groups = QgsProject.instance().layerTreeRoot().findGroups()
+        self.assertFalse([g for g in groups if g.name().startswith("brdrQ")])

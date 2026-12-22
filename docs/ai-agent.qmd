@@ -1,0 +1,34 @@
+---
+title: "Use with an AI agent"
+lang: en
+---
+
+# Use brdrQ with an AI agent
+
+You can let an AI agent such as [Claude Code](https://claude.com/claude-code) help you align borders: it can run the brdrQ Processing algorithms, or do the alignment with the library [`brdr`](https://github.com/OnroerendErfgoed/brdr) and give you the result to open in QGIS. This page says what to install and what the agent should and should not do.
+
+## The brdr plugin for Claude Code
+
+The `brdr` project ships a Claude Code plugin with two skills (when to use which `brdr` function, and how to operate the `brdr` MCP server) and the MCP server itself. See the [brdr Claude Code page](https://onroerenderfgoed.github.io/brdr/claude-code.html) for installation. If that page is not online yet, use the [brdr repository](https://github.com/OnroerendErfgoed/brdr) and [brdr issue #409](https://github.com/OnroerendErfgoed/brdr/issues/409).
+
+## The brdrQ skill
+
+brdrQ has its own skill, `brdrq-usage`. It tells the agent when to use brdrQ (QGIS GUI and Processing) and when to use `brdr` (library, CLI, MCP), which brdrQ tool fits your task, how to open results as QGIS layers, the CRS rule and how to read the output fields.
+
+The skill is in this repository at [`.claude/skills/brdrq-usage/SKILL.md`](https://github.com/OnroerendErfgoed/brdrQ/blob/development/.claude/skills/brdrq-usage/SKILL.md).
+
+* **Working in a clone of the brdrQ repository**: Claude Code finds it automatically.
+* **In your own project**: copy the folder `brdrq-usage` to `.claude/skills/` in your project (or to `~/.claude/skills/` for all projects).
+
+## Rules for the agent
+
+::: {.callout-important}
+**Never install packages into the QGIS Python.** brdrQ manages its own `brdr` installation (see [Getting started](getting-started.qmd)). The agent uses `brdr` and the `brdr` MCP server in its own environment (the brdr plugin starts the server with `uvx`), not in the Python of QGIS.
+:::
+
+* Use a **projected CRS in meters** (for example EPSG:31370 or EPSG:3812) for the thematic layer and the QGIS project. `brdr` does not reproject.
+* Every feature needs a **unique ID**.
+* Work on a copy of your data and try a few features first.
+* Results of the MCP server are GeoJSON. Save the `result` to a `.geojson` file, add it to QGIS and check that its layer CRS is the one the agent worked in. Join it back to your layer on `brdr_id`.
+* The interactive FeatureAligner panel is for you; the agent can run the bulk algorithms (`processing.run("brdrqprovider:brdrqautocorrectborders", ...)`) or use `brdr` directly.
+* Check `brdr_evaluation` and `brdrq_state` before you trust a result; see [Output attributes](output-attributes.qmd).
