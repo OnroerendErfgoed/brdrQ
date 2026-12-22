@@ -93,10 +93,10 @@ class CopyGeometriesProcessingAlgorithm(QgsProcessingAlgorithm):
         return self.tr("brdrQ - Copy geometries to original layer")
 
     def group(self):
-        return self.tr("brdrQ")
+        return self.tr("brdrQ - Generic")
 
     def groupId(self):
-        return "brdrq"
+        return "brdrq_generic"
 
     def helpUrl(self):
         return "https://onroerenderfgoed.github.io/brdrQ/copygeometries.html"

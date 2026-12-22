@@ -27,9 +27,9 @@ Read [Concepts](concepts.qmd) afterwards if you want to understand *why* the res
 After the restart you find brdrQ in two places:
 
 * the **brdrQ toolbar**, and
-* the menu `Vector` → `brdrQ`.
+* the menu `Vector` → `brdrQ`, with the submenus **Generic** (FeatureAligner, Autocorrectborders, Copy geometries) and **Flanders (GRB)** (GRB Updater).
 
-The bulk tools are also available in the Processing Toolbox under **brdrQ**, so you can use them in the Model Designer, in batch mode and from Python.
+The bulk tools are also available in the Processing Toolbox, in the groups **brdrQ - Generic** and **brdrQ - Flanders (GRB)**, so you can use them in the Model Designer, in batch mode and from Python.
 
 ::: {.callout-note collapse="true"}
 ## Where are the packages installed?

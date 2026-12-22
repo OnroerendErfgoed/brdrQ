@@ -213,7 +213,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         Returns the name of the group this algorithm belongs to. This stringgeom
         should be localised.
         """
-        return self.tr("brdrQ")
+        return self.tr("brdrQ - Flanders (GRB)")
 
     def groupId(self):
         """
@@ -223,7 +223,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         contain lowercase alphanumeric characters only and no spaces or other
         formatting characters.
         """
-        return "brdrq"
+        return "brdrq_grb"
 
     def helpString(self):
         """

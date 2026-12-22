@@ -10,7 +10,7 @@ De bulktools wijzigen je invoerlaag nooit: ze maken nieuwe lagen. Dit Processing
 ## Werking
 
 1. Voer Autocorrectborders of de GRB Updater uit met de `CORRECTION_`-laag en werk de objecten bij die nagekeken moeten worden (bv. in de FeatureAligner).
-2. Voer **brdrQ - Copy geometries to original layer** uit (Processing Toolbox, groep *brdrQ*; ook bruikbaar in de Model Designer).
+2. Voer **brdrQ - Copy geometries to original layer** uit (menu `Vector` → `brdrQ` → `Generic`, of Processing Toolbox, groep *brdrQ - Generic*; ook bruikbaar in de Model Designer).
 3. Controleer de wijzigingen in de originele laag. Ze staan in de **edit buffer**: sla de laagwijzigingen op om ze te bewaren, of maak ze ongedaan met Ctrl+Z. De tool bewaart zelf niets.
 
 ## Parameters

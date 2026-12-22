@@ -62,6 +62,8 @@ class BrdrQPlugin(object):
         self.toolbar = self.iface.addToolBar(pluginname)
         self.toolbar.setObjectName(pluginname)
         self.brdrq_menu = QMenu(pluginname)
+        self.menu_generic = QMenu("Generic", self.brdrq_menu)
+        self.menu_grb = QMenu("Flanders (GRB)", self.brdrq_menu)
         self.vector_menu = get_vector_menu(self.iface)
         self.metadata = self.get_metadata()
 
@@ -98,6 +100,8 @@ class BrdrQPlugin(object):
         self.brdrq_menu.setIcon(icon_menu)
         if self.vector_menu is not None:
             self.vector_menu.addMenu(self.brdrq_menu)
+        self.brdrq_menu.addMenu(self.menu_generic)
+        self.brdrq_menu.addMenu(self.menu_grb)
 
         # FEATUREALIGNER
         icon = os.path.join(cmd_folder, "icon_featurealigner.svg")
@@ -110,7 +114,7 @@ class BrdrQPlugin(object):
         action_featurepredictor.triggered.connect(self.openDockFeatureAligner)
         #
 
-        self.brdrq_menu.addAction(action_featurepredictor)
+        self.menu_generic.addAction(action_featurepredictor)
 
         self.toolbar.addAction(action_featurepredictor)
         self.actions.append(action_featurepredictor)
@@ -125,20 +129,30 @@ class BrdrQPlugin(object):
         action_autocorrectborders.setObjectName("brdrq_autocorrectborders")
         action_autocorrectborders.triggered.connect(self.openAutocorrectbordersscript)
         # self.iface.addToolBarIcon(action_autocorrectborders)
-        self.brdrq_menu.addAction(action_autocorrectborders)
+        self.menu_generic.addAction(action_autocorrectborders)
         self.toolbar.addAction(action_autocorrectborders)
         self.actions.append(action_autocorrectborders)
+
+        # COPY GEOMETRIES (generic; menu only, no toolbar button)
+        action_copygeometries = QAction(
+            "Copy geometries to original layer",
+            self.iface.mainWindow(),
+        )
+        action_copygeometries.setObjectName("brdrq_copygeometries")
+        action_copygeometries.triggered.connect(self.openCopygeometriesscript)
+        self.menu_generic.addAction(action_copygeometries)
+        self.actions.append(action_copygeometries)
 
         # AUTOUPDATEBORDERS -GRBUPDATER
         icon_autoupdateborders = os.path.join(cmd_folder, "icon_grbupdater.svg")
         action_autoupdateborders = QAction(
             QIcon(icon_autoupdateborders),
-            "GRB Updater (bulk) - Flanders specific",
+            "GRB Updater (bulk)",
             self.iface.mainWindow(),
         )
         action_autoupdateborders.setObjectName("brdrq_autoupdateborders")
         action_autoupdateborders.triggered.connect(self.openAutoupdatebordersscript)
-        self.brdrq_menu.addAction(action_autoupdateborders)
+        self.menu_grb.addAction(action_autoupdateborders)
         self.toolbar.addAction(action_autoupdateborders)
         self.actions.append(action_autoupdateborders)
 
@@ -179,6 +193,9 @@ class BrdrQPlugin(object):
     def openAutocorrectbordersscript(self):
         processing.execAlgorithmDialog("brdrqprovider:brdrqautocorrectborders")
 
+    def openCopygeometriesscript(self):
+        processing.execAlgorithmDialog("brdrqprovider:brdrqcopygeometries")
+
     def openInfo(self):
         self.dialog = VersionInfoDialog("About brdrQ", self.metadata)
         self.dialog.open()
@@ -199,6 +216,9 @@ class BrdrQPlugin(object):
         if self.provider is not None:
             QgsApplication.processingRegistry().removeProvider(self.provider)
             self.provider = None
+        for submenu in (self.menu_generic, self.menu_grb):
+            submenu.clear()
+            self.brdrq_menu.removeAction(submenu.menuAction())
         for action in self.actions:
             self.iface.removeToolBarIcon(action)
             self.toolbar.removeAction(action)
@@ -207,6 +227,8 @@ class BrdrQPlugin(object):
         self.actions = []
         if self.vector_menu is not None:
             self.vector_menu.removeAction(self.brdrq_menu.menuAction())
+        self.menu_generic.deleteLater()
+        self.menu_grb.deleteLater()
         self.brdrq_menu.deleteLater()
         # remove the toolbar from the main window (del alone keeps it visible)
         if self.toolbar is not None:
