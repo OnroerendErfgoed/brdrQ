@@ -1,4 +1,7 @@
+import datetime
+import json
 import os
+import re
 import unittest
 
 import processing
@@ -25,7 +28,11 @@ from .utilities import (
     run_processing_or_skip,
 )
 from ..brdrq_provider import BrdrQProvider
-from ..brdrq_utils import ENUM_REFERENCE_OPTIONS, attributes_to_python
+from ..brdrq_utils import (
+    ENUM_REFERENCE_OPTIONS,
+    attributes_to_python,
+    qt_value_to_python,
+)
 
 CANVAS: QgsMapCanvas
 QGISAPP, CANVAS, IFACE, PARENT = get_qgis_app()
@@ -277,7 +284,9 @@ class TestAutoCorrectBorders(unittest.TestCase):
             assert "2024-02-29" in str(values["dt"]), values["dt"]
             assert "13:45:30" in str(values["dt"]), values["dt"]
             assert str(values["t"]).startswith("08:15:05"), values["t"]
-            # brdr's GeoPackage export writes a bytes column as text.
+            # brdr's export writes a bytes column as text, str(b'blob'): by
+            # design in brdr 0.20 (to_json_compatible, unknown types), the same
+            # in 0.19 [#334]. Reported to brdr; not worked around here.
             assert values["b"] in (b"blob", "blob", "b'blob'"), values["b"]
             # NULL stays empty, never the text "NULL"
             assert values["n"] is None, values["n"]
@@ -871,3 +880,95 @@ class TestAutoCorrectBorders(unittest.TestCase):
                 )
                 assert str(mid).startswith("2020-01-02"), mid
                 assert str(stamp).startswith("2021-03-04"), stamp
+
+    def test_autocorrectborders_metadata_roundtrip(self):
+        """brdr_metadata of the RESULT, DIFF and CORRECTION layers is real,
+        valid JSON, the CORRECTION layer keeps the metadata of the RESULT
+        (also when the thematic layer has a JSON brdr_metadata column), and
+        no field holds the repr of a bytes value [#334]."""
+        from brdr.constants import METADATA_FIELD_NAME
+
+        path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")
+        source = QgsVectorLayer(path, "themelayer_source")
+        layer_theme = QgsVectorLayer(
+            "MultiPolygon?crs=EPSG:31370&field=theme_identifier:string"
+            "&field=d:date&field=dt:datetime&field=t:time&field=n:string",
+            "themelayer_meta_types",
+            "memory",
+        )
+        features = []
+        for source_feature in source.getFeatures():
+            feature = QgsFeature(layer_theme.fields())
+            feature.setGeometry(source_feature.geometry())
+            feature.setAttributes(
+                [
+                    str(source_feature["theme_identifier"]),
+                    QDate(2024, 2, 29),
+                    QDateTime(QDate(2024, 2, 29), QTime(13, 45, 30)),
+                    QTime(8, 15, 5),
+                    None,
+                ]
+            )
+            features.append(feature)
+        assert layer_theme.dataProvider().addFeatures(features)
+        QgsProject.instance().addMapLayer(layer_theme)
+        layer_reference = QgsVectorLayer(
+            os.path.join(os.path.dirname(__file__), "referencelayer_test.geojson"),
+            "referencelayer_test",
+        )
+        QgsProject.instance().addMapLayer(layer_reference)
+
+        output = run_processing_or_skip(
+            "brdrqprovider:brdrqautocorrectborders",
+            {
+                "INPUT_THEMATIC": layer_theme.name(),
+                "COMBOBOX_ID_THEME": "theme_identifier",
+                "RELEVANT_DISTANCE": 2,
+                "ENUM_REFERENCE": 0,
+                "INPUT_REFERENCE": layer_reference.name(),
+                "COMBOBOX_ID_REFERENCE": "CAPAKEY",
+                "WORK_FOLDER": QgsProcessingParameterFolderDestination(
+                    name="brdrQ"
+                ).generateTemporaryDestination(),
+                "ADD_METADATA": True,
+                "ADD_ATTRIBUTES": True,
+                "PREDICTIONS": 0,
+            },
+        )
+
+        def parsed_metadata(layer):
+            rows = {}
+            for feature in layer.getFeatures():
+                value = qt_value_to_python(feature[METADATA_FIELD_NAME])
+                assert isinstance(value, str) and value.strip(), layer.name()
+                parsed = json.loads(value)
+                assert isinstance(parsed, dict), value[:80]
+                rows[feature["theme_identifier"]] = parsed
+            return rows
+
+        result = output["OUTPUT_RESULT"]
+        by_id = parsed_metadata(result)
+        assert len(by_id) == layer_theme.featureCount()
+        for metadata in by_id.values():
+            assert metadata["actuation"]["reference_geometries"]
+            assert metadata["observations"]
+            stamp = datetime.datetime.fromisoformat(
+                metadata["actuation"]["result_time"]
+            )
+            assert stamp.tzinfo is not None
+        diff = parsed_metadata(output["OUTPUT_RESULT_DIFF"])
+        assert set(diff) == set(by_id)
+        correction = output["OUTPUT_CORRECTION"]
+        assert parsed_metadata(correction) == by_id
+
+        bad = re.compile(r"^(b['\"]|bytearray\(|QByteArray|<PyQt)")
+        for layer in output.values():
+            if not isinstance(layer, QgsVectorLayer):
+                continue
+            for feature in layer.getFeatures():
+                for field in layer.fields():
+                    value = feature[field.name()]
+                    if isinstance(value, str):
+                        assert not bad.match(value), (
+                            f"{layer.name()}.{field.name()}: {value[:60]}"
+                        )

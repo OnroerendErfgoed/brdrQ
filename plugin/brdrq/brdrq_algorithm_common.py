@@ -612,7 +612,7 @@ def summarize_update_result(featurecollection, id_fieldname=ID_THEME_FIELD_NAME)
     """Count the features of a GRB update result by what happened to them.
 
     ``featurecollection`` is the GeoJSON ``result`` collection that brdr's
-    ``update_featurecollection_to_actual_grb`` returns. brdr 0.19 always
+    ``update_featurecollection_to_actual_grb`` returns. brdr (0.19, 0.20) always
     returns every thematic feature, also when nothing changed, so the
     counts come from the evaluation field:
 

@@ -1,5 +1,8 @@
 # v1.2.0
 
+- Upgrade to brdr release version 0.20.0 (the `result_time` in `brdr_metadata` now carries the UTC offset; see the brdr release notes for the other changes) [#334]
+- Fixed: AutoUpdateBorders: when the `brdr_metadata` field of the thematic layer is a text field, the RESULT layer no longer gets a double-encoded JSON text (`"{\"a\": 1}"`) for the features that are not updated, which AutoUpdateBorders could not read back as metadata [#334]
+- Fixed: AutoUpdateBorders: the CORRECTION layer lost `brdr_metadata` (NULL for every feature) when the thematic layer has a JSON-typed `brdr_metadata` field (GeoJSON/GeoPackage JSON column); the same for `Save Geometry` of the FeatureAligner [#334]
 - Docs: explain (EN + NL) that a mixed-geometry result is split into one layer per geometry type and that only the highest-dimension layer is the Processing `RESULT` output, and that `LOAD_OUTPUT_LAYERS` off still writes (and can overwrite) the GeoPackages in the work folder [#350] [#351]
 - Autocorrectborders/AutoUpdateBorders: new optional output layer `NOT_CHANGED_<suffix>` (advanced parameter `GENERATE_NOT_CHANGED_LAYER`, off by default) with the thematic features that did not change (`brdrq_state = not_changed`; for the GRB Updater also the features not affected by GRB changes), with their original attributes and geometry; the log shows the number of unchanged and changed features [#228]
 - Menu and Processing Toolbox: the brdrQ menu now has the submenus **Generic** (FeatureAligner, Autocorrectborders, Copy geometries to original layer) and **Flanders (GRB)** (GRB Updater); the Processing Toolbox groups are renamed to *brdrQ - Generic* and *brdrQ - Flanders (GRB)*. Algorithm ids and parameters are unchanged, so existing models keep working [#239]
