@@ -230,6 +230,8 @@ Met `LOAD_OUTPUT_LAYERS=True` genereert het script een groep in de QGIS-lagenlij
 
 Met `LOAD_OUTPUT_LAYERS=False` worden dezelfde outputs gemaakt en aan QGIS Processing teruggegeven, maar niet automatisch in het project geladen. Dit is nuttig wanneer Autocorrectborders een tussenstap is in Model Designer.
 
+Met `LOAD_OUTPUT_LAYERS=False` worden de uitvoerbestanden nog altijd naar de werkmap geschreven (en kunnen daar bestanden overschrijven), zie [Bestanden blijven op schijf](concepts.qmd#output-files-on-disk). Bevat het resultaat meerdere geometrietypes, dan wordt het gesplitst in één laag per type; de `RESULT`-output is de laag met de hoogste dimensie, zie [Gemengde geometrietypes in het resultaat](concepts.qmd#mixed-geometry-result).
+
 De belangrijkste outputlagen zijn:
 
 * `RESULT_DIST_...`: resulterende geometrieen na uitlijning.

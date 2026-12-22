@@ -20,8 +20,14 @@ A: Yes. Set `LOAD_OUTPUT_LAYERS=False` when the algorithm is used as an intermed
 
 This is different from `SHOW_INTERMEDIATE_LAYERS`, which controls extra diagnostic processor layers, and from `GENERATE_CORRECTION_LAYER`, which controls whether the optional `CORRECTION_` review/workflow layer is created.
 
+## **Q: With `LOAD_OUTPUT_LAYERS` off, why does a layer in my project show new data?**
+A: `LOAD_OUTPUT_LAYERS=False` leaves the QGIS project alone, but the outputs are still written to GeoPackage files in the work folder. When a second run gets the same run folder and layer name (for example the same algorithm twice within one second in a model), it overwrites the file, and a layer of the first run that is still loaded reads the new data. See [Files stay on disk](concepts.qmd#output-files-on-disk).
+
 ## **Q: What types of geometries are supported?**
 A: The brdr-library is initially developed to align (Multi-)Polygons to (Multi-)Polygons. However the plugin can also be used for other types of input/reference (Points & Linestrings).
+
+## **Q: My result has points, lines and polygons. Where are they?**
+A: brdrQ writes one layer per geometry type, named `<layer name>_<type>`. The `RESULT` output of the tool is the one with the highest dimension; the other layers are not Processing outputs, so a model cannot use them. See [Mixed geometry types in the result](concepts.qmd#mixed-geometry-result).
 
 ## **Q: Is brdrQ compatible with both QGIS 3 and QGIS 4?**
 A: Yes. The plugin is maintained for QGIS 3 and QGIS 4 compatibility. Internally it uses `qgis.PyQt` imports and compatibility wrappers for Qt/API enum differences (for example layer filter flags and check-state enums).
