@@ -1960,6 +1960,92 @@ def generate_correction_layer(
     return correction_layer
 
 
+def split_not_changed_ids(rows, states, include_not_evaluated=False):
+    """
+    Pure function: split the ids of a RESULT layer in 'not changed' and 'changed'.
+
+    rows / states: the input and output of classify_brdrq_states. An id is not
+    changed when every row of that id has state not_changed. With
+    include_not_evaluated=True (GRB Updater) a row with evaluation not_evaluated
+    (feature not affected by GRB changes) counts as not changed as well [#228].
+    Returns (not_changed_ids, changed_ids): two lists of ids, in order of first appearance.
+    """
+    not_changed_state = str(BrdrQState.NOT_CHANGED.value)
+    unchanged_by_id = {}
+    for row, state in zip(rows, states):
+        unchanged = state == not_changed_state or (
+            include_not_evaluated and row["evaluation"] == Evaluation.NOT_EVALUATED
+        )
+        unchanged_by_id[row["id"]] = unchanged_by_id.get(row["id"], True) and unchanged
+    not_changed = [key for key, value in unchanged_by_id.items() if value]
+    changed = [key for key, value in unchanged_by_id.items() if not value]
+    return not_changed, changed
+
+
+def not_changed_summary_message(not_changed_count, thematic_count):
+    """Log line with the number of unchanged and changed features."""
+    return (
+        f"Not changed: {not_changed_count} of {thematic_count} features, "
+        f"changed: {thematic_count - not_changed_count}."
+    )
+
+
+def generate_not_changed_layer(
+    thematic,
+    result,
+    id_theme_brdrq_fieldname,
+    layer_name,
+    workfolder,
+    review_percentage=5,
+    per_row=False,
+    include_not_evaluated=False,
+    remove_existing=True,
+):
+    """
+    Build the NOT_CHANGED layer: the thematic features (original attributes and
+    geometry) whose brdrq_state in the RESULT layer is not_changed [#228].
+
+    Not added to the project; the caller does that. include_not_evaluated: see
+    split_not_changed_ids (GRB Updater). With remove_existing=False a project layer
+    with the same name is left alone (LOAD_OUTPUT_LAYERS off, see #331).
+    Returns (layer, not_changed_count, thematic_count).
+    """
+    rows = _result_layer_rows(result)
+    states = classify_brdrq_states(
+        rows,
+        thematic.geometryType() == Qgis.GeometryType.Polygon,
+        review_percentage,
+        per_row,
+    )
+    not_changed_ids, _changed_ids = split_not_changed_ids(
+        rows, states, include_not_evaluated
+    )
+    not_changed_ids = set(not_changed_ids)
+
+    if remove_existing:
+        remove_layer_by_name(layer_name)
+
+    subset = QgsVectorLayer(
+        f"{QgsWkbTypes.displayString(thematic.wkbType())}?crs={thematic.crs().authid()}",
+        layer_name,
+        "memory",
+    )
+    subset.dataProvider().addAttributes(list(thematic.fields()))
+    subset.updateFields()
+    thematic_count = 0
+    features = []
+    for feat in thematic.getFeatures():
+        thematic_count += 1
+        if feat[id_theme_brdrq_fieldname] in not_changed_ids:
+            features.append(feat)
+    subset.dataProvider().addFeatures(features)
+
+    path = os.path.join(workfolder, GPKG_FILENAME)
+    res = save_layer_to_gpkg(subset, path, layer_name)
+    layer = QgsVectorLayer(res[2] + "|layername=" + res[3], layer_name, "ogr")
+    return layer, len(features), thematic_count
+
+
 def style_outputlayer(layer, field_name):
     # Determine the geometry type (Point=0, Line=1, Polygon=2)
     geom_type = layer.geometryType()

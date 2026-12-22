@@ -343,6 +343,68 @@ class TestAutoCorrectBorders(unittest.TestCase):
             assert layer.featureCount()==featurecount
             assert QgsProject.instance().mapLayersByName(layer_name) == []
 
+    def test_autocorrectborders_not_changed_layer(self):
+        """GENERATE_NOT_CHANGED_LAYER: NOT_CHANGED holds the features with state not_changed [#228]."""
+        foldername = QgsProcessingParameterFolderDestination(name="brdrQ").generateTemporaryDestination()
+
+        path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")
+        themelayername = "themelayer_test"
+        layer_theme = QgsVectorLayer(path, themelayername)
+        QgsProject.instance().addMapLayer(layer_theme)
+
+        path = os.path.join(os.path.dirname(__file__), "referencelayer_test.geojson")
+        referencelayername = "referencelayer_test"
+        layer_reference = QgsVectorLayer(path, referencelayername)
+        QgsProject.instance().addMapLayer(layer_reference)
+
+        parameters = {
+            "INPUT_THEMATIC": themelayername,
+            "COMBOBOX_ID_THEME": "theme_identifier",
+            "RELEVANT_DISTANCE": 2,
+            "ENUM_REFERENCE": 0,
+            "INPUT_REFERENCE": referencelayername,
+            "COMBOBOX_ID_REFERENCE": "CAPAKEY",
+            "WORK_FOLDER": foldername,
+            "ENUM_OD_STRATEGY": 1,
+            "ENUM_SNAP_STRATEGY": 1,
+            "ENUM_PROCESSOR": 0,
+            "THRESHOLD_OVERLAP_PERCENTAGE": 50,
+            "FULL_REFERENCE_STRATEGY": 2,
+            "PREDICTION_STRATEGY": 0,
+            "REVIEW_PERCENTAGE": 10,
+            "GENERATE_CORRECTION_LAYER": False,
+            "PREDICTIONS": 0,
+            "LOG_INFO": False,
+        }
+        # off (default): outputs unchanged
+        output = run_processing_or_skip(
+            "brdrqprovider:brdrqautocorrectborders", dict(parameters)
+        )
+        assert "OUTPUT_NOT_CHANGED" not in output
+        assert not QgsProject.instance().mapLayersByName("NOT_CHANGED")
+
+        output = run_processing_or_skip(
+            "brdrqprovider:brdrqautocorrectborders",
+            dict(parameters, GENERATE_NOT_CHANGED_LAYER=True),
+        )
+        assert len(output) == 6
+        result = output["OUTPUT_RESULT"]
+        not_changed = output["OUTPUT_NOT_CHANGED"]
+        assert isinstance(not_changed, QgsVectorLayer)
+        expected = {
+            f["theme_identifier"]
+            for f in result.getFeatures()
+            if f["brdrq_state"] == "not_changed"
+        }
+        original = {f["theme_identifier"]: f for f in layer_theme.getFeatures()}
+        assert {f["theme_identifier"] for f in not_changed.getFeatures()} == expected
+        for feat in not_changed.getFeatures():
+            orig = original[feat["theme_identifier"]]
+            assert feat.geometry().equals(orig.geometry())
+            for name in layer_theme.fields().names():
+                assert feat[name] == orig[name]
+        assert not_changed.name().startswith("NOT_CHANGED")
+
     def test_autocorrectborders_fiscal(self):
         # See https://gis.stackexchange.com/a/276979/4972 for a list of algorithms
         foldername = QgsProcessingParameterFolderDestination(name="brdrQ").generateTemporaryDestination()
