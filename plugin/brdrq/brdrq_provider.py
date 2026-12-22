@@ -34,6 +34,7 @@ from qgis.core import QgsProcessingProvider
 
 from .brdrq_algorithm_autocorrectborders import AutocorrectBordersProcessingAlgorithm
 from .brdrq_algorithm_autoupdateborders import AutoUpdateBordersProcessingAlgorithm
+from .brdrq_algorithm_copygeometries import CopyGeometriesProcessingAlgorithm
 
 
 class BrdrQProvider(QgsProcessingProvider):
@@ -57,6 +58,7 @@ class BrdrQProvider(QgsProcessingProvider):
         """
         self.addAlgorithm(AutocorrectBordersProcessingAlgorithm())
         self.addAlgorithm(AutoUpdateBordersProcessingAlgorithm())
+        self.addAlgorithm(CopyGeometriesProcessingAlgorithm())
 
     def id(self):
         """

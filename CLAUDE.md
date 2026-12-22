@@ -53,7 +53,7 @@ venvs do not work. Run them from the repository root.
 - **Windows, QGIS 4 (Qt6)**: `.\run-tests-qgis4.ps1 -QgisPython "C:\Program Files\QGIS 4.x\bin\python.exe" -Mode batch`
   (smoke set by default, `-Suite all` for everything).
 - **Smoke set** (what CI runs): `test_init.py`, `test_toolbar.py`, `test_utils.py`,
-  `test_brdrqdockwidgetfeaturealigner.py`, `test_module_importer.py`, `test_correction_layer.py`.
+  `test_brdrqdockwidgetfeaturealigner.py`, `test_module_importer.py`, `test_correction_layer.py`, `test_copygeometries.py`.
   Takes about 1-2 minutes.
 - **Full suite** (`plugin/brdrq/test`): several minutes. `test_autocorrectborders.py`,
   `test_autoupdateborders.py` and `test_brdrq_e2e.py` download reference data (GRB, OSM) and need network.

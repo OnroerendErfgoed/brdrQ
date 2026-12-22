@@ -112,7 +112,7 @@ The bulk tools create new layers and never change your input layer:
 
 | Layer | Content |
 | :--- | :--- |
-| `RESULT_...` | The aligned features. This is the main result. |
+| `RESULT_...` | The aligned features. This is the main result. It has the same `brdrq_state` and `brdrq_original_wkt` columns as `CORRECTION_...`, also when no `CORRECTION_...` layer is made. |
 | `DIFF_...`, `DIFF_PLUS_...`, `DIFF_MIN_...` | What was added (+) and removed (−) compared to the original. Use it to check the changes. |
 | `CORRECTION_...` (optional) | A copy of your layer with the result as geometry and a workflow status per feature in `brdrq_state`. Use it to review the result, for example with FeatureAligner. |
 
@@ -125,6 +125,8 @@ The bulk tools create new layers and never change your input layer:
 | `to_review` | brdrQ applied a result, but a person should confirm it: the result differs more than the review percentage (default 10 %) from the original (symmetrical difference), or it is a line or point result. | Check the feature, for example in FeatureAligner. |
 | `to_update` | brdrQ found no usable result (an empty or an unstable result); the original geometry is kept. | Align the feature by hand or in FeatureAligner. |
 | `manual_updated` | A user chose and saved a prediction in FeatureAligner. | Nothing. |
+
+In `RESULT_...` the geometry is always the calculated result, so `to_update` there means: **this result is not applied in `CORRECTION_...`** (where the original geometry is kept). The state of a feature is the same in both layers.
 
 The original geometry is kept in the field `brdrq_original_wkt`, so FeatureAligner can always show it and `Reset Geometry` can restore it.
 

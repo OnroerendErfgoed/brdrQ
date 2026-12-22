@@ -27,6 +27,7 @@ brdrQ is built on the open-source Python library [`brdr`](https://github.com/Onr
 | [**Autocorrectborders**](autocorrectborders.md) (bulk) | align a whole layer in one run | Processing algorithm: makes new result layers, your input stays unchanged. |
 | [**FeatureAligner**](featurealigner.md) | look at features one by one, compare the possible results and choose one | Panel next to the map: saves the chosen result directly in your layer. |
 | [**GRB Updater**](autoupdateborders.md) (bulk, Flanders) | bring data that was aligned to an older GRB up to date with the latest GRB | Processing algorithm: only re-aligns features where the GRB has changed. |
+| [**Copy geometries**](copygeometries.md) | write accepted geometries of the `CORRECTION_` layer back to your original layer | Processing algorithm: copies by thematic ID into the edit buffer (undoable). |
 
 ## Typical ways to work
 

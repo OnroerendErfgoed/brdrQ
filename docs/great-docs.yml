@@ -63,6 +63,8 @@ quarto:
               href: featurealigner.md
             - text: GRB Updater (bulk, Flanders)
               href: autoupdateborders.md
+            - text: Copy geometries to original layer
+              href: copygeometries.md
         - text: How-to
           menu:
             - text: Align to local reference
@@ -94,6 +96,7 @@ site_root:
     - autocorrectborders.md
     - featurealigner.md
     - autoupdateborders.md
+    - copygeometries.md
     - howto-align-local-reference.qmd
     - output-attributes.qmd
     - qa.qmd

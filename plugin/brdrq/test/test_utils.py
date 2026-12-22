@@ -773,3 +773,224 @@ class TestReferenceFeaturesNearGeometry(unittest.TestCase):
             reference_features_near_geometry(
                 layer, "ref_id", thematic, self.THEMATIC_CRS, 2
             )
+
+
+class TestClassifyBrdrqStates(unittest.TestCase):
+    """The pure state rules shared by RESULT and CORRECTION [#212]."""
+
+    @staticmethod
+    def _row(id_, evaluation="to_check_no_prediction", pct=0.0, change=0.5,
+             empty=False, stability=None):
+        from brdr.enums import Evaluation
+
+        return {
+            "id": id_,
+            "evaluation": Evaluation(evaluation),
+            "geometry_empty": empty,
+            "stability_available": stability is not None,
+            "stability": stability,
+            "area_change": change,
+            "area_percentage": pct,
+        }
+
+    def test_states_for_polygons(self):
+        from ..brdrq_utils import classify_brdrq_states
+
+        rows = [
+            self._row("a"),
+            self._row("b", pct=10.0),
+            self._row("c", change=0.0),
+            self._row("d", empty=True),
+            self._row("e", evaluation="no_change"),
+            self._row("f", stability=False),
+            self._row("g", stability=True),
+        ]
+        self.assertEqual(
+            classify_brdrq_states(rows, True, 5),
+            ["auto_updated", "to_review", "not_changed", "to_update",
+             "not_changed", "to_update", "auto_updated"],
+        )
+
+    def test_states_for_lines_use_stability(self):
+        from ..brdrq_utils import classify_brdrq_states
+
+        rows = [self._row("a", stability=True), self._row("b", stability=False)]
+        self.assertEqual(
+            classify_brdrq_states(rows, False, 5), ["to_review", "to_update"]
+        )
+
+    def test_several_rows_per_id(self):
+        from ..brdrq_utils import classify_brdrq_states
+
+        rows = [self._row("a"), self._row("a", change=0.0), self._row("b"),
+                self._row("b", empty=True)]
+        # one state per id: several predictions -> to_review, to_update wins
+        self.assertEqual(
+            classify_brdrq_states(rows, True, 5),
+            ["to_review", "to_review", "to_update", "to_update"],
+        )
+        # PREDICTION_STRATEGY=ALL: every row its own state
+        self.assertEqual(
+            classify_brdrq_states(rows, True, 5, per_row=True),
+            ["auto_updated", "not_changed", "auto_updated", "to_update"],
+        )
+class TestLoadGrbReferenceLayer(unittest.TestCase):
+    """load_grb_reference_layer adds the reference layer, or not [#322]."""
+
+    @staticmethod
+    def _aligner():
+        from brdr.loader import DictLoader
+        from shapely import wkt
+
+        from ..brdrq_algorithm_common import build_aligner
+
+        aligner = build_aligner(
+            feedback=None, crs="EPSG:31370", processor=None,
+            log_metadata=False, add_observations=False,
+        )
+        aligner.load_thematic_data(
+            DictLoader({"1": wkt.loads("POLYGON((0 0,10 0,10 10,0 10,0 0))")})
+        )
+        return aligner
+
+    @staticmethod
+    def _loader_class():
+        from brdr.loader import DictLoader
+        from shapely import wkt
+
+        class FakeGrbLoader(DictLoader):
+            def __init__(self, grb_type, partition, aligner):
+                super().__init__(
+                    {"r1": wkt.loads("POLYGON((1 1,9 1,9 9,1 9,1 1))")}
+                )
+
+        return FakeGrbLoader
+
+    def _run(self, add_to_project):
+        import tempfile
+
+        from qgis.core import QgsProject
+
+        from ..brdrq_algorithm_common import load_grb_reference_layer
+
+        project = QgsProject.instance()
+        initial = set(project.mapLayers())
+        layer = load_grb_reference_layer(
+            self._aligner(), None, "brdrq_test_322_ref", None,
+            tempfile.mkdtemp(prefix="brdrq_test_322_"),
+            add_to_project=add_to_project,
+            loader_class=self._loader_class(),
+        )
+        added = set(project.mapLayers()) - initial
+        self.addCleanup(project.removeMapLayers, list(added))
+        return layer, added
+
+    def test_added_to_project(self):
+        layer, added = self._run(True)
+        self.assertEqual(layer.featureCount(), 1)
+        self.assertEqual(added, {layer.id()})
+
+    def test_not_added_to_project(self):
+        layer, added = self._run(False)
+        self.assertEqual(layer.featureCount(), 1)
+        self.assertEqual(added, set())
+class _FakeSettings:
+    """In-memory QgsSettings: the tests must not touch the user's real settings."""
+
+    store = {}
+
+    def value(self, key, default=None):
+        return self.store.get(key, default)
+
+    def setValue(self, key, value):
+        self.store[key] = value
+
+
+class TestUserWfsReferences(unittest.TestCase):
+    def setUp(self):
+        _FakeSettings.store = {}
+        patcher = mock.patch.object(self._utils(), "QgsSettings", _FakeSettings)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _utils(self):
+        from .. import brdrq_utils
+
+        return brdrq_utils
+
+    def test_builtin_option_indexes_do_not_change(self):
+        u = self._utils()
+        before = list(u.ENUM_REFERENCE_OPTIONS)
+        u.add_user_wfs_reference("Parcels", "url='http://x'", "gml_id")
+        u.add_user_wfs_reference("Roads", "url='http://y'", "fid")
+        labels = u.get_reference_option_labels()
+        self.assertEqual(labels[: len(before)], before)
+        self.assertEqual(u.ENUM_REFERENCE_OPTIONS, before)
+        self.assertEqual(list(u.DICT_REFERENCE_OPTIONS.keys()), before)
+        self.assertEqual(labels[len(before):], ["WFS - Parcels", "WFS - Roads"])
+        self.assertTrue(labels[0].startswith(u.PREFIX_LOCAL_LAYER))
+
+    def test_roundtrip_persists_and_replaces_same_name(self):
+        u = self._utils()
+        u.add_user_wfs_reference("A", "src1", "id")
+        u.add_user_wfs_reference("A", "src2", "id2")
+        entries = u.get_user_wfs_references()
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["source"], "src2")
+        self.assertEqual(entries[0]["id_field"], "id2")
+        self.assertEqual(entries[0]["provider"], "WFS")
+        self.assertEqual(
+            u.get_user_wfs_reference_by_label("WFS - A")["name"], "A"
+        )
+        self.assertIsNone(u.get_user_wfs_reference_by_label("WFS - B"))
+
+    def test_remove(self):
+        u = self._utils()
+        u.add_user_wfs_reference("A", "src", "id")
+        u.add_user_wfs_reference("B", "src", "id")
+        self.assertTrue(u.remove_user_wfs_reference("A"))
+        self.assertTrue(u.remove_user_wfs_reference("WFS - B"))
+        self.assertFalse(u.remove_user_wfs_reference("A"))
+        self.assertEqual(u.get_user_wfs_references(), [])
+
+    def test_invalid_input_refused(self):
+        u = self._utils()
+        with self.assertRaises(ValueError):
+            u.add_user_wfs_reference("  ", "src", "id")
+        with self.assertRaises(ValueError):
+            u.add_user_wfs_reference("A", "", "id")
+        with self.assertRaises(ValueError):
+            u.add_user_wfs_reference("A", "src", "NULL")
+        self.assertEqual(u.get_user_wfs_references(), [])
+
+    def test_corrupt_settings_give_empty_list(self):
+        u = self._utils()
+        _FakeSettings.store[u.USER_WFS_SETTINGS_KEY] = "{not json"
+        self.assertEqual(u.get_user_wfs_references(), [])
+        _FakeSettings.store[u.USER_WFS_SETTINGS_KEY] = '[{"name": "x"}, 5]'
+        self.assertEqual(u.get_user_wfs_references(), [])
+
+    def test_unreachable_service_gives_clear_message(self):
+        from qgis.core import QgsProcessingException
+
+        u = self._utils()
+        entry = {
+            "name": "Offline",
+            "source": "pagingEnabled='disabled' typename='x:y' url='http://127.0.0.1:9/wfs' version='auto'",
+            "provider": "WFS",
+            "id_field": "gml_id",
+        }
+        with self.assertRaises(QgsProcessingException) as ctx:
+            u.create_user_wfs_layer(entry)
+        self.assertIn("WFS reference 'Offline' could not be loaded", str(ctx.exception))
+
+    def test_missing_id_field_gives_clear_message(self):
+        from qgis.core import QgsProcessingException, QgsVectorLayer
+
+        u = self._utils()
+        memory = QgsVectorLayer("Polygon?crs=EPSG:31370&field=a:string", "m", "memory")
+        entry = {"name": "M", "source": "x", "provider": "memory", "id_field": "nope"}
+        with mock.patch.object(u, "QgsVectorLayer", return_value=memory):
+            with self.assertRaises(QgsProcessingException) as ctx:
+                u.create_user_wfs_layer(entry)
+        self.assertIn("has no field 'nope'", str(ctx.exception))
