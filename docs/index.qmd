@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Home"
 format: html
 lang: en

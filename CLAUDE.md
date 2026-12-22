@@ -19,7 +19,10 @@ Guidance for coding agents (and humans) working on brdrQ, the QGIS plugin around
     added there**, otherwise it is missing from the released plugin (CI also lints only these files).
   - `i18n/`: translations (`brdrQ_nl`, `brdrQ_en`).
   - `test/`: pytest tests (they need PyQGIS, see below).
-- `docs/`: Quarto site (English) with a Dutch copy in `docs/nl/`. Published from `main` by `publish.yml`.
+- `docs/`: documentation site built with [great-docs](https://posit-dev.github.io/great-docs/) (docs-only, no API reference), English with a Dutch copy in `docs/nl/`.
+  Configuration, navbar and theme in `docs/great-docs.yml`, styling in `docs/static/`. Build locally as described in `docs/README.md`
+  (needs Quarto >= 1.9.18 and a venv outside the QGIS Python). `docs/_site/` and `docs/_quarto/` are generated: do not commit them.
+  A new page goes into `site_root.pages` and the navbar of `great-docs.yml`; every English page needs a Dutch page with the same file name (language switcher).
 - `CHANGES.md`: changelog.
 - `experimental/`, `workshop/`, `poc_mfe/`, `dev/`: not part of the plugin; leave them alone unless asked.
 
@@ -67,6 +70,8 @@ All workflows run on every pull request (any target branch) and on pushes to `ma
 - `qgis-ci.yml`: the smoke set inside the `qgis/qgis:3.44` and `pyqgis4-checker` (QGIS 4) Docker images,
   with the brdr version pinned in the workflow (keep it equal to `brdrq_module_importer.py`).
 - `pyqgis4-checker.yml`: Qt5 -> Qt6 / QGIS 4 compatibility check of `plugin/brdrq`.
+- `publish.yml`: builds the docs with great-docs on pull requests that touch `docs/` (no deploy), deploys to the `gh-pages` branch
+  (GitHub Pages) on push to `main`, and attaches the built site as a zip to a published GitHub release.
 - `security-quality.yml`: Bandit and Flake8 (`--select=E7,E9,F63,F7,F82`) on the packaged files, the same
   kind of checks as the QGIS plugin repository. Locally: `bandit <files>` and
   `flake8 --select=E7,E9,F63,F7,F82 <files>` from `plugin/brdrq`.
