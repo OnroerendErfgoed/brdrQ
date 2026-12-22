@@ -3,8 +3,6 @@ name: QGIS Network Tests
 # Processing tests that download reference data (GRB, OSM/Overpass). Kept out of the
 # required smoke job (qgis-ci.yml) so that flaky external services never block a merge.
 on:
-  push:
-    branches: [agent/349-ci-network-tests]
   pull_request:
     paths:
       - "plugin/brdrq/**"
