@@ -44,3 +44,86 @@ class TestFlow(unittest.TestCase):
         brdrqplugin = BrdrQPlugin(IFACE)
         brdrqplugin.openInfo()
         brdrqplugin.closeInfo()
+
+
+class FakeIface:
+    """Minimal iface that gives the plugin a window, a toolbar and a Vector menu."""
+
+    def __init__(self):
+        from qgis.PyQt.QtWidgets import QMainWindow, QMenu
+
+        self.window = QMainWindow()
+        self.vector = QMenu("Vector", self.window)
+
+    def mainWindow(self):
+        return self.window
+
+    def addToolBar(self, name):
+        return self.window.addToolBar(name)
+
+    def vectorMenu(self):
+        return self.vector
+
+    def removeToolBarIcon(self, action):
+        pass
+
+
+def _menu_texts(menu):
+    return [a.text() for a in menu.actions() if not a.isSeparator()]
+
+
+class TestMenuStructure(unittest.TestCase):
+    def setUp(self):
+        from unittest import mock
+
+        patcher = mock.patch(BrdrQPlugin.__module__ + ".refresh_reference_options")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.iface = FakeIface()
+        self.plugin = BrdrQPlugin(self.iface)
+        self.plugin.initGui()
+
+    def tearDown(self):
+        if self.plugin.toolbar is not None:
+            self.plugin.unload()
+
+    def test_menu_has_generic_and_grb_submenus(self):
+        brdrq = self.plugin.brdrq_menu
+        self.assertIn(brdrq.menuAction(), self.iface.vector.actions())
+        submenus = {a.menu().title(): a.menu() for a in brdrq.actions() if a.menu()}
+        self.assertEqual(list(submenus), ["Generic", "Flanders (GRB)"])
+        self.assertEqual(
+            _menu_texts(submenus["Generic"]),
+            [
+                "Feature Aligner (individual predictions)",
+                "Autocorrectborders (bulk)",
+                "Copy geometries to original layer",
+            ],
+        )
+        self.assertEqual(
+            _menu_texts(submenus["Flanders (GRB)"]), ["GRB Updater (bulk)"]
+        )
+        # About stays directly in the brdrQ menu
+        top_level = [a.text() for a in brdrq.actions() if not a.menu()]
+        self.assertEqual(top_level, ["About brdrQ"])
+
+    def test_processing_groups_and_algorithm_ids(self):
+        provider = self.plugin.provider
+        groups = {a.name(): a.groupId() for a in provider.algorithms()}
+        self.assertEqual(
+            groups,
+            {
+                "brdrqautocorrectborders": "brdrq_generic",
+                "brdrqcopygeometries": "brdrq_generic",
+                "brdrqautoupdateborders": "brdrq_grb",
+            },
+        )
+        display = {a.name(): a.group() for a in provider.algorithms()}
+        self.assertEqual(display["brdrqautoupdateborders"], "brdrQ - Flanders (GRB)")
+        self.assertEqual(display["brdrqautocorrectborders"], "brdrQ - Generic")
+
+    def test_unload_removes_menus(self):
+        self.plugin.unload()
+        self.assertEqual(self.iface.vector.actions(), [])
+        self.assertIsNone(self.plugin.provider)
+        self.assertEqual(self.plugin.actions, [])

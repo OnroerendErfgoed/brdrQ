@@ -69,7 +69,7 @@ Start voorzichtig en maak de instellingen alleen agressiever wanneer het resulta
 ## Stappen In QGIS
 
 1. Laad de thematische laag en de lokale referentielaag in QGIS.
-2. Open `Processing Toolbox` -> `brdrQ` -> `Autocorrectborders (BULK)`.
+2. Open `Processing Toolbox` -> `brdrQ - Generic` -> `Autocorrectborders (BULK)`.
 3. Zet `Thematic Layer` op je thematische laag.
 4. Zet `Thematic ID` op het unieke ID-veld van de thematische laag.
 5. Zet `Reference` op `LOCREF`.

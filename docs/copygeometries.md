@@ -10,7 +10,7 @@ The bulk tools never change your input layer: they make new layers. This Process
 ## How it works
 
 1. Run Autocorrectborders or the GRB Updater with the `CORRECTION_` layer, and handle the features that need review (for example in the FeatureAligner).
-2. Run **brdrQ - Copy geometries to original layer** (Processing Toolbox, group *brdrQ*; also usable in the Model Designer).
+2. Run **brdrQ - Copy geometries to original layer** (menu `Vector` → `brdrQ` → `Generic`, or Processing Toolbox, group *brdrQ - Generic*; also usable in the Model Designer).
 3. Review the changes in the original layer. They are in its **edit buffer**: save the layer edits to keep them, or undo them with Ctrl+Z. Nothing is committed by the tool.
 
 ## Parameters

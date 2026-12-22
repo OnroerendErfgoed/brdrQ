@@ -69,7 +69,7 @@ Start with a conservative setup and only make it more aggressive when the result
 ## Steps In QGIS
 
 1. Load the thematic layer and the local reference layer in QGIS.
-2. Open `Processing Toolbox` -> `brdrQ` -> `Autocorrectborders (BULK)`.
+2. Open `Processing Toolbox` -> `brdrQ - Generic` -> `Autocorrectborders (BULK)`.
 3. Set `Thematic Layer` to your thematic layer.
 4. Set `Thematic ID` to the unique ID field of the thematic layer.
 5. Set `Reference` to `LOCREF`.
