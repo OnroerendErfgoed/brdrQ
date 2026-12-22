@@ -20,6 +20,8 @@ website:
             href: featurealigner.md
           - text: GRB Updater (bulk, Flanders)
             href: autoupdateborders.md
+            - text: Copy geometries to original layer
+              href: copygeometries.md
       - text: How-to
         menu:
           - text: Align to local reference

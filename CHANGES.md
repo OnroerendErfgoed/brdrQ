@@ -1,5 +1,6 @@
 # v1.2.0
 
+- Copy geometries to original layer: new Processing algorithm (`brdrqcopygeometries`, usable in models) that copies the geometries of a CORRECTION layer back to the original thematic layer; matching on the thematic ID, only the selected `brdrq_state` values (default `auto_updated` and `manual_updated`) are copied, unmatched and duplicate IDs are reported; the changes stay in the edit buffer of the original layer (undoable) [#192]
 - Fixed: Autocorrectborders: with `ADD_ATTRIBUTES` the original columns in the RESULT and DIFF layers keep the field order of the thematic layer (they were sorted alphabetically); the brdr_* columns follow them [#211]
 - Docs: installation troubleshooting for 'packages do not match the hashes' (EN + NL) [#333]
 - Fixed: Autocorrectborders/AutoUpdateBorders: when the result contains several geometry types (e.g. polygons and lines), `OUTPUT_RESULT` was empty and the CORRECTION layer was not created; now the polygon (highest-dimension) result layer is used, a warning explains the split, and features with another result geometry type are marked to update in the CORRECTION layer [#327]
