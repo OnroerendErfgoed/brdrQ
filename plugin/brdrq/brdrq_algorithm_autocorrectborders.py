@@ -111,6 +111,8 @@ from .brdrq_utils import (
     write_setting,
     get_valid_layer,
     generate_correction_layer,
+    add_state_fields_to_result_layer,
+    BRDRQ_STATE_FIELDNAME,
     set_layer_visibility,
     remove_empty_features_from_diff_layers,
     NL_TYPES,
@@ -861,6 +863,18 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         ])
 
         warn_if_result_split(result, self.LAYER_RESULT, feedback)
+
+        # brdrq_state and brdrq_original_wkt in RESULT (also without CORRECTION layer)
+        try:
+            add_state_fields_to_result_layer(
+                result,
+                thematic,
+                self.ID_THEME_BRDRQ_FIELDNAME,
+                review_percentage=self.REVIEW_PERCENTAGE,
+                per_row=(self.PREDICTIONS and self.PREDICTION_STRATEGY == PredictionStrategy.ALL),
+            )
+        except Exception as e:
+            feedback.pushWarning(f"problem adding {BRDRQ_STATE_FIELDNAME} to RESULT: {str(e)}")
 
         correction_layer = None
         if (

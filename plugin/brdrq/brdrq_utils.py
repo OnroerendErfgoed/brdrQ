@@ -1683,6 +1683,147 @@ def _as_float(value, default):
         return default
 
 
+def _evaluation_of_feature(feat):
+    try:
+        return Evaluation(feat[EVALUATION_FIELD_NAME])
+    except Exception:
+        return Evaluation.NOT_EVALUATED
+
+
+def _result_layer_rows(results_layer):
+    """Plain-dict rows (input of classify_brdrq_states) for the features of a RESULT layer."""
+    stability_available = is_field_in_layer(STABILITY, results_layer)
+    rows = []
+    for feat in results_layer.getFeatures():
+        geom = feat.geometry()
+        rows.append(
+            {
+                "id": feat[ID_THEME_FIELD_NAME],
+                "evaluation": _evaluation_of_feature(feat),
+                "geometry_empty": geom is None or geom.isEmpty(),
+                "stability_available": stability_available,
+                "stability": feat[STABILITY] if stability_available else None,
+                "area_change": feat[SYMMETRICAL_AREA_CHANGE],
+                "area_percentage": feat[SYMMETRICAL_AREA_PERCENTAGE_CHANGE],
+            }
+        )
+    return rows
+
+
+def classify_brdrq_states(rows, is_polygon, review_percentage=5, per_row=False):
+    """
+    Pure function: the brdrq_state of every row of a RESULT layer.
+
+    The same rules are used for the RESULT layer (column brdrq_state) and the
+    CORRECTION layer, so both give the same state for an id [#212].
+
+    rows: list of dicts with the keys id, evaluation (Evaluation), geometry_empty (bool),
+    stability_available (bool), stability, area_change, area_percentage.
+    per_row=False: all rows with the same id get one state (several rows for an id
+    means several predictions: to_review, unless to_update). per_row=True: every row
+    gets its own state (PREDICTION_STRATEGY=ALL).
+    Returns a list with one state string (BrdrQState value) per row.
+    """
+    flags = []  # per row: set of "align", "review", "not_changed"
+    for row in rows:
+        f = set()
+        evaluation = row["evaluation"]
+        stable = row.get("stability_available", False)
+        if evaluation == Evaluation.NO_CHANGE:
+            f.add("not_changed")
+        elif evaluation in (
+            Evaluation.EQUALITY_BY_ID,
+            Evaluation.EQUALITY_BY_FULL_REFERENCE,
+            Evaluation.EQUALITY_BY_ID_AND_FULL_REFERENCE,
+        ):
+            pass
+        elif row["geometry_empty"]:
+            f.add("align")
+        elif not is_polygon and stable:
+            f.add("review" if row["stability"] else "align")
+        elif stable and not row["stability"]:
+            f.add("align")
+        elif _as_float(row["area_percentage"], 0.0) > review_percentage:
+            f.add("review")
+        elif _as_float(row["area_change"], 0.0) < 0.01:
+            f.add("not_changed")
+        flags.append(f)
+
+    if not per_row:
+        by_id = {}
+        for row, f in zip(rows, flags):
+            by_id.setdefault(row["id"], []).append(f)
+        merged = {}
+        for key, fl in by_id.items():
+            m = set().union(*fl)
+            if len(fl) > 1:
+                m.add("review")
+            merged[key] = m
+        flags = [merged[row["id"]] for row in rows]
+
+    states = []
+    for f in flags:
+        if "align" in f:
+            states.append(str(BrdrQState.TO_UPDATE.value))
+        elif "review" in f:
+            states.append(str(BrdrQState.TO_REVIEW.value))
+        elif "not_changed" in f:
+            states.append(str(BrdrQState.NOT_CHANGED.value))
+        else:
+            states.append(str(BrdrQState.AUTO_UPDATED.value))
+    return states
+
+
+def add_state_fields_to_result_layer(
+    result_layer,
+    thematic_layer,
+    id_theme_brdrq_fieldname,
+    review_percentage=5,
+    per_row=False,
+):
+    """
+    Append brdrq_state and brdrq_original_wkt to a RESULT layer (after the existing
+    columns). The state comes from classify_brdrq_states; brdrq_original_wkt is the
+    WKT of the input geometry with the same id. 'to_update' means: the result is not
+    applied in the CORRECTION layer [#212, #215].
+    """
+    if result_layer is None:
+        return
+    provider = result_layer.dataProvider()
+    for field in (
+        QgsField(BRDRQ_STATE_FIELDNAME, qgs_field_type_string()),
+        QgsField(BRDRQ_ORIGINAL_WKT_FIELDNAME, qgs_field_type_string()),
+    ):
+        if result_layer.fields().indexFromName(field.name()) == -1:
+            if not provider.addAttributes([field]):
+                _log_brdrq_warning("Error adding field %s", field.name())
+    result_layer.updateFields()
+    ix_state = result_layer.fields().indexFromName(BRDRQ_STATE_FIELDNAME)
+    ix_wkt = result_layer.fields().indexFromName(BRDRQ_ORIGINAL_WKT_FIELDNAME)
+
+    original_wkt = {}
+    for feat in thematic_layer.getFeatures():
+        geom = feat.geometry()
+        original_wkt[feat[id_theme_brdrq_fieldname]] = (
+            geom.asWkt() if geom is not None and not geom.isNull() else None
+        )
+
+    rows = _result_layer_rows(result_layer)
+    states = classify_brdrq_states(
+        rows, thematic_layer.geometryType() == Qgis.GeometryType.Polygon,
+        review_percentage, per_row,
+    )
+    changes = {}
+    for feat, row, state in zip(result_layer.getFeatures(), rows, states):
+        attrs = {ix_state: state}
+        wkt = original_wkt.get(row["id"])
+        if wkt is not None:
+            attrs[ix_wkt] = wkt
+        changes[feat.id()] = attrs
+    provider.changeAttributeValues(changes)
+    result_layer.updateFields()
+
+
 def generate_correction_layer(
     input,
     result,
@@ -1724,56 +1865,24 @@ def generate_correction_layer(
     id_diff_perc_index_map = {}
     id_metadata_map = {}
     id_evaluation_map = {}
-    ids_to_review = set()
-    ids_to_align = set()
-    ids_not_changed = set()
-    stability_field_available = False
-    if is_field_in_layer(STABILITY, results_layer):
-        stability_field_available = True
     for feat in results_layer.getFeatures():
         key = feat[ID_THEME_FIELD_NAME]
-        geom = feat.geometry()
-        if key in id_geom_map:
-            # when key not unique and multiple predictions, the last prediction is added to the list and the status is set to review
-            ids_to_review.add(key)
-        id_geom_map[key] = geom
+        id_geom_map[key] = feat.geometry()
         if add_metadata:
             id_metadata_map[key] = feat[METADATA_FIELD_NAME]
         id_diff_index_map[key] = feat[SYMMETRICAL_AREA_CHANGE]
         id_diff_perc_index_map[key] = feat[SYMMETRICAL_AREA_PERCENTAGE_CHANGE]
-        try:
-            evaluation = Evaluation(feat[EVALUATION_FIELD_NAME])
-        except Exception:
-            evaluation = Evaluation.NOT_EVALUATED
-        id_evaluation_map[key] = evaluation
-        if evaluation == Evaluation.NO_CHANGE:
-            ids_not_changed.add(key)
-        elif evaluation in (
-            Evaluation.EQUALITY_BY_ID,
-            Evaluation.EQUALITY_BY_FULL_REFERENCE,
-            Evaluation.EQUALITY_BY_ID_AND_FULL_REFERENCE,
-        ):
-            pass
-        elif geom is None or geom.isEmpty():
-            ids_to_align.add(key)
-        elif (
-            geom_type != Qgis.GeometryType.Polygon and
-            stability_field_available and
-            not feat[STABILITY]
-        ):
-            ids_to_align.add(key)
-        elif (
-            geom_type != Qgis.GeometryType.Polygon and
-            stability_field_available and
-            feat[STABILITY]
-        ):
-            ids_to_review.add(key)
-        elif stability_field_available and not feat[STABILITY]:
-            ids_to_align.add(key)
-        elif _as_float(feat[SYMMETRICAL_AREA_PERCENTAGE_CHANGE], 0.0) > review_percentage:
-            ids_to_review.add(key)
-        elif _as_float(feat[SYMMETRICAL_AREA_CHANGE], 0.0) < 0.01:
-            ids_not_changed.add(key)
+        id_evaluation_map[key] = _evaluation_of_feature(feat)
+    # One state per id (the rules are shared with the RESULT layer)
+    rows = _result_layer_rows(results_layer)
+    id_state_map = dict(
+        zip(
+            (row["id"] for row in rows),
+            classify_brdrq_states(
+                rows, geom_type == Qgis.GeometryType.Polygon, review_percentage
+            ),
+        )
+    )
 
     # 4. Update geometries in duplicated layer
     fields_to_add = [
@@ -1809,7 +1918,6 @@ def generate_correction_layer(
         theme_id = feat[id_theme_brdrq_fieldname]
         provider_fid = feat.id()
 
-        state = str(BrdrQState.NONE.value)
         if theme_id not in id_geom_map:
             # No result for this feature (e.g. empty geometry or empty id):
             # keep the original geometry and mark it for manual handling.
@@ -1825,17 +1933,12 @@ def generate_correction_layer(
         diff_value = id_diff_index_map[theme_id]
         diff_perc_value = id_diff_perc_index_map[theme_id]
 
-        if theme_id not in ids_to_align:
-            geometry_changes[provider_fid] = id_geom_map[theme_id]
-            state = str(BrdrQState.AUTO_UPDATED.value)
-        if theme_id in ids_not_changed:
-            state = str(BrdrQState.NOT_CHANGED.value)
-        if theme_id in ids_to_review:
-            state = str(BrdrQState.TO_REVIEW.value)
-        if theme_id in ids_to_align:
+        state = id_state_map[theme_id]
+        if state == str(BrdrQState.TO_UPDATE.value):
             diff_value = -1
             diff_perc_value = -1
-            state = str(BrdrQState.TO_UPDATE.value)
+        else:
+            geometry_changes[provider_fid] = id_geom_map[theme_id]
 
         attrs = {
             field_idx[EVALUATION_FIELD_NAME]: str(id_evaluation_map[theme_id].value),

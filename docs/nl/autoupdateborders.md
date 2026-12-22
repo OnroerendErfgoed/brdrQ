@@ -132,6 +132,7 @@ Met `LOAD_OUTPUT_LAYERS=False` worden dezelfde outputs gemaakt en aan QGIS Proce
 
 De belangrijkste outputlagen zijn:
 
+* `<GRB-type>_...` (bijvoorbeeld `ADP_...`): de actuele GRB-referentielaag voor het gebied van je data (voor weergave een tweede keer gedownload). Alleen toegevoegd met `LOAD_OUTPUT_LAYERS=True`.
 * `brdrQ_RESULT_...`: resulterende geometrieen na update.
 * `brdrQ_DIFF_...`: verschillen (+ en -) tussen originele en resulterende geometrie.
 * `brdrQ_DIFF_PLUS_...`: verschillen (+).
