@@ -1,5 +1,6 @@
 # v1.2.0
 
+- Autocorrectborders/AutoUpdateBorders: the RESULT layer now has the columns `brdrq_state` and `brdrq_original_wkt` (appended after the existing columns), also with `GENERATE_CORRECTION_LAYER` off. RESULT and CORRECTION use the same state rules; with `PREDICTION_STRATEGY=ALL` each row gets its own state. `to_update` in RESULT means the result is not applied in CORRECTION (documented, EN + NL) [#212] [#215]
 - Fixed: AutoUpdateBorders: the chosen GRB reference layer is added to the result group, as in Autocorrectborders (the actual GRB is downloaded a second time for the extent of the thematic data); not added with `LOAD_OUTPUT_LAYERS` off [#322]
 - Fixed: Autocorrectborders: with `ADD_ATTRIBUTES` the original columns in the RESULT and DIFF layers keep the field order of the thematic layer (they were sorted alphabetically); the brdr_* columns follow them [#211]
 - Docs: installation troubleshooting for 'packages do not match the hashes' (EN + NL) [#333]

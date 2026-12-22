@@ -20,7 +20,7 @@ Velden die beginnen met `brdr_` komen uit de rekenbibliotheek *brdr*. Velden die
 | [Vergelijking met de vorige uitlijning](#comparison-with-metadata) | met predictions | met predictions | – |
 | [`brdr_evaluation`](#brdr_evaluation) | met predictions | met predictions | altijd (`not_evaluated` zonder predictions) |
 | [`brdr_observations`, `brdr_metadata`](#traceability) | zie daar | zie daar | `brdr_metadata` altijd als veld, gevuld als metadata aan staat |
-| [Workflowvelden](#workflow-fields) `brdrq_state`, `brdrq_original_wkt` | – | – | altijd |
+| [Workflowvelden](#workflow-fields) `brdrq_state`, `brdrq_original_wkt` | altijd (laatste twee kolommen) | – | altijd |
 | Je eigen attributen | Autocorrectborders met `Add ATTRIBUTES to output` | idem | altijd (het is een kopie van je laag) |
 
 "Met predictions" betekent: Autocorrectborders met `Use predictions = PREDICTIONS`, en altijd in de GRB Updater (AutoUpdateBorders), die altijd predictions berekent.
@@ -103,7 +103,7 @@ Het oordeel van brdr over het gekozen resultaat.
 | `to_check_no_prediction` | Er werd geen stabiel resultaat gevonden; de originele geometrie werd teruggegeven. | Manueel of in FeatureAligner uitlijnen. |
 | `not_evaluated` | Er gebeurde geen evaluatie. Dat is normaal zonder predictions. | Gebruik `brdrq_state` en de verandervelden. |
 
-**Hoe `brdrq_state` eruit volgt.** In de `CORRECTION_`-laag zet brdrQ de status per object met deze regels, in deze volgorde:
+**Hoe `brdrq_state` eruit volgt.** De `RESULT_`- en de `CORRECTION_`-laag gebruiken dezelfde regels, dus een object heeft in beide lagen dezelfde status. Met predictions en `Prediction strategy = ALL` (geen `CORRECTION_`-laag) krijgt elke rij van `RESULT_` haar eigen status. De regels, in deze volgorde:
 
 1. `no_change` → `not_changed`; `equality_...` → `auto_updated`.
 2. Leeg resultaat, of een onstabiel resultaat (`brdr_stability = false`) → `to_update`.
@@ -119,12 +119,16 @@ Het oordeel van brdr over het gekozen resultaat.
 | `brdr_observations` | tekst (JSON) | Autocorrectborders zonder predictions of met `Add METADATA to output`; altijd in AutoUpdateBorders | Een korte beschrijving van het resultaat in termen van de referentie: datum van de uitlijning, brdr-versie, referentiebron, de gebruikte referentieobjecten (met hun overlap en of ze volledig bedekt zijn), het deel in het open domein en of het resultaat full reference is. | Opzoeken welke referentieobjecten (bv. welke CAPAKEY's) een object bedekt, zonder ruimtelijke query. |
 | `brdr_metadata` | tekst (JSON) | Autocorrectborders met `Add METADATA to output`; altijd in AutoUpdateBorders; FeatureAligner met `Add brdr_metadata?` | Volledige traceerbaarheid volgens de SOSA/SSN-standaard: de "actuation" (wanneer, welke software en versie, welke methode en instellingen) en de observaties, inclusief de versiedatum van de gebruikte referentie. | **Behoud dit veld** wanneer je het resultaat in je eigen data overneemt: de GRB Updater gebruikt het later om alleen de objecten bij te werken waarvan de referentie sindsdien veranderde. Zie [Metadata](concepts.qmd#metadata-brdr_metadata). |
 
-## Workflowvelden (CORRECTION-laag) {#workflow-fields}
+## Workflowvelden (RESULT- en CORRECTION-laag) {#workflow-fields}
+
+Beide velden zijn de laatste twee kolommen van de `RESULT_`-laag (ook als `Generate correction layer` uit staat) en staan in de `CORRECTION_`-laag.
+
+**`to_update` in `RESULT_` betekent: het resultaat is niet toegepast in `CORRECTION_`.** De `RESULT_`-laag toont altijd de berekende geometrie; de `CORRECTION_`-laag behoudt voor `to_update`-objecten de originele geometrie. De twee geometrieën verschillen dus voor die objecten, en `brdrq_state` in `RESULT_` zegt waarom.
 
 | Veld | Type | Betekenis | Wat kun je ermee? |
 | :--- | :--- | :--- | :--- |
 | `brdrq_state` | tekst | De workflowstatus: `not_changed`, `auto_updated`, `to_review`, `to_update`, `manual_updated` (gezet door FeatureAligner) of `none`. Zie [Resultaten en workflowstatus](concepts.qmd#results-and-workflow-status). | De laag is op dit veld gestileerd. Filter op `to_review` en `to_update` voor je werklijst; volg de voortgang met het aantal objecten per waarde. |
-| `brdrq_original_wkt` | tekst (WKT) | De originele geometrie, voordat het resultaat werd toegepast. | FeatureAligner toont ze en `Reset Geometry` zet ze terug, ook in een latere sessie. Je kunt er ook een laag van de originele geometrieën van maken met de expressie `geom_from_wkt("brdrq_original_wkt")` (Geometrie via expressie). |
+| `brdrq_original_wkt` | tekst (WKT) | De originele (input)geometrie van het object, voordat het resultaat werd toegepast; in `RESULT_` een kopie per rij. | FeatureAligner toont ze en `Reset Geometry` zet ze terug, ook in een latere sessie. Je kunt er ook een laag van de originele geometrieën van maken met de expressie `geom_from_wkt("brdrq_original_wkt")` (Geometrie via expressie). |
 
 ## Tips voor het gebruik van de velden
 

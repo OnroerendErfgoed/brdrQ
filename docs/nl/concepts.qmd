@@ -112,9 +112,9 @@ De bulktools maken nieuwe lagen en wijzigen je invoerlaag nooit:
 
 | Laag | Inhoud |
 | :--- | :--- |
-| `RESULT_...` | De uitgelijnde objecten. Dit is het hoofdresultaat. |
+| `RESULT_...` | De uitgelijnde objecten. Dit is het hoofdresultaat. Ze heeft dezelfde kolommen `brdrq_state` en `brdrq_original_wkt` als `CORRECTION_...`, ook als er geen `CORRECTION_...`-laag wordt gemaakt. |
 | `DIFF_...`, `DIFF_PLUS_...`, `DIFF_MIN_...` | Wat er bijkwam (+) en wegviel (−) ten opzichte van het origineel. Gebruik dit om de wijzigingen te controleren. |
-| `CORRECTION_...` (optioneel) | Een kopie van je laag met het resultaat als geometrie en een workflowstatus per object in `brdrq_state`. Gebruik ze om het resultaat na te kijken, bijvoorbeeld met FeatureAligner. |
+| `CORRECTION_...` (optioneel) | Een kopie van je laag met het resultaat als geometrie (behalve bij `to_update`: daar blijft de originele geometrie) en een workflowstatus per object in `brdrq_state`. Gebruik ze om het resultaat na te kijken, bijvoorbeeld met FeatureAligner. |
 
 `brdrq_state` vertelt wat er nog moet gebeuren:
 
@@ -125,6 +125,8 @@ De bulktools maken nieuwe lagen en wijzigen je invoerlaag nooit:
 | `to_review` | brdrQ paste een resultaat toe, maar iemand moet het bevestigen: het resultaat verschilt meer dan het review-percentage (standaard 10 %) van het origineel (symmetrisch verschil), of het is een lijn- of puntresultaat. | Het object nakijken, bijvoorbeeld in FeatureAligner. |
 | `to_update` | brdrQ vond geen bruikbaar resultaat (een leeg of een onstabiel resultaat); de originele geometrie blijft behouden. | Het object manueel of in FeatureAligner uitlijnen. |
 | `manual_updated` | Een gebruiker koos en bewaarde een prediction in FeatureAligner. | Niets. |
+
+In `RESULT_...` is de geometrie altijd het berekende resultaat, dus `to_update` betekent daar: **dit resultaat is niet toegepast in `CORRECTION_...`** (waar de originele geometrie behouden blijft). De status van een object is in beide lagen dezelfde.
 
 De originele geometrie wordt bewaard in het veld `brdrq_original_wkt`, zodat FeatureAligner ze altijd kan tonen en `Reset Geometry` ze kan terugzetten.
 
