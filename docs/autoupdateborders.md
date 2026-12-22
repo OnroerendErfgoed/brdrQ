@@ -135,6 +135,7 @@ With `LOAD_OUTPUT_LAYERS=False`, the same outputs are created and returned to QG
 
 The main output layers are:
 
+* `<GRB type>_...` (for example `ADP_...`): the actual GRB reference layer for the area of your data (downloaded a second time for display). Only added with `LOAD_OUTPUT_LAYERS=True`.
 * `brdrQ_RESULT_...`: resulting geometries after update.
 * `brdrQ_DIFF_...`: differences (+ and -) between original and resulting geometry.
 * `brdrQ_DIFF_PLUS_...`: differences (+) between original and resulting geometry.

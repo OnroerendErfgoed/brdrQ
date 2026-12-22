@@ -63,6 +63,7 @@ from .brdrq_algorithm_common import (
     build_processor,
     get_log_feedback,
     get_prediction_strategy_options,
+    load_grb_reference_layer,
     validate_relevant_distance,
     processing_output_value,
     resolve_thematic_layer_and_crs,
@@ -91,6 +92,8 @@ from .brdrq_utils import (
     read_setting,
     get_valid_layer,
     generate_correction_layer,
+    add_state_fields_to_result_layer,
+    BRDRQ_STATE_FIELDNAME,
     set_layer_visibility,
     move_to_group,
     remove_empty_features_from_diff_layers,
@@ -533,6 +536,20 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         for message in update_summary_messages(update_summary):
             feedback.pushInfo(message)
 
+        # REFERENCE layer: brdr's updater does not return its reference data,
+        # so the actual GRB is downloaded again (thematic extent only) [#322].
+        try:
+            load_grb_reference_layer(
+                aligner,
+                self.GRB_TYPE,
+                self.LAYER_REFERENCE_NAME,
+                self.GROUP_LAYER,
+                self.WORKFOLDER,
+                add_to_project=self.LOAD_OUTPUT_LAYERS,
+            )
+        except Exception as e:
+            feedback.pushWarning(f"Reference layer could not be added: {str(e)}")
+
         # Add RESULT TO TOC
         result_diff_min = None
         result_diff_plus = None
@@ -598,6 +615,18 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         feedback.pushInfo("END ACTUALISATION")
 
         warn_if_result_split(result, self.LAYER_RESULT, feedback)
+
+        # brdrq_state and brdrq_original_wkt in RESULT (also without CORRECTION layer)
+        try:
+            add_state_fields_to_result_layer(
+                result,
+                thematic,
+                self.ID_THEME_BRDRQ_FIELDNAME,
+                review_percentage=self.REVIEW_PERCENTAGE,
+                per_row=(self.PREDICTION_STRATEGY == PredictionStrategy.ALL),
+            )
+        except Exception as e:
+            feedback.pushWarning(f"problem adding {BRDRQ_STATE_FIELDNAME} to RESULT: {str(e)}")
 
         correction_layer = None
         if (
@@ -780,6 +809,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         self.LAYER_RESULT_DIFF_PLUS = self.LAYER_RESULT_DIFF_PLUS + self.SUFFIX
         self.LAYER_RESULT_DIFF_MIN = self.LAYER_RESULT_DIFF_MIN + self.SUFFIX
         self.GROUP_LAYER = self.GROUP_LAYER + self.SUFFIX
+        self.LAYER_REFERENCE_NAME = layer_reference_name + self.SUFFIX
 
         # write settings to project/profile
         self.write_settings()

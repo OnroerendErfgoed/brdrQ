@@ -773,3 +773,124 @@ class TestReferenceFeaturesNearGeometry(unittest.TestCase):
             reference_features_near_geometry(
                 layer, "ref_id", thematic, self.THEMATIC_CRS, 2
             )
+
+
+class TestClassifyBrdrqStates(unittest.TestCase):
+    """The pure state rules shared by RESULT and CORRECTION [#212]."""
+
+    @staticmethod
+    def _row(id_, evaluation="to_check_no_prediction", pct=0.0, change=0.5,
+             empty=False, stability=None):
+        from brdr.enums import Evaluation
+
+        return {
+            "id": id_,
+            "evaluation": Evaluation(evaluation),
+            "geometry_empty": empty,
+            "stability_available": stability is not None,
+            "stability": stability,
+            "area_change": change,
+            "area_percentage": pct,
+        }
+
+    def test_states_for_polygons(self):
+        from ..brdrq_utils import classify_brdrq_states
+
+        rows = [
+            self._row("a"),
+            self._row("b", pct=10.0),
+            self._row("c", change=0.0),
+            self._row("d", empty=True),
+            self._row("e", evaluation="no_change"),
+            self._row("f", stability=False),
+            self._row("g", stability=True),
+        ]
+        self.assertEqual(
+            classify_brdrq_states(rows, True, 5),
+            ["auto_updated", "to_review", "not_changed", "to_update",
+             "not_changed", "to_update", "auto_updated"],
+        )
+
+    def test_states_for_lines_use_stability(self):
+        from ..brdrq_utils import classify_brdrq_states
+
+        rows = [self._row("a", stability=True), self._row("b", stability=False)]
+        self.assertEqual(
+            classify_brdrq_states(rows, False, 5), ["to_review", "to_update"]
+        )
+
+    def test_several_rows_per_id(self):
+        from ..brdrq_utils import classify_brdrq_states
+
+        rows = [self._row("a"), self._row("a", change=0.0), self._row("b"),
+                self._row("b", empty=True)]
+        # one state per id: several predictions -> to_review, to_update wins
+        self.assertEqual(
+            classify_brdrq_states(rows, True, 5),
+            ["to_review", "to_review", "to_update", "to_update"],
+        )
+        # PREDICTION_STRATEGY=ALL: every row its own state
+        self.assertEqual(
+            classify_brdrq_states(rows, True, 5, per_row=True),
+            ["auto_updated", "not_changed", "auto_updated", "to_update"],
+        )
+class TestLoadGrbReferenceLayer(unittest.TestCase):
+    """load_grb_reference_layer adds the reference layer, or not [#322]."""
+
+    @staticmethod
+    def _aligner():
+        from brdr.loader import DictLoader
+        from shapely import wkt
+
+        from ..brdrq_algorithm_common import build_aligner
+
+        aligner = build_aligner(
+            feedback=None, crs="EPSG:31370", processor=None,
+            log_metadata=False, add_observations=False,
+        )
+        aligner.load_thematic_data(
+            DictLoader({"1": wkt.loads("POLYGON((0 0,10 0,10 10,0 10,0 0))")})
+        )
+        return aligner
+
+    @staticmethod
+    def _loader_class():
+        from brdr.loader import DictLoader
+        from shapely import wkt
+
+        class FakeGrbLoader(DictLoader):
+            def __init__(self, grb_type, partition, aligner):
+                super().__init__(
+                    {"r1": wkt.loads("POLYGON((1 1,9 1,9 9,1 9,1 1))")}
+                )
+
+        return FakeGrbLoader
+
+    def _run(self, add_to_project):
+        import tempfile
+
+        from qgis.core import QgsProject
+
+        from ..brdrq_algorithm_common import load_grb_reference_layer
+
+        project = QgsProject.instance()
+        initial = set(project.mapLayers())
+        layer = load_grb_reference_layer(
+            self._aligner(), None, "brdrq_test_322_ref", None,
+            tempfile.mkdtemp(prefix="brdrq_test_322_"),
+            add_to_project=add_to_project,
+            loader_class=self._loader_class(),
+        )
+        added = set(project.mapLayers()) - initial
+        self.addCleanup(project.removeMapLayers, list(added))
+        return layer, added
+
+    def test_added_to_project(self):
+        layer, added = self._run(True)
+        self.assertEqual(layer.featureCount(), 1)
+        self.assertEqual(added, {layer.id()})
+
+    def test_not_added_to_project(self):
+        layer, added = self._run(False)
+        self.assertEqual(layer.featureCount(), 1)
+        self.assertEqual(added, set())
