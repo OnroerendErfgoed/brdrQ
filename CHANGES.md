@@ -1,5 +1,6 @@
 # v1.2.0
 
+- Docs: explain (EN + NL) that a mixed-geometry result is split into one layer per geometry type and that only the highest-dimension layer is the Processing `RESULT` output, and that `LOAD_OUTPUT_LAYERS` off still writes (and can overwrite) the GeoPackages in the work folder [#350] [#351]
 - Autocorrectborders/AutoUpdateBorders: new optional output layer `NOT_CHANGED_<suffix>` (advanced parameter `GENERATE_NOT_CHANGED_LAYER`, off by default) with the thematic features that did not change (`brdrq_state = not_changed`; for the GRB Updater also the features not affected by GRB changes), with their original attributes and geometry; the log shows the number of unchanged and changed features [#228]
 - Autocorrectborders/AutoUpdateBorders: the RESULT layer now has the columns `brdrq_state` and `brdrq_original_wkt` (appended after the existing columns), also with `GENERATE_CORRECTION_LAYER` off. RESULT and CORRECTION use the same state rules; with `PREDICTION_STRATEGY=ALL` each row gets its own state. `to_update` in RESULT means the result is not applied in CORRECTION (documented, EN + NL) [#212] [#215]
 - Fixed: AutoUpdateBorders: the chosen GRB reference layer is added to the result group, as in Autocorrectborders (the actual GRB is downloaded a second time for the extent of the thematic data); not added with `LOAD_OUTPUT_LAYERS` off [#322]

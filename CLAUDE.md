@@ -72,6 +72,12 @@ All workflows run on every pull request (any target branch) and on pushes to `ma
 
 - `qgis-ci.yml`: the smoke set inside the `qgis/qgis:3.44` and `pyqgis4-checker` (QGIS 4) Docker images,
   with the brdr version pinned in the workflow (keep it equal to `brdrq_module_importer.py`).
+- `qgis-network-tests.yml`: `test_autocorrectborders.py`, `test_autoupdateborders.py` and `test_brdrq_e2e.py` (they download
+  GRB/OSM data) in the same two images, as a separate job so flaky external services do not block merges (do not make it a
+  required check). Runs on pull requests touching `plugin/brdrq/**`, weekly (Monday) and on `workflow_dispatch` (only available
+  once the workflow is on the default branch). Failed tests are rerun up to 3 times (`pytest-rerunfailures`, installed in the
+  container only); tests already skip on network errors (`run_processing_or_skip` in `test/utilities.py`). Keep the brdr
+  version equal to `qgis-ci.yml`.
 - `pyqgis4-checker.yml`: Qt5 -> Qt6 / QGIS 4 compatibility check of `plugin/brdrq`.
 - `publish.yml`: builds the docs with great-docs on pull requests that touch `docs/` (no deploy), deploys to the `gh-pages` branch
   (GitHub Pages) on push to `main`, and attaches the built site as a zip to a published GitHub release.
