@@ -19,6 +19,9 @@ Guidance for coding agents (and humans) working on brdrQ, the QGIS plugin around
     added there**, otherwise it is missing from the released plugin (CI also lints only these files).
   - `i18n/`: translations (`brdrQ_nl`, `brdrQ_en`).
   - `test/`: pytest tests (they need PyQGIS, see below).
+- `.claude/skills/brdrq-usage/SKILL.md`: agent skill for QGIS users who work with brdrQ (brdrQ vs brdr, tool choice,
+  CRS, output fields). Keep it in line with the docs when tools or output fields change; the brdr skills
+  (`brdr-usage`, `brdr-mcp-ops`) live in the brdr repository.
 - `docs/`: Quarto site (English) with a Dutch copy in `docs/nl/`. Published from `main` by `publish.yml`.
 - `CHANGES.md`: changelog.
 - `experimental/`, `workshop/`, `poc_mfe/`, `dev/`: not part of the plugin; leave them alone unless asked.

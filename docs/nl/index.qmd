@@ -38,6 +38,7 @@ brdrQ is gebouwd op de open-source Python-bibliotheek [`brdr`](https://github.co
 ## Handleidingen
 
 * [Een thematische laag uitlijnen op een lokale referentielaag](howto-align-local-reference.qmd)
+* [brdrQ gebruiken met een AI-agent](ai-agent.qmd)
 
 ## Hulp
 

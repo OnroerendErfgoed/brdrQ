@@ -1,5 +1,6 @@
 # v1.2.0
 
+- Docs: "Use with an AI agent" page (EN + NL) and a brdrQ skill (`.claude/skills/brdrq-usage`) for agents such as Claude Code; the agent uses `brdr` in its own environment, never the QGIS Python [#348]
 - Fixed: Autocorrectborders: with `ADD_ATTRIBUTES` the original columns in the RESULT and DIFF layers keep the field order of the thematic layer (they were sorted alphabetically); the brdr_* columns follow them [#211]
 - Docs: installation troubleshooting for 'packages do not match the hashes' (EN + NL) [#333]
 - Fixed: Autocorrectborders/AutoUpdateBorders: when the result contains several geometry types (e.g. polygons and lines), `OUTPUT_RESULT` was empty and the CORRECTION layer was not created; now the polygon (highest-dimension) result layer is used, a warning explains the split, and features with another result geometry type are marked to update in the CORRECTION layer [#327]
