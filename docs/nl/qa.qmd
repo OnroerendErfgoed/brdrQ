@@ -20,8 +20,14 @@ A: Ja. Zet `LOAD_OUTPUT_LAYERS=False` wanneer het algoritme als tussenstap in ee
 
 Dit is iets anders dan `SHOW_INTERMEDIATE_LAYERS`, dat extra diagnostische processorlagen toont, en ook iets anders dan `GENERATE_CORRECTION_LAYER`, dat bepaalt of de optionele `CORRECTION_` review-/workflowlaag wordt aangemaakt.
 
+## **V: Waarom toont een laag in mijn project nieuwe data als `LOAD_OUTPUT_LAYERS` uit staat?**
+A: `LOAD_OUTPUT_LAYERS=False` laat het QGIS-project met rust, maar de outputs worden nog altijd naar GeoPackage-bestanden in de werkmap geschreven. Krijgt een tweede run dezelfde runmap en laagnaam (bijvoorbeeld hetzelfde algoritme twee keer binnen één seconde in een model), dan overschrijft die het bestand, en een nog geladen laag van de eerste run leest de nieuwe data. Zie [Bestanden blijven op schijf](concepts.qmd#output-files-on-disk).
+
 ## **V: Welke types geometrieen worden ondersteund?**
 A: De brdr-bibliotheek is in eerste instantie ontwikkeld voor uitlijning van (Multi-)Polygonen op (Multi-)Polygonen. De plugin kan echter ook gebruikt worden met andere input-/referentietypes (punten en lijngeometrieen).
+
+## **V: Mijn resultaat bevat punten, lijnen en polygonen. Waar staan ze?**
+A: brdrQ schrijft één laag per geometrietype, met de naam `<laagnaam>_<type>`. De `RESULT`-output van de tool is die met de hoogste dimensie; de andere lagen zijn geen Processing-outputs, dus een model kan ze niet gebruiken. Zie [Gemengde geometrietypes in het resultaat](concepts.qmd#mixed-geometry-result).
 
 ## **V: Is brdrQ compatibel met zowel QGIS 3 als QGIS 4?**
 A: Ja. De plugin wordt onderhouden voor compatibiliteit met QGIS 3 en QGIS 4. Intern gebruikt ze `qgis.PyQt`-imports en compatibiliteitswrappers voor Qt/API-enumverschillen (bijvoorbeeld layer filter flags en check-state enums).

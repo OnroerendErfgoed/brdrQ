@@ -157,3 +157,21 @@ Naast de lagen in je project schrijven de bulktools hun uitvoerbestanden en logb
 * Kan er niet in de map geschreven worden, dan gebruikt brdrQ een tijdelijke map en toont een waarschuwing. QGIS verwijdert die tijdelijke map bij het afsluiten.
 
 Het logboek van elke run toont de exacte map.
+
+### Bestanden blijven op schijf als `LOAD_OUTPUT_LAYERS` uit staat {#output-files-on-disk}
+
+`LOAD_OUTPUT_LAYERS` bepaalt alleen wat er in het QGIS-project gebeurt. Staat het uit, dan voegen Autocorrectborders en AutoUpdateBorders geen projectlagen toe, vervangen of verwijderen ze er geen, maar schrijven ze nog altijd elke output (`RESULT_`, `DIFF_`, optioneel `CORRECTION_`, ...) naar GeoPackage-bestanden in de werkmap van de run en geven ze die bestanden terug aan Processing.
+
+* De runmap en de laagnamen bevatten allebei het tijdstip van de run (tot op de seconde), dus een gewone run schrijft nieuwe bestanden en raakt de bestanden van een eerdere run niet aan.
+* Een bestand wordt overschreven wanneer een tweede run dezelfde runmap en dezelfde laagnaam krijgt, bijvoorbeeld hetzelfde algoritme twee keer binnen dezelfde seconde gestart (dat kan in een model). Een laag van de eerste run die nog in het project geladen is, leest datzelfde bestand en toont dan de nieuwe data.
+* Met `LOAD_OUTPUT_LAYERS` aan wordt een projectlaag met dezelfde naam als een nieuwe outputlaag vervangen.
+
+## Gemengde geometrietypes in het resultaat {#mixed-geometry-result}
+
+Een GeoPackage-laag bevat één geometrietype. Bevat het resultaat van een run meerdere types (punten, lijnen en polygonen, bijvoorbeeld bij een thematische laag met gemengde geometrieën), dan schrijft brdrQ één laag per type, met de naam `<laagnaam>_<type>`, bijvoorbeeld `RESULT_DIST_..._MultiPolygon` en `RESULT_DIST_..._MultiLineString` (alle geometrieën worden eerst naar hun multi-type omgezet). Het logboek toont een waarschuwing dat het resultaat gesplitst is.
+
+* De gewone `RESULT`-output van de tool is de laag met de **hoogste dimensie** (polygoon, dan lijn, dan punt). Dat is ook de laag waarmee de `CORRECTION_`-laag wordt opgebouwd: objecten waarvan het resultaat een ander geometrietype heeft, behouden daar hun originele geometrie en krijgen de status `to_update`.
+* De andere gesplitste lagen zijn **geen Processing-outputs**. Ze worden alleen aan het project toegevoegd (niet als `LOAD_OUTPUT_LAYERS` uit staat: dan bestaan ze enkel als bestanden in de werkmap) en een model kan ze niet met een volgende stap verbinden.
+* Hetzelfde geldt voor andere outputlagen die op dezelfde manier geschreven worden, zoals de `DIFF_`-lagen, als die meerdere geometrietypes bevatten.
+
+Heb je in een model alle geometrieën nodig, splits de thematische laag dan eerst per geometrietype en voer de tool eenmaal per type uit.
