@@ -88,6 +88,17 @@ What the features are aligned to. See [Reference sources](concepts.qmd#reference
 | `LOCREF` | A layer in your project. Fill in the local reference layer and its unique ID. A layer in another CRS is reprojected on the fly to the CRS of the thematic layer. |
 | an on-the-fly source (GRB, ADPF, cadastral parcels, BRK, OSM) | The reference around the selected feature is downloaded each time you calculate a feature. Needs an internet connection. |
 
+#### Your own WFS references {#wfs-references}
+You can save a WFS service as a reference option of its own:
+
+1. Add the WFS layer to your QGIS project (**Layer > Add Layer > Add WFS Layer**). Use a QGIS authentication configuration if the service needs a login: brdrQ reads the features through the QGIS layer, so the QGIS proxy and authentication settings keep working.
+2. In **Settings**, choose the layer at **WFS layer** (only WFS layers of the project are listed) and its unique ID field at **WFS unique ID**. Give it a name at **WFS reference name** and click **Save as reference**.
+3. The option `WFS - <name>` appears in the reference list, after the built-in options. Select it and click **OK**. It stays available after you restart QGIS (it is stored in your QGIS user profile, not in the project).
+
+Only the features around the selected feature are read from the service. The layer can be removed from the project afterwards: the saved entry keeps its own connection. If the service cannot be reached (or the login is wrong) brdrQ shows a message instead of calculating; the waiting time is the QGIS network timeout (**Settings > Options > Network**).
+
+To remove an entry: choose it at **Saved WFS references** and click **Remove**. The WFS references are only available in the FeatureAligner, not in the Processing tools.
+
 ### Maximal relevant distance (m)
 Default 5 m, at most 100 m. The largest distance for which predictions are calculated: brdrQ calculates every distance from 0 up to this value, and you can look at the result for each of them with the slider.
 

@@ -2130,6 +2130,139 @@ def reference_features_near_geometry(
     return dict_reference
 
 
+
+# --- User-defined WFS references (FeatureAligner only) -----------------------
+# A WFS layer of the QGIS project can be saved as a named reference option.
+# The entries live in the QGIS user settings (they survive a restart) and are
+# appended AFTER the built-in options, so the indexes of ENUM_REFERENCE_OPTIONS
+# (stored in models/settings of the bulk tools) never change.
+PREFIX_WFS_REFERENCE = "WFS"
+USER_WFS_SETTINGS_KEY = "brdrq/user_wfs_references"
+WFS_PROVIDER = "WFS"
+
+
+def user_wfs_option_label(name):
+    """Label of a saved WFS reference in the reference combobox."""
+    return PREFIX_WFS_REFERENCE + " - " + str(name).strip()
+
+
+def get_user_wfs_references():
+    """Saved WFS references: list of dicts with name, source, provider and
+    id_field. Corrupt or incomplete entries are skipped."""
+    raw = QgsSettings().value(USER_WFS_SETTINGS_KEY, "")
+    try:
+        entries = json.loads(raw) if raw else []
+    except (TypeError, ValueError):
+        return []
+    result = []
+    if not isinstance(entries, list):
+        return result
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        if not all(
+            isinstance(entry.get(k), str) and entry.get(k).strip()
+            for k in ("name", "source", "id_field")
+        ):
+            continue
+        result.append(
+            {
+                "name": entry["name"].strip(),
+                "source": entry["source"],
+                "provider": entry.get("provider") or WFS_PROVIDER,
+                "id_field": entry["id_field"],
+            }
+        )
+    return result
+
+
+def _set_user_wfs_references(entries):
+    QgsSettings().setValue(USER_WFS_SETTINGS_KEY, json.dumps(entries))
+
+
+def add_user_wfs_reference(name, source, id_field, provider=WFS_PROVIDER):
+    """Save (or replace, same name) a WFS reference. Returns its option label."""
+    name = str(name or "").strip()
+    if not name:
+        raise ValueError("Please give the WFS reference a name.")
+    if not source:
+        raise ValueError("The WFS layer has no data source.")
+    if not id_field or str(id_field) == "NULL":
+        raise ValueError("Please choose the unique ID field of the WFS layer.")
+    entries = [e for e in get_user_wfs_references() if e["name"] != name]
+    entries.append(
+        {
+            "name": name,
+            "source": source,
+            "provider": provider or WFS_PROVIDER,
+            "id_field": str(id_field),
+        }
+    )
+    _set_user_wfs_references(entries)
+    return user_wfs_option_label(name)
+
+
+def remove_user_wfs_reference(name):
+    """Remove a saved WFS reference by name or option label. Returns True when
+    an entry was removed."""
+    name = str(name or "").strip()
+    entries = get_user_wfs_references()
+    kept = [
+        e
+        for e in entries
+        if e["name"] != name and user_wfs_option_label(e["name"]) != name
+    ]
+    if len(kept) == len(entries):
+        return False
+    _set_user_wfs_references(kept)
+    return True
+
+
+def get_user_wfs_reference_by_label(label):
+    """The saved entry belonging to a reference option label, or None."""
+    for entry in get_user_wfs_references():
+        if user_wfs_option_label(entry["name"]) == label:
+            return entry
+    return None
+
+
+def get_reference_option_labels():
+    """The reference options of the FeatureAligner: the built-in options (same
+    order and indexes as ENUM_REFERENCE_OPTIONS) followed by the saved WFS
+    references. Returns a new list; ENUM_REFERENCE_OPTIONS is not changed."""
+    return list(ENUM_REFERENCE_OPTIONS) + [
+        user_wfs_option_label(e["name"]) for e in get_user_wfs_references()
+    ]
+
+
+def create_user_wfs_layer(entry):
+    """The QGIS WFS layer of a saved reference. It goes through the QGIS WFS
+    provider, so QGIS proxy settings, authentication configurations and the
+    network timeout keep working. Raises QgsProcessingException with a clear
+    message when the service is unreachable or the layer is invalid."""
+    layer = QgsVectorLayer(
+        entry["source"], entry["name"], entry.get("provider") or WFS_PROVIDER
+    )
+    if not layer.isValid():
+        try:
+            provider_error = layer.error().summary()
+        except Exception:
+            provider_error = ""
+        message = (
+            f"The WFS reference '{entry['name']}' could not be loaded (service "
+            "unreachable, authentication failed or layer no longer available)."
+        )
+        if provider_error:
+            message += f" Service message: {provider_error}"
+        raise QgsProcessingException(message)
+    if layer.fields().indexOf(entry["id_field"]) == -1:
+        raise QgsProcessingException(
+            f"The WFS reference '{entry['name']}' has no field "
+            f"'{entry['id_field']}' (the unique ID). Remove the entry and add it again."
+        )
+    return layer
+
+
 def _layers_from_name_or_layer(layer_or_name):
     """A layer object as-is (it may not be in the project), or for a name the
     layer and its geometry-type splits (name_Point, name_Polygon, ...)."""
