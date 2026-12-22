@@ -211,3 +211,113 @@ class TestCorrectionLayerRemoveExisting(unittest.TestCase):
             "CORRECTION_test_331_on", remove_existing=True
         )
         self.assertEqual(after, before - {existing_id})
+
+
+class TestResultLayerState(unittest.TestCase):
+    """brdrq_state and brdrq_original_wkt in the RESULT layer [#212, #215]."""
+
+    @staticmethod
+    def _feature(theme_id, x, evaluation, change, pct, empty=False):
+        from brdr.constants import (
+            EVALUATION_FIELD_NAME,
+            ID_THEME_FIELD_NAME,
+            SYMMETRICAL_AREA_CHANGE,
+            SYMMETRICAL_AREA_PERCENTAGE_CHANGE,
+        )
+
+        geometry = None if empty else {
+            "type": "Polygon",
+            "coordinates": [[[x, 0], [x + 9, 0], [x + 9, 9], [x, 9], [x, 0]]],
+        }
+        return {
+            "type": "Feature",
+            "properties": {
+                ID_THEME_FIELD_NAME: theme_id,
+                SYMMETRICAL_AREA_CHANGE: change,
+                SYMMETRICAL_AREA_PERCENTAGE_CHANGE: pct,
+                EVALUATION_FIELD_NAME: evaluation,
+            },
+            "geometry": geometry,
+        }
+
+    def test_result_state_equals_correction_state(self):
+        import tempfile
+
+        from brdr.constants import ID_THEME_FIELD_NAME
+        from qgis.core import QgsFeature, QgsField, QgsGeometry, QgsVectorLayer
+
+        from ..brdrq_utils import (
+            BRDRQ_ORIGINAL_WKT_FIELDNAME,
+            BRDRQ_STATE_FIELDNAME,
+            add_state_fields_to_result_layer,
+            featurecollection_to_layer,
+            generate_correction_layer,
+            qgs_field_type_string,
+        )
+
+        thematic = QgsVectorLayer("Polygon?crs=EPSG:31370", "thematic", "memory")
+        provider = thematic.dataProvider()
+        provider.addAttributes([QgsField("brdrq_id", qgs_field_type_string())])
+        thematic.updateFields()
+        wkts = {}
+        features = []
+        for i, x in enumerate((0, 20, 40, 60, 80), start=1):
+            feat = QgsFeature(thematic.fields())
+            feat.setAttribute("brdrq_id", str(i))
+            geom = QgsGeometry.fromWkt(
+                f"POLYGON(({x} 0,{x + 9} 0,{x + 9} 9,{x} 9,{x} 0))"
+            )
+            wkts[str(i)] = geom.asWkt()
+            feat.setGeometry(geom)
+            features.append(feat)
+        provider.addFeatures(features)
+
+        collection = {
+            "type": "FeatureCollection",
+            "crs": {
+                "type": "name",
+                "properties": {"name": "urn:ogc:def:crs:EPSG::31370"},
+            },
+            "features": [
+                self._feature("1", 0, "to_check_no_prediction", 0.5, 1.0),
+                self._feature("2", 20, "to_check_no_prediction", 5.0, 20.0),
+                self._feature("3", 40, "no_change", 0.0, 0.0),
+                self._feature("4", 60, "to_check_no_prediction", 0.0, 0.0),
+                self._feature("5", 80, "to_check_no_prediction", 0.5, 1.0, empty=True),
+            ],
+        }
+        # Not removed afterwards (OGR keeps the GeoPackages open, see #327).
+        tempfolder = tempfile.mkdtemp(prefix="brdrq_test_212_")
+        result = featurecollection_to_layer(
+            "result_212", collection, None, True, None, tempfolder,
+            add_to_project=False,
+        )
+        columns_before = result.fields().names()
+        add_state_fields_to_result_layer(result, thematic, "brdrq_id")
+        # appended after the existing columns
+        self.assertEqual(
+            result.fields().names(),
+            columns_before + [BRDRQ_STATE_FIELDNAME, BRDRQ_ORIGINAL_WKT_FIELDNAME],
+        )
+        correction = generate_correction_layer(
+            thematic,
+            result,
+            correction_layer_name="CORRECTION_test_212",
+            id_theme_brdrq_fieldname="brdrq_id",
+            workfolder=tempfolder,
+        )
+        correction_states = {
+            f["brdrq_id"]: f[BRDRQ_STATE_FIELDNAME] for f in correction.getFeatures()
+        }
+        result_states = {}
+        for f in result.getFeatures():
+            theme_id = str(f[ID_THEME_FIELD_NAME])
+            result_states[theme_id] = f[BRDRQ_STATE_FIELDNAME]
+            self.assertEqual(f[BRDRQ_ORIGINAL_WKT_FIELDNAME], wkts[theme_id])
+        self.assertEqual(result_states, correction_states)
+        self.assertEqual(
+            correction_states,
+            {"1": "auto_updated", "2": "to_review", "3": "not_changed",
+             "4": "not_changed", "5": "to_update"},
+        )
+        del correction, result

@@ -773,3 +773,64 @@ class TestReferenceFeaturesNearGeometry(unittest.TestCase):
             reference_features_near_geometry(
                 layer, "ref_id", thematic, self.THEMATIC_CRS, 2
             )
+
+
+class TestClassifyBrdrqStates(unittest.TestCase):
+    """The pure state rules shared by RESULT and CORRECTION [#212]."""
+
+    @staticmethod
+    def _row(id_, evaluation="to_check_no_prediction", pct=0.0, change=0.5,
+             empty=False, stability=None):
+        from brdr.enums import Evaluation
+
+        return {
+            "id": id_,
+            "evaluation": Evaluation(evaluation),
+            "geometry_empty": empty,
+            "stability_available": stability is not None,
+            "stability": stability,
+            "area_change": change,
+            "area_percentage": pct,
+        }
+
+    def test_states_for_polygons(self):
+        from ..brdrq_utils import classify_brdrq_states
+
+        rows = [
+            self._row("a"),
+            self._row("b", pct=10.0),
+            self._row("c", change=0.0),
+            self._row("d", empty=True),
+            self._row("e", evaluation="no_change"),
+            self._row("f", stability=False),
+            self._row("g", stability=True),
+        ]
+        self.assertEqual(
+            classify_brdrq_states(rows, True, 5),
+            ["auto_updated", "to_review", "not_changed", "to_update",
+             "not_changed", "to_update", "auto_updated"],
+        )
+
+    def test_states_for_lines_use_stability(self):
+        from ..brdrq_utils import classify_brdrq_states
+
+        rows = [self._row("a", stability=True), self._row("b", stability=False)]
+        self.assertEqual(
+            classify_brdrq_states(rows, False, 5), ["to_review", "to_update"]
+        )
+
+    def test_several_rows_per_id(self):
+        from ..brdrq_utils import classify_brdrq_states
+
+        rows = [self._row("a"), self._row("a", change=0.0), self._row("b"),
+                self._row("b", empty=True)]
+        # one state per id: several predictions -> to_review, to_update wins
+        self.assertEqual(
+            classify_brdrq_states(rows, True, 5),
+            ["to_review", "to_review", "to_update", "to_update"],
+        )
+        # PREDICTION_STRATEGY=ALL: every row its own state
+        self.assertEqual(
+            classify_brdrq_states(rows, True, 5, per_row=True),
+            ["auto_updated", "not_changed", "auto_updated", "to_update"],
+        )
