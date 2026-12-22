@@ -39,6 +39,7 @@ brdrQ is built on the open-source Python library [`brdr`](https://github.com/Onr
 ## How-to guides
 
 * [Align a thematic layer to a local reference layer](howto-align-local-reference.qmd)
+* [Use brdrQ with an AI agent](ai-agent.qmd)
 
 ## Help
 

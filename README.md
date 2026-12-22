@@ -99,6 +99,15 @@ tools. You can find a link to the docs of each tool/script below.
 
 (Also note that these processing algorithms can also be used inside the QGIS Model Designer to 'chain' processes)
 
+## Use with an AI agent
+
+You can let an AI agent such as Claude Code help you align borders. The `brdr` project ships a Claude Code plugin
+(skills and MCP server, see [brdr issue #409](https://github.com/OnroerendErfgoed/brdr/issues/409) and the
+[brdr Claude Code page](https://onroerenderfgoed.github.io/brdr/claude-code.html), which may not be online yet), and
+brdrQ has its own skill in [`.claude/skills/brdrq-usage`](.claude/skills/brdrq-usage/SKILL.md). The agent works with
+`brdr` in its own `uvx` environment and never installs packages into the QGIS Python. See
+[Use with an AI agent](docs/ai-agent.qmd).
+
 ## Motivation & citation
 
 The plugin uses `brdr`, a python-package to align thematic borders to reference borders.

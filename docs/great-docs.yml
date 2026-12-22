@@ -69,6 +69,8 @@ quarto:
           menu:
             - text: Align to local reference
               href: howto-align-local-reference.qmd
+            - text: Use with an AI agent
+              href: ai-agent.qmd
         - text: Output attributes
           href: output-attributes.qmd
         - text: Q & A
@@ -98,6 +100,7 @@ site_root:
     - autoupdateborders.md
     - copygeometries.md
     - howto-align-local-reference.qmd
+    - ai-agent.qmd
     - output-attributes.qmd
     - qa.qmd
   files:

@@ -19,6 +19,9 @@ Guidance for coding agents (and humans) working on brdrQ, the QGIS plugin around
     added there**, otherwise it is missing from the released plugin (CI also lints only these files).
   - `i18n/`: translations (`brdrQ_nl`, `brdrQ_en`).
   - `test/`: pytest tests (they need PyQGIS, see below).
+- `.claude/skills/brdrq-usage/SKILL.md`: agent skill for QGIS users who work with brdrQ (brdrQ vs brdr, tool choice,
+  CRS, output fields). Keep it in line with the docs when tools or output fields change; the brdr skills
+  (`brdr-usage`, `brdr-mcp-ops`) live in the brdr repository.
 - `docs/`: documentation site built with [great-docs](https://posit-dev.github.io/great-docs/) (docs-only, no API reference), English with a Dutch copy in `docs/nl/`.
   Configuration, navbar and theme in `docs/great-docs.yml`, styling in `docs/static/`. Build locally as described in `docs/README.md`
   (needs Quarto >= 1.9.18 and a venv outside the QGIS Python). `docs/_site/` and `docs/_quarto/` are generated: do not commit them.
