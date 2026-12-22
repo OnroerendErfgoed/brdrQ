@@ -1,5 +1,6 @@
 # v1.2.0
 
+- FeatureAligner: a WFS layer of your QGIS project can be saved in the Settings as a named reference option (`WFS - <name>`); it is stored in your QGIS profile, appears in the reference list after the built-in options and can be removed again. The features are read through the QGIS WFS layer (QGIS proxy and authentication keep working), only around the selected feature; an unreachable service gives a clear message [#268]
 - Fixed: Autocorrectborders: with `ADD_ATTRIBUTES` the original columns in the RESULT and DIFF layers keep the field order of the thematic layer (they were sorted alphabetically); the brdr_* columns follow them [#211]
 - Docs: installation troubleshooting for 'packages do not match the hashes' (EN + NL) [#333]
 - Fixed: Autocorrectborders/AutoUpdateBorders: when the result contains several geometry types (e.g. polygons and lines), `OUTPUT_RESULT` was empty and the CORRECTION layer was not created; now the polygon (highest-dimension) result layer is used, a warning explains the split, and features with another result geometry type are marked to update in the CORRECTION layer [#327]

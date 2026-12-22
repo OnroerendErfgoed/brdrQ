@@ -773,3 +773,105 @@ class TestReferenceFeaturesNearGeometry(unittest.TestCase):
             reference_features_near_geometry(
                 layer, "ref_id", thematic, self.THEMATIC_CRS, 2
             )
+
+
+class _FakeSettings:
+    """In-memory QgsSettings: the tests must not touch the user's real settings."""
+
+    store = {}
+
+    def value(self, key, default=None):
+        return self.store.get(key, default)
+
+    def setValue(self, key, value):
+        self.store[key] = value
+
+
+class TestUserWfsReferences(unittest.TestCase):
+    def setUp(self):
+        _FakeSettings.store = {}
+        patcher = mock.patch.object(self._utils(), "QgsSettings", _FakeSettings)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _utils(self):
+        from .. import brdrq_utils
+
+        return brdrq_utils
+
+    def test_builtin_option_indexes_do_not_change(self):
+        u = self._utils()
+        before = list(u.ENUM_REFERENCE_OPTIONS)
+        u.add_user_wfs_reference("Parcels", "url='http://x'", "gml_id")
+        u.add_user_wfs_reference("Roads", "url='http://y'", "fid")
+        labels = u.get_reference_option_labels()
+        self.assertEqual(labels[: len(before)], before)
+        self.assertEqual(u.ENUM_REFERENCE_OPTIONS, before)
+        self.assertEqual(list(u.DICT_REFERENCE_OPTIONS.keys()), before)
+        self.assertEqual(labels[len(before):], ["WFS - Parcels", "WFS - Roads"])
+        self.assertTrue(labels[0].startswith(u.PREFIX_LOCAL_LAYER))
+
+    def test_roundtrip_persists_and_replaces_same_name(self):
+        u = self._utils()
+        u.add_user_wfs_reference("A", "src1", "id")
+        u.add_user_wfs_reference("A", "src2", "id2")
+        entries = u.get_user_wfs_references()
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["source"], "src2")
+        self.assertEqual(entries[0]["id_field"], "id2")
+        self.assertEqual(entries[0]["provider"], "WFS")
+        self.assertEqual(
+            u.get_user_wfs_reference_by_label("WFS - A")["name"], "A"
+        )
+        self.assertIsNone(u.get_user_wfs_reference_by_label("WFS - B"))
+
+    def test_remove(self):
+        u = self._utils()
+        u.add_user_wfs_reference("A", "src", "id")
+        u.add_user_wfs_reference("B", "src", "id")
+        self.assertTrue(u.remove_user_wfs_reference("A"))
+        self.assertTrue(u.remove_user_wfs_reference("WFS - B"))
+        self.assertFalse(u.remove_user_wfs_reference("A"))
+        self.assertEqual(u.get_user_wfs_references(), [])
+
+    def test_invalid_input_refused(self):
+        u = self._utils()
+        with self.assertRaises(ValueError):
+            u.add_user_wfs_reference("  ", "src", "id")
+        with self.assertRaises(ValueError):
+            u.add_user_wfs_reference("A", "", "id")
+        with self.assertRaises(ValueError):
+            u.add_user_wfs_reference("A", "src", "NULL")
+        self.assertEqual(u.get_user_wfs_references(), [])
+
+    def test_corrupt_settings_give_empty_list(self):
+        u = self._utils()
+        _FakeSettings.store[u.USER_WFS_SETTINGS_KEY] = "{not json"
+        self.assertEqual(u.get_user_wfs_references(), [])
+        _FakeSettings.store[u.USER_WFS_SETTINGS_KEY] = '[{"name": "x"}, 5]'
+        self.assertEqual(u.get_user_wfs_references(), [])
+
+    def test_unreachable_service_gives_clear_message(self):
+        from qgis.core import QgsProcessingException
+
+        u = self._utils()
+        entry = {
+            "name": "Offline",
+            "source": "pagingEnabled='disabled' typename='x:y' url='http://127.0.0.1:9/wfs' version='auto'",
+            "provider": "WFS",
+            "id_field": "gml_id",
+        }
+        with self.assertRaises(QgsProcessingException) as ctx:
+            u.create_user_wfs_layer(entry)
+        self.assertIn("WFS reference 'Offline' could not be loaded", str(ctx.exception))
+
+    def test_missing_id_field_gives_clear_message(self):
+        from qgis.core import QgsProcessingException, QgsVectorLayer
+
+        u = self._utils()
+        memory = QgsVectorLayer("Polygon?crs=EPSG:31370&field=a:string", "m", "memory")
+        entry = {"name": "M", "source": "x", "provider": "memory", "id_field": "nope"}
+        with mock.patch.object(u, "QgsVectorLayer", return_value=memory):
+            with self.assertRaises(QgsProcessingException) as ctx:
+                u.create_user_wfs_layer(entry)
+        self.assertIn("has no field 'nope'", str(ctx.exception))

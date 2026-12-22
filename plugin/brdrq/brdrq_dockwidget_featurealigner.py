@@ -77,6 +77,9 @@ from .brdrq_utils import (
     BE_TYPES,
     Processor,
     reference_features_near_geometry,
+    create_user_wfs_layer,
+    get_user_wfs_reference_by_label,
+    WFS_PROVIDER,
 )
 from .qt_compat import (
     map_layer_filter_line,
@@ -1669,8 +1672,29 @@ class brdrQDockWidgetFeatureAligner(
             return None
         self.progressBar.setValue(25)
         # Load reference data for the on-the fly reference versions
-        reference_choice_id = DICT_REFERENCE_OPTIONS[self.reference_choice]
-        if self.reference_choice in GRB_TYPES:
+        reference_choice_id = DICT_REFERENCE_OPTIONS.get(self.reference_choice)
+        wfs_entry = get_user_wfs_reference_by_label(self.reference_choice)
+        if wfs_entry is not None:
+            # Saved WFS reference: read through the QGIS WFS layer (proxy and
+            # authentication of QGIS keep working), only near the feature.
+            try:
+                wfs_layer = self._get_user_wfs_layer(wfs_entry)
+                dict_reference = reference_features_near_geometry(
+                    wfs_layer,
+                    wfs_entry["id_field"],
+                    feat.geometry(),
+                    self.crs,
+                    2 * self.maximum / 100,
+                )
+            except Exception as e:
+                self._show_warning("Reference", str(e))
+                return None
+            self.aligner.load_reference_data(DictLoader(dict_reference))
+            self.aligner.name_reference_id = wfs_entry["id_field"]
+            self.aligner.reference_data.source["source"] = WFS_PROVIDER
+            self.aligner.reference_data.source["source_url"] = wfs_entry["source"]
+            self.aligner.reference_data.source[VERSION_DATE] = "unknown"
+        elif self.reference_choice in GRB_TYPES:
             try:
                 self.aligner.load_reference_data(
                     self._with_search_buffer(
@@ -1940,6 +1964,17 @@ class brdrQDockWidgetFeatureAligner(
         finally:
             self._suppress_feature_activation = False
         return
+
+    def _get_user_wfs_layer(self, entry):
+        """The QGIS layer of a saved WFS reference, created once per source and
+        reused (creating it asks the service for its capabilities)."""
+        cache = self.__dict__.setdefault("_user_wfs_layers", {})
+        key = (entry["source"], entry["id_field"])
+        layer = cache.get(key)
+        if layer is None or not layer.isValid():
+            layer = create_user_wfs_layer(entry)
+            cache[key] = layer
+        return layer
 
     def add_reference_label(self):
         # label for referencelayer
