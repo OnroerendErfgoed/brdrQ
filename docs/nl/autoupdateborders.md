@@ -130,6 +130,8 @@ Met `LOAD_OUTPUT_LAYERS=True` genereert het script een groep in de QGIS-lagenlij
 
 Met `LOAD_OUTPUT_LAYERS=False` worden dezelfde outputs gemaakt en aan QGIS Processing teruggegeven, maar niet automatisch in het project geladen. Dit is nuttig wanneer AutoUpdateBorders een tussenstap is in Model Designer.
 
+Met `LOAD_OUTPUT_LAYERS=False` worden de uitvoerbestanden nog altijd naar de werkmap geschreven (en kunnen daar bestanden overschrijven), zie [Bestanden blijven op schijf](concepts.qmd#output-files-on-disk). Bevat het resultaat meerdere geometrietypes, dan wordt het gesplitst in één laag per type; de `RESULT`-output is de laag met de hoogste dimensie, zie [Gemengde geometrietypes in het resultaat](concepts.qmd#mixed-geometry-result).
+
 De belangrijkste outputlagen zijn:
 
 * `<GRB-type>_...` (bijvoorbeeld `ADP_...`): de actuele GRB-referentielaag voor het gebied van je data (voor weergave een tweede keer gedownload). Alleen toegevoegd met `LOAD_OUTPUT_LAYERS=True`.
@@ -138,12 +140,17 @@ De belangrijkste outputlagen zijn:
 * `brdrQ_DIFF_PLUS_...`: verschillen (+).
 * `brdrQ_DIFF_MIN_...`: verschillen (-).
 * optioneel `CORRECTION_...`: workflowlaag op basis van de thematische laag, met aangepaste geometrieen en `brdrq_state` voor review.
+* optioneel `NOT_CHANGED_...`: de objecten die niet veranderd zijn, zie hieronder.
 
 AutoUpdateBorders voegt **altijd** het veld `brdr_metadata` toe aan de resultaten (er is geen optie om het uit te zetten). Het bevat de datum van de GRB-versie waarop elk object werd uitgelijnd, zodat de volgende run het kan gebruiken als [brdr_metadata-veld](#brdr_metadata-veld) en alleen de objecten bijwerkt waar het GRB sindsdien veranderde. Behoud dit veld wanneer je de resultaten in je eigen data overneemt. Zie [Metadata](concepts.qmd#metadata-brdr_metadata).
 
 De `brdrQ_RESULT_`- en `brdrQ_DIFF_`-lagen zijn de primaire tooloutput. Je kan die rechtstreeks gebruiken zonder iets met de `CORRECTION_`-laag te doen.
 
 De `CORRECTION_`-laag wordt alleen aangemaakt wanneer `GENERATE_CORRECTION_LAYER=True` en de output een gekozen resultaat per feature bevat. Gebruik `PREDICTION_STRATEGY=ALL` voor analyse van ambiguiteit. In die modus wordt geen `CORRECTION_`-laag aangemaakt omdat de output alle kandidaatvoorspellingen bevat in plaats van een reviewbaar updatevoorstel per feature.
+
+### NOT_CHANGED-laag (optioneel)
+
+Met `GENERATE_NOT_CHANGED_LAYER=True` (geavanceerde parameter, standaard uit) voegt de tool een laag `NOT_CHANGED_...` toe met de objecten van je thematische laag die volgens het actuele GRB niet veranderd zijn. Dat zijn de objecten met `brdrq_state = not_changed`, plus de objecten die niet geraakt worden door GRB-wijzigingen (`brdr_evaluation = not_evaluated`). De objecten behouden hun **originele** attributen en geometrie, zodat je met de laag ziet welke delen van je data nog up-to-date zijn. Als er niets veranderd is in het GRB, zitten alle invoerobjecten in deze laag. De log toont hoeveel objecten onveranderd en hoeveel veranderd zijn. Met `LOAD_OUTPUT_LAYERS=False` wordt de laag teruggegeven als output `OUTPUT_NOT_CHANGED`, maar niet in het project geladen. Met de optie uit zijn de outputs zoals voorheen.
 
 ## Workflowkeuzes
 

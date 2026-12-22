@@ -92,6 +92,8 @@ from .brdrq_utils import (
     read_setting,
     get_valid_layer,
     generate_correction_layer,
+    generate_not_changed_layer,
+    not_changed_summary_message,
     add_state_fields_to_result_layer,
     BRDRQ_STATE_FIELDNAME,
     set_layer_visibility,
@@ -126,6 +128,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
     FULL_REFERENCE_STRATEGY = None
     GENERATE_CORRECTION_LAYER = None
     LOAD_OUTPUT_LAYERS = None
+    GENERATE_NOT_CHANGED_LAYER = None
     LOG_INFO = None
     METADATA_FIELDNAME = None
 
@@ -147,6 +150,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
     LAYER_RESULT_DIFF_MIN = (
         PREFIX + "DIFF_MIN"  # parameter that holds the TOC layername of the resulting diff_min
     )
+    LAYER_NOT_CHANGED = "NOT_CHANGED"  # TOC layername of the optional not_changed layer
     LAYER_CORRECTION = (
         "CORRECTION"  # parameter that holds the TOC layername of the correction_layer
     )
@@ -171,6 +175,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         SettingSpec("default_load_output_layers", "LOAD_OUTPUT_LAYERS", "default_load_output_layers", True),
         SettingSpec("default_metadata_field", "METADATA_FIELD", "default_metadata_field", BASE_METADATA_FIELD_NAME),
         SettingSpec("default_extra_logging", "LOG_INFO", "default_extra_logging", False),
+        SettingSpec("default_generate_not_changed_layer", "GENERATE_NOT_CHANGED_LAYER", "default_generate_not_changed_layer", False),
     )
 
     def flags(self):
@@ -399,6 +404,18 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             default_value=self.default_extra_logging,
             advanced=True,
         )
+        add_boolean_parameter(
+            algorithm=self,
+            name="GENERATE_NOT_CHANGED_LAYER",
+            description="Generate NOT_CHANGED layer",
+            help_text=(
+                "Creates an extra layer with the features of the thematic layer "
+                "whose state is not_changed, with their original attributes and "
+                "geometry. Features that are not affected by GRB changes are included."
+            ),
+            default_value=self.default_generate_not_changed_layer,
+            advanced=True,
+        )
 
         # OUTPUT
 
@@ -409,6 +426,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             layer_result_diff_plus=self.LAYER_RESULT_DIFF_PLUS,
             layer_result_diff_min=self.LAYER_RESULT_DIFF_MIN,
             layer_correction=self.LAYER_CORRECTION,
+            layer_not_changed=self.LAYER_NOT_CHANGED,
         )
 
     def processAlgorithm(self, parameters, context, feedback):
@@ -651,7 +669,29 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                 "No correction layer generated when predictions with predictionStrategy ALL is activated"
             )
 
-        for layer in [result, result_diff, result_diff_plus, result_diff_min, correction_layer]:
+        not_changed_layer = None
+        if self.GENERATE_NOT_CHANGED_LAYER:
+            try:
+                not_changed_layer, n_not_changed, n_thematic = generate_not_changed_layer(
+                    thematic,
+                    result,
+                    self.ID_THEME_BRDRQ_FIELDNAME,
+                    "NOT_CHANGED" + self.SUFFIX,
+                    self.WORKFOLDER,
+                    review_percentage=self.REVIEW_PERCENTAGE,
+                    per_row=(self.PREDICTION_STRATEGY == PredictionStrategy.ALL),
+                    include_not_evaluated=True,
+                    remove_existing=self.LOAD_OUTPUT_LAYERS,
+                )
+                feedback.pushInfo(not_changed_summary_message(n_not_changed, n_thematic))
+                if self.LOAD_OUTPUT_LAYERS:
+                    QgsProject.instance().addMapLayer(not_changed_layer)
+                    set_layer_visibility(not_changed_layer, False)
+                    move_to_group(not_changed_layer, self.GROUP_LAYER)
+            except Exception as e:
+                feedback.pushWarning(f"problem generating NOT_CHANGED layer: {str(e)}")
+
+        for layer in [result, result_diff, result_diff_plus, result_diff_min, correction_layer, not_changed_layer]:
             if layer is not None:
                 layer.reload()
                 layer.triggerRepaint()
@@ -676,6 +716,15 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             ),
             "OUTPUT_CORRECTION": processing_output_value(
                 correction_layer, self.LOAD_OUTPUT_LAYERS
+            ),
+            **(
+                {
+                    "OUTPUT_NOT_CHANGED": processing_output_value(
+                        not_changed_layer, self.LOAD_OUTPUT_LAYERS
+                    )
+                }
+                if self.GENERATE_NOT_CHANGED_LAYER
+                else {}
             ),
         }
 
@@ -788,6 +837,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         ]
         self.GENERATE_CORRECTION_LAYER = self.default_generate_correction_layer
         self.LOAD_OUTPUT_LAYERS = self.default_load_output_layers
+        self.GENERATE_NOT_CHANGED_LAYER = self.default_generate_not_changed_layer
 
         ref = GRB_TYPES[self.default_reference]
         self.GRB_TYPE, layer_reference_name, ref_suffix = get_reference_params(

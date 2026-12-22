@@ -157,3 +157,21 @@ Besides the layers in your project, the bulk tools write their output files and 
 * When the folder cannot be written to, brdrQ uses a temporary folder and shows a warning. QGIS removes that temporary folder when it closes.
 
 The log of every run shows the exact folder.
+
+### Files stay on disk when `LOAD_OUTPUT_LAYERS` is off {#output-files-on-disk}
+
+`LOAD_OUTPUT_LAYERS` only controls the QGIS project. With it off, Autocorrectborders and AutoUpdateBorders do not add, replace or remove any project layer, but they still write every output (`RESULT_`, `DIFF_`, optional `CORRECTION_`, ...) to GeoPackage files in the work folder of the run and return those files to Processing.
+
+* The run folder and the layer names both contain the time of the run (to the second), so a normal run writes new files and never touches the files of an earlier run.
+* A file is overwritten when a second run gets the same run folder and the same layer name, for example the same algorithm started twice within one second (as can happen in a model). A layer from the first run that is still loaded in the project reads the same file, so it then shows the new data.
+* With `LOAD_OUTPUT_LAYERS` on, a project layer with the same name as a new output layer is replaced.
+
+## Mixed geometry types in the result {#mixed-geometry-result}
+
+A GeoPackage layer holds one geometry type. When the result of a run contains several types (points, lines and polygons, for example a thematic layer with mixed geometries), brdrQ writes one layer per type, named `<layer name>_<type>`, for example `RESULT_DIST_..._MultiPolygon` and `RESULT_DIST_..._MultiLineString` (all geometries are converted to their multi-type first). The log shows a warning that the result is split.
+
+* The normal `RESULT` output of the tool is the layer with the **highest dimension** (polygon, then line, then point). It is also the layer used to build the `CORRECTION_` layer: features whose result has another geometry type keep their original geometry there and are marked `to_update`.
+* The other split layers are **not Processing outputs**. They are only added to the project (not with `LOAD_OUTPUT_LAYERS` off, then they only exist as files in the work folder) and a model cannot connect them to a next step.
+* The same applies to other output layers written the same way, such as the `DIFF_` layers, when they contain several geometry types.
+
+When you need all geometries in a model, split the thematic layer by geometry type first and run the tool once per type.

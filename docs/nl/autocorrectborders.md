@@ -230,6 +230,8 @@ Met `LOAD_OUTPUT_LAYERS=True` genereert het script een groep in de QGIS-lagenlij
 
 Met `LOAD_OUTPUT_LAYERS=False` worden dezelfde outputs gemaakt en aan QGIS Processing teruggegeven, maar niet automatisch in het project geladen. Dit is nuttig wanneer Autocorrectborders een tussenstap is in Model Designer.
 
+Met `LOAD_OUTPUT_LAYERS=False` worden de uitvoerbestanden nog altijd naar de werkmap geschreven (en kunnen daar bestanden overschrijven), zie [Bestanden blijven op schijf](concepts.qmd#output-files-on-disk). Bevat het resultaat meerdere geometrietypes, dan wordt het gesplitst in één laag per type; de `RESULT`-output is de laag met de hoogste dimensie, zie [Gemengde geometrietypes in het resultaat](concepts.qmd#mixed-geometry-result).
+
 De belangrijkste outputlagen zijn:
 
 * `RESULT_DIST_...`: resulterende geometrieen na uitlijning.
@@ -243,6 +245,10 @@ De belangrijkste outputlagen zijn:
 De `RESULT_`- en `DIFF_`-lagen zijn de primaire tooloutput. Je kan die rechtstreeks gebruiken in je eigen workflow zonder iets met de `CORRECTION_`-laag te doen.
 
 De `CORRECTION_`-laag wordt alleen aangemaakt wanneer `GENERATE_CORRECTION_LAYER=True` en de output een gekozen resultaat per feature bevat. Wanneer je `PREDICTIONS=PREDICTIONS` combineert met `Prediction Strategy=ALL`, wordt er geen `CORRECTION_`-laag aangemaakt omdat die instelling bedoeld is om alle kandidaatvoorspellingen te analyseren.
+
+### NOT_CHANGED-laag (optioneel)
+
+Met `GENERATE_NOT_CHANGED_LAYER=True` (geavanceerde parameter, standaard uit) voegt de tool een laag `NOT_CHANGED_...` toe met de objecten van je thematische laag waarvan `brdrq_state` gelijk is aan `not_changed`, met hun **originele** attributen en geometrie. De log toont hoeveel objecten onveranderd en hoeveel veranderd zijn. Met `LOAD_OUTPUT_LAYERS=False` wordt de laag teruggegeven als output `OUTPUT_NOT_CHANGED`, maar niet in het project geladen. Met de optie uit zijn de outputs zoals voorheen.
 
 <img src="../figures/output.png" width="100%" />
 

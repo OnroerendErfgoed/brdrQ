@@ -133,6 +133,7 @@ Beide velden zijn de laatste twee kolommen van de `RESULT_`-laag (ook als `Gener
 ## Tips voor het gebruik van de velden
 
 * **Werklijst**: filter in de `CORRECTION_`-laag op `"brdrq_state" IN ('to_review', 'to_update')` en open de objecten één voor één in FeatureAligner.
+* **Objecten die niet veranderd zijn**: zet `GENERATE_NOT_CHANGED_LAYER` aan voor een `NOT_CHANGED_`-laag met de thematische objecten waarvan `brdrq_state` gelijk is aan `not_changed` (in de GRB Updater ook de objecten die niet geraakt worden door GRB-wijzigingen), met hun originele attributen en geometrie. Ze heeft geen brdr-velden: het is een deel van je eigen laag.
 * **Grootste veranderingen eerst**: sorteer `RESULT_` op `brdr_sym_diff_area_index` (aflopend).
 * **Steekproef van automatische resultaten**: neem een willekeurige steekproef van `auto_updated`-objecten met een lage `brdr_prediction_score` of `brdr_full_actual = false`.
 * **Rapportering**: de `DIFF_PLUS_`- en `DIFF_MIN_`-lagen met `brdr_area` geven per object hoeveel oppervlakte erbij kwam en wegviel.

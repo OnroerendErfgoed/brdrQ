@@ -234,6 +234,8 @@ With `LOAD_OUTPUT_LAYERS=True`, the script generates a group in the QGIS layer t
 
 With `LOAD_OUTPUT_LAYERS=False`, the same outputs are created and returned to QGIS Processing, but they are not automatically loaded into the project. This is useful when Autocorrectborders is an intermediate step in Model Designer.
 
+With `LOAD_OUTPUT_LAYERS=False` the output files are still written to (and can overwrite files in) the work folder, see [Files stay on disk](concepts.qmd#output-files-on-disk). When the result contains several geometry types, it is split into one layer per type; the `RESULT` output is the layer with the highest dimension, see [Mixed geometry types in the result](concepts.qmd#mixed-geometry-result).
+
 The main output layers are:
 
 * `RESULT_DIST_...`: resulting geometries after alignment.
@@ -247,6 +249,10 @@ The main output layers are:
 The `RESULT_` and `DIFF_` layers are the primary tool output. You can use them directly in your own workflow without doing anything with the `CORRECTION_` layer.
 
 The `CORRECTION_` layer is only generated when `GENERATE_CORRECTION_LAYER=True` and the output represents one selected result per feature. When `PREDICTIONS=PREDICTIONS` is combined with `Prediction Strategy=ALL`, no `CORRECTION_` layer is generated because that setting is meant to analyze all candidate predictions.
+
+### NOT_CHANGED layer (optional)
+
+With `GENERATE_NOT_CHANGED_LAYER=True` (advanced parameter, off by default) the tool adds a layer `NOT_CHANGED_...` with the features of your thematic layer whose `brdrq_state` is `not_changed`, with their **original** attributes and geometry. The log shows how many features are unchanged and how many changed. With `LOAD_OUTPUT_LAYERS=False` the layer is returned as output `OUTPUT_NOT_CHANGED` but not loaded in the project. With the option off, the outputs are the same as before.
 
 <img src="./figures/output.png" width="100%" />
 

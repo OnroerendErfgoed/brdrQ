@@ -2,7 +2,7 @@ import os
 import unittest
 
 import processing
-from brdr.constants import METADATA_FIELD_NAME
+from brdr.constants import EVALUATION_FIELD_NAME, METADATA_FIELD_NAME
 from processing.core.Processing import Processing
 from qgis.core import QgsMapLayer
 from qgis.core import QgsProcessingFeatureSourceDefinition
@@ -119,6 +119,68 @@ class TestAutoUpdateBorders(unittest.TestCase):
             layer = output[output_name]
             assert isinstance(layer,QgsVectorLayer)
             assert layer.featureCount()==featurecount
+
+    def test_autoupdateborders_not_changed_layer(self):
+        """GENERATE_NOT_CHANGED_LAYER: NOT_CHANGED holds the unchanged and not evaluated features [#228]."""
+        foldername = QgsProcessingParameterFolderDestination(name="brdrQ").generateTemporaryDestination()
+
+        path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")
+        themelayername = "themelayer_test"
+        layer_theme = QgsVectorLayer(path, themelayername)
+        QgsProject.instance().addMapLayer(layer_theme)
+        parameters = {
+            "INPUT_THEMATIC": themelayername,
+            "COMBOBOX_ID_THEME": "theme_identifier",
+            "ENUM_REFERENCE": 0,
+            "METADATA_FIELD": "",
+            "RELEVANT_DISTANCE": 5,
+            "WORK_FOLDER": foldername,
+            "REVIEW_PERCENTAGE": 10,
+            "GENERATE_CORRECTION_LAYER": False,
+            "LOG_INFO": False,
+        }
+        # off (default): outputs unchanged
+        output = run_processing_or_skip(
+            "brdrqprovider:brdrqautoupdateborders", dict(parameters)
+        )
+        assert "OUTPUT_NOT_CHANGED" not in output
+        assert not QgsProject.instance().mapLayersByName("NOT_CHANGED")
+
+        output = run_processing_or_skip(
+            "brdrqprovider:brdrqautoupdateborders",
+            dict(parameters, GENERATE_NOT_CHANGED_LAYER=True),
+        )
+        assert len(output) == 6
+        result = output["OUTPUT_RESULT"]
+        not_changed = output["OUTPUT_NOT_CHANGED"]
+        assert isinstance(not_changed, QgsVectorLayer)
+        expected = {
+            f["theme_identifier"]
+            for f in result.getFeatures()
+            if f["brdrq_state"] == "not_changed" or f[EVALUATION_FIELD_NAME] == "not_evaluated"
+        }
+        original = {f["theme_identifier"]: f for f in layer_theme.getFeatures()}
+        assert {f["theme_identifier"] for f in not_changed.getFeatures()} == expected
+        for feat in not_changed.getFeatures():
+            orig = original[feat["theme_identifier"]]
+            assert feat.geometry().equals(orig.geometry())
+            for name in layer_theme.fields().names():
+                assert feat[name] == orig[name]
+
+        # Run again on the updated geometries: nothing changed any more, so
+        # every input feature is in NOT_CHANGED.
+        updated = QgsVectorLayer(result.source(), "updated_theme", "ogr")
+        QgsProject.instance().addMapLayer(updated)
+        output = run_processing_or_skip(
+            "brdrqprovider:brdrqautoupdateborders",
+            dict(
+                parameters,
+                INPUT_THEMATIC="updated_theme",
+                GENERATE_NOT_CHANGED_LAYER=True,
+            ),
+        )
+        assert updated.featureCount() > 0
+        assert output["OUTPUT_NOT_CHANGED"].featureCount() == updated.featureCount()
 
     def test_autoupdateborders_selection(self):
 
