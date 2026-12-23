@@ -75,6 +75,7 @@ from .brdrq_algorithm_common import (
     build_aligner,
     build_processor,
     get_log_feedback,
+    BrdrWarningCollector,
     get_prediction_strategy_options,
     prediction_distances,
     validate_relevant_distance,
@@ -659,6 +660,10 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         )
         if self.LOG_INFO and log_info is not None and hasattr(log_info, "log_path"):
             feedback.pushInfo(f"Extra brdr log written to: {log_info.log_path}")
+        # brdr always gets a feedback object, so its warnings (e.g. Z/M values
+        # dropped while loading) are collected and shown as one aggregated
+        # warning per kind; the extra log (LOG_INFO) stays optional [#364].
+        warning_collector = BrdrWarningCollector(log_info)
         try:
             processor = build_processor(
                 processor_enum=self.PROCESSOR,
@@ -670,7 +675,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                 get_processor_by_id_fn=get_processor_by_id,
             )
             aligner = build_aligner(
-                feedback=log_info,
+                feedback=warning_collector,
                 crs=self.CRS,
                 processor=processor,
                 log_metadata=self.ADD_METADATA,
@@ -781,6 +786,8 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             raise
         except Exception as e:
             raise QgsProcessingException(str(e))
+        finally:
+            warning_collector.emit(feedback)
         if "result" not in fcs:
             feedback.pushInfo("No results found")
             feedback.pushInfo("END")

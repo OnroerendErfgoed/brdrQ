@@ -119,7 +119,7 @@ Default on. Creates the `CORRECTION_` layer: a copy of your layer with the updat
 Default on. Switch it off in Model Designer when the outputs go to a next step and should not appear in the layer panel.
 
 ### Write extra logging (from brdr-log)
-Default off. Writes the detailed brdr log to a file in the work folder, to find out why a feature was (not) updated.
+Default off. Writes the detailed brdr log to a file in the work folder, to find out why a feature was (not) updated. With this setting off, warnings of brdr (for example Z/M values that were dropped) are still shown in the log tab, summarised as one warning per kind.
 
 ## Recommended Presets
 - **Stable Production Update**: `PREDICTION_STRATEGY=BEST`, `FULL_REFERENCE_STRATEGY=PREFER_FULL_REFERENCE`, `Relevant Distance=3-5`.

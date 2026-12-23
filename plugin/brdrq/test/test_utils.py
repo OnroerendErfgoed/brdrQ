@@ -1643,3 +1643,119 @@ class TestMetadataRoundTrip(unittest.TestCase):
         self.assertEqual(json.loads(metadata_to_field_value(data)), data)
         self.assertEqual(metadata_to_field_value('{"a": 1}'), '{"a": 1}')
 
+
+
+class _RecordingFeedback:
+    def __init__(self):
+        self.infos = []
+        self.warnings = []
+
+    def pushInfo(self, text):
+        self.infos.append(text)
+
+    def pushWarning(self, text):
+        self.warnings.append(text)
+
+
+class TestBrdrWarningCollector(unittest.TestCase):
+    ZM = (
+        "Z values dropped during loading: brdr works in 2D and its output is "
+        "always 2D (%d of 10 geometries had Z values, 0 had M values)."
+    )
+
+    def test_classify(self):
+        from ..brdrq_algorithm_common import classify_brdr_warning
+
+        self.assertEqual(classify_brdr_warning(self.ZM % 3), "zm_dropped")
+        self.assertEqual(
+            classify_brdr_warning(
+                "Feature 'a' during loading: repaired Polygon to valid MultiPolygon; "
+                "discarded nonmatching component types: none"
+            ),
+            "repaired",
+        )
+        self.assertEqual(
+            classify_brdr_warning("Invalid geometry for feature 'a': boom"),
+            "invalid_geometry",
+        )
+        self.assertIsNone(classify_brdr_warning("Aligner initialized"))
+        self.assertIsNone(classify_brdr_warning("GRB downloaded: GRBType.ADP"))
+
+    def test_aggregates_per_kind(self):
+        from ..brdrq_algorithm_common import BrdrWarningCollector
+
+        collector = BrdrWarningCollector()
+        for n in range(1, 6):
+            collector.pushInfo(self.ZM % n)
+        collector.pushInfo("Aligner initialized")
+        collector.pushInfo("Invalid geometry for feature 'x': boom")
+
+        feedback = _RecordingFeedback()
+        messages = collector.emit(feedback)
+        # One message per kind, no message per feature, info is not a warning.
+        self.assertEqual(len(messages), 2)
+        self.assertEqual(feedback.warnings, messages)
+        self.assertEqual(feedback.infos, [])
+        zm = messages[0]
+        self.assertIn("Z/M values", zm)
+        self.assertIn("5 message(s)", zm)
+        self.assertIn("(+2 more)", zm)
+        self.assertEqual(zm.count("values dropped during"), 3)
+        self.assertIn("1 message(s)", messages[1])
+        # Emitting twice does not repeat the warnings.
+        self.assertEqual(collector.emit(feedback), [])
+        self.assertEqual(len(feedback.warnings), 2)
+
+    def test_no_warnings_no_messages(self):
+        from ..brdrq_algorithm_common import BrdrWarningCollector
+
+        collector = BrdrWarningCollector()
+        collector.pushInfo("Aligner initialized")
+        feedback = _RecordingFeedback()
+        self.assertEqual(collector.emit(feedback), [])
+        self.assertEqual(feedback.warnings, [])
+
+    def test_sink_gets_all_messages_and_push_warning(self):
+        from ..brdrq_algorithm_common import BrdrWarningCollector
+
+        sink = _RecordingFeedback()
+        collector = BrdrWarningCollector(sink)
+        collector.pushInfo("Aligner initialized")
+        collector.pushInfo(self.ZM % 1)
+        collector.pushWarning("something else")
+        self.assertEqual(
+            sink.infos, ["Aligner initialized", self.ZM % 1, "something else"]
+        )
+        feedback = _RecordingFeedback()
+        messages = collector.emit(feedback)
+        self.assertEqual(len(messages), 2)
+        self.assertTrue(messages[1].startswith("brdr reported warnings"))
+
+    def test_brdr_load_warning_reaches_collector(self):
+        # Real brdr: the Z/M warning of a load goes to the feedback object
+        # (brdr >= 0.20; older versions only log it).
+        try:
+            from brdr.logger import feedback_scope  # noqa: F401
+        except ImportError:
+            self.skipTest("brdr < 0.20 does not report load warnings to feedback")
+        from brdr.aligner import Aligner
+        from brdr.loader import DictLoader
+        from shapely import wkt
+
+        from ..brdrq_algorithm_common import BrdrWarningCollector
+
+        collector = BrdrWarningCollector()
+        aligner = Aligner(feedback=collector, crs="EPSG:31370")
+        aligner.load_thematic_data(
+            DictLoader(
+                {
+                    "a": wkt.loads("POLYGON Z ((0 0 1, 10 0 1, 10 10 1, 0 10 1, 0 0 1))"),
+                    "b": wkt.loads("POLYGON ((20 0, 30 0, 30 10, 20 10, 20 0))"),
+                }
+            )
+        )
+        feedback = _RecordingFeedback()
+        messages = collector.emit(feedback)
+        self.assertEqual(len(messages), 1)
+        self.assertIn("Z/M values", messages[0])
+        self.assertIn("1 of 2 geometries had Z values", messages[0])
