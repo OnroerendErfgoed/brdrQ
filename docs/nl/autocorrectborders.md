@@ -216,6 +216,8 @@ Standaard uit. Schrijft het gedetailleerde log van de brdr-bibliotheek naar een 
 * **Aan**: als een resultaat onverwacht is of iets misloopt en je wilt weten waarom (of om naar support te sturen).
 * **Uit**: normaal gebruik; het logtabblad toont alleen de hoofdstappen.
 
+Ook als deze instelling uit staat, toont het logtabblad waarschuwingen van brdr (bijvoorbeeld weggelaten Z/M-waarden of herstelde geometrieën), samengevat in één waarschuwing per soort.
+
 ## Aanbevolen presets
 - **Snelle scan**: `PREDICTIONS=NO_PREDICTIONS`, `Relevant Distance=2-4`, `REVIEW_PERCENTAGE=10`.
 - **Gebalanceerde productie**: `PREDICTIONS=PREDICTIONS`, `Prediction Strategy=BEST`, `Full Reference Strategy=PREFER_FULL_REFERENCE`, `Relevant Distance=3-5`.

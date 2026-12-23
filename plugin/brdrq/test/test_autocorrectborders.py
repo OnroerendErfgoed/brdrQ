@@ -3,6 +3,7 @@ import json
 import os
 import re
 import unittest
+from unittest import mock
 
 import processing
 from processing.core.Processing import Processing
@@ -17,7 +18,7 @@ from qgis.core import (
     QgsProject,
     QgsVectorLayer,
 )
-from qgis.core import QgsSettings
+from qgis.core import QgsProcessingFeedback, QgsSettings
 from qgis.PyQt.QtCore import QDate, QDateTime, QTime
 from qgis.gui import QgsMapCanvas
 
@@ -33,6 +34,23 @@ from ..brdrq_utils import (
     attributes_to_python,
     qt_value_to_python,
 )
+
+class RecordingFeedback(QgsProcessingFeedback):
+    """Processing feedback that records the info and warning messages."""
+
+    def __init__(self):
+        super().__init__()
+        self.infos = []
+        self.warnings = []
+
+    def pushInfo(self, info):
+        self.infos.append(info)
+        super().pushInfo(info)
+
+    def pushWarning(self, warning):
+        self.warnings.append(warning)
+        super().pushWarning(warning)
+
 
 CANVAS: QgsMapCanvas
 QGISAPP, CANVAS, IFACE, PARENT = get_qgis_app()
@@ -154,6 +172,72 @@ class TestAutoCorrectBorders(unittest.TestCase):
             layer = output[output_name]
             assert isinstance(layer,QgsVectorLayer)
             assert layer.featureCount()==featurecount
+
+    def _run_with_load_warnings(self, log_info):
+        # brdr reports load-time warnings (Z/M dropped, ...) to its feedback
+        # object: they must reach the user as ONE aggregated warning per kind,
+        # also with LOG_INFO off [#364]. brdrQ drops Z/M before brdr sees the
+        # data, so the warnings are injected into the load of brdr.
+        from brdr.aligner import Aligner
+
+        original_load = Aligner.load_thematic_data
+
+        def load_with_warnings(aligner, loader):
+            for n in range(1, 6):
+                aligner.logger.feedback_warning(
+                    "Z values dropped during loading: brdr works in 2D and its "
+                    f"output is always 2D ({n} of 10 geometries had Z values, "
+                    "0 had M values)."
+                )
+            aligner.logger.feedback_info("Aligner info message")
+            return original_load(aligner, loader)
+
+        foldername = QgsProcessingParameterFolderDestination(
+            name="brdrQ"
+        ).generateTemporaryDestination()
+        path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")
+        layer_theme = QgsVectorLayer(path, "themelayer_test")
+        QgsProject.instance().addMapLayer(layer_theme)
+        path = os.path.join(os.path.dirname(__file__), "referencelayer_test.geojson")
+        layer_reference = QgsVectorLayer(path, "referencelayer_test")
+        QgsProject.instance().addMapLayer(layer_reference)
+
+        feedback = RecordingFeedback()
+        with mock.patch.object(Aligner, "load_thematic_data", load_with_warnings):
+            processing.run(
+                "brdrqprovider:brdrqautocorrectborders",
+                {
+                    "INPUT_THEMATIC": "themelayer_test",
+                    "COMBOBOX_ID_THEME": "theme_identifier",
+                    "RELEVANT_DISTANCE": 2,
+                    "ENUM_REFERENCE": 0,
+                    "INPUT_REFERENCE": "referencelayer_test",
+                    "COMBOBOX_ID_REFERENCE": "CAPAKEY",
+                    "WORK_FOLDER": foldername,
+                    "ENUM_OD_STRATEGY": 1,
+                    "ENUM_SNAP_STRATEGY": 1,
+                    "ENUM_PROCESSOR": 0,
+                    "THRESHOLD_OVERLAP_PERCENTAGE": 50,
+                    "FULL_REFERENCE_STRATEGY": 2,
+                    "PREDICTION_STRATEGY": 0,
+                    "REVIEW_PERCENTAGE": 10,
+                    "ADD_METADATA": True,
+                    "STABILITY": True,
+                    "ADD_ATTRIBUTES": True,
+                    "PREDICTIONS": 0,
+                    "LOG_INFO": log_info,
+                },
+                feedback=feedback,
+            )
+        return feedback
+
+    def test_autocorrectborders_aggregated_brdr_warnings(self):
+        feedback = self._run_with_load_warnings(log_info=False)
+        zm = [w for w in feedback.warnings if "Z/M values" in w]
+        self.assertEqual(len(zm), 1, feedback.warnings)
+        self.assertIn("5 message(s)", zm[0])
+        # info messages of brdr stay out of the log without LOG_INFO
+        self.assertFalse([i for i in feedback.infos if "Aligner info message" in i])
 
     def test_autocorrectborders_local_reference_other_crs(self):
         # A local reference layer in another CRS is reprojected to the CRS of

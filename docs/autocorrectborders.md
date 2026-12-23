@@ -220,6 +220,8 @@ Default off. Writes the detailed log of the brdr library to a file in the work f
 * **On**: when a result is unexpected or something fails, and you want to know why (or to send to support).
 * **Off**: normal use; the log tab only shows the main steps.
 
+With this setting off, warnings of brdr (for example Z/M values that were dropped, or geometries that were repaired) are still shown in the log tab, summarised as one warning per kind.
+
 ## Recommended Presets
 - **Fast Scan**: `PREDICTIONS=NO_PREDICTIONS`, `Relevant Distance=2-4`, `REVIEW_PERCENTAGE=10`.
 - **Balanced Production**: `PREDICTIONS=PREDICTIONS`, `Prediction Strategy=BEST`, `Full Reference Strategy=PREFER_FULL_REFERENCE`, `Relevant Distance=3-5`.

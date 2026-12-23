@@ -1,5 +1,6 @@
 # v1.2.0
 
+- Autocorrectborders/AutoUpdateBorders: warnings of brdr (for example Z/M values that are dropped while loading, or geometries that are repaired) are now shown in the log as one aggregated warning per kind, with the number of messages and examples; before, they were only visible with `LOG_INFO` on (and then only in the extra log). FeatureAligner has no Processing log, so it is unchanged [#364]
 - Upgrade to brdr release version 0.20.0 (the `result_time` in `brdr_metadata` now carries the UTC offset; see the brdr release notes for the other changes) [#334]
 - Fixed: AutoUpdateBorders: when the `brdr_metadata` field of the thematic layer is a text field, the RESULT layer no longer gets a double-encoded JSON text (`"{\"a\": 1}"`) for the features that are not updated, which AutoUpdateBorders could not read back as metadata [#334]
 - Fixed: AutoUpdateBorders: the CORRECTION layer lost `brdr_metadata` (NULL for every feature) when the thematic layer has a JSON-typed `brdr_metadata` field (GeoJSON/GeoPackage JSON column); the same for `Save Geometry` of the FeatureAligner [#334]

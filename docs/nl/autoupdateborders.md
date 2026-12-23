@@ -113,7 +113,7 @@ Standaard aan. Maakt de `CORRECTION_`-laag: een kopie van je laag met de update 
 Standaard aan. Zet het uit in Model Designer als de uitvoer naar een volgende stap gaat en niet in het lagenpaneel moet verschijnen.
 
 ### Write extra logging (from brdr-log)
-Standaard uit. Schrijft het gedetailleerde brdr-log naar een bestand in de werkmap, om uit te zoeken waarom een object (niet) bijgewerkt werd.
+Standaard uit. Schrijft het gedetailleerde brdr-log naar een bestand in de werkmap, om uit te zoeken waarom een object (niet) bijgewerkt werd. Ook als deze instelling uit staat, toont het logtabblad waarschuwingen van brdr (bijvoorbeeld weggelaten Z/M-waarden), samengevat in één waarschuwing per soort.
 
 ## Aanbevolen presets
 - **Stabiele productie-update**: `PREDICTION_STRATEGY=BEST`, `FULL_REFERENCE_STRATEGY=PREFER_FULL_REFERENCE`, `Relevant Distance=3-5`.

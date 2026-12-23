@@ -1,3 +1,4 @@
+import re
 import threading
 import time
 from pathlib import Path
@@ -142,6 +143,113 @@ def get_log_feedback(show_log_info, feedback, workfolder=None):
     if workfolder:
         return _FileLogFeedback(workfolder=workfolder)
     return _SafeLogFeedback(feedback)
+
+
+# Kinds of brdr warnings that are summarised for the user [#364]: (key, regex of
+# the message, summary of the kind). brdr sends warnings and info messages to the
+# feedback object through the same method (`pushInfo`), so a warning can only be
+# recognised by its text.
+BRDR_WARNING_KINDS = (
+    (
+        "zm_dropped",
+        re.compile(r"\bvalues dropped during\b"),
+        "brdr dropped Z/M values (brdr works in 2D)",
+    ),
+    (
+        "repaired",
+        re.compile(r"^Feature .* during .*: repaired "),
+        "brdr repaired invalid geometries",
+    ),
+    (
+        "invalid_geometry",
+        re.compile(r"^Invalid geometry for feature"),
+        "brdr could not read some geometries",
+    ),
+    (
+        "processing_error",
+        re.compile(r"^error for thematic id"),
+        "brdr could not process some features",
+    ),
+    (
+        "no_predictions",
+        re.compile(r"^(No predictions for thematic element|Number of computed diffs)"),
+        "brdr could not compute predictions for some features",
+    ),
+)
+
+
+def classify_brdr_warning(text):
+    """The key of the warning kind of a brdr message, or None for other messages."""
+    for key, pattern, _summary in BRDR_WARNING_KINDS:
+        if pattern.search(text):
+            return key
+    return None
+
+
+class BrdrWarningCollector:
+    """
+    Feedback object for brdr that collects its warnings (e.g. Z/M values dropped
+    while loading) so they can be shown as one aggregated warning per kind [#364].
+
+    Other messages are forwarded to `sink` (the optional extra brdr log of the
+    `LOG_INFO` parameter) and are dropped without a sink; warnings are forwarded
+    to the sink as well, so that log stays complete.
+    """
+
+    def __init__(self, sink=None, max_examples=3):
+        self._sink = sink
+        self._max_examples = max_examples
+        self._lock = threading.Lock()
+        self._counts = {}
+        self._examples = {}
+
+    def pushInfo(self, text):
+        text = str(text)
+        key = classify_brdr_warning(text)
+        if key is not None:
+            self._add(key, text)
+        if self._sink is not None:
+            self._sink.pushInfo(text)
+
+    def pushWarning(self, text):
+        text = str(text)
+        self._add(classify_brdr_warning(text) or "other", text)
+        if self._sink is not None:
+            self._sink.pushInfo(text)
+
+    def _add(self, key, text):
+        with self._lock:
+            self._counts[key] = self._counts.get(key, 0) + 1
+            examples = self._examples.setdefault(key, [])
+            if text not in examples and len(examples) < self._max_examples:
+                examples.append(text)
+
+    def summary_messages(self):
+        """One message per kind of warning, with the number of warnings."""
+        summaries = {key: summary for key, _p, summary in BRDR_WARNING_KINDS}
+        summaries["other"] = "brdr reported warnings"
+        with self._lock:
+            kinds = list(self._counts)
+            counts = dict(self._counts)
+            examples = {key: list(values) for key, values in self._examples.items()}
+        messages = []
+        for key in sorted(kinds, key=lambda k: list(summaries).index(k)):
+            n = counts[key]
+            shown = " | ".join(examples[key])
+            more = n - len(examples[key])
+            suffix = f" (+{more} more)" if more > 0 else ""
+            messages.append(f"{summaries[key]}: {n} message(s). {shown}{suffix}")
+        return messages
+
+    def emit(self, feedback):
+        """Push the aggregated warnings to a Processing feedback, once."""
+        messages = self.summary_messages()
+        with self._lock:
+            self._counts.clear()
+            self._examples.clear()
+        for message in messages:
+            feedback.pushWarning(message)
+        return messages
 
 
 def build_processor(
