@@ -52,11 +52,8 @@ from .brdrq_dockwidget_aligner import brdrQDockWidgetAligner
 from .brdrq_utils import (
     SelectTool,
     featurecollection_to_layer,
-    GRB_TYPES,
-    ADPF_VERSIONS,
     geom_qgis_to_shapely,
     remove_group_layer,
-    DICT_REFERENCE_OPTIONS,
     PREFIX_LOCAL_LAYER,
     geom_shapely_to_qgis,
     zoom_to_features,
@@ -65,21 +62,24 @@ from .brdrq_utils import (
     get_original_geometry,
     PolygonSelectTool,
     BrdrQState,
-    OSM_TYPES,
-    DICT_OSM_TYPES,
     get_processor_by_id,
     ENUM_REFERENCE_OPTIONS,
     write_setting,
     read_setting,
     get_valid_layer,
-    NL_TYPES,
-    DICT_NL_TYPES,
-    BE_TYPES,
     Processor,
     reference_features_near_geometry,
     create_user_wfs_layer,
     get_user_wfs_reference_by_label,
+    get_reference_source_by_label,
     WFS_PROVIDER,
+)
+from .brdrq_reference_registry import (
+    KIND_ADPF,
+    KIND_BE,
+    KIND_GRB,
+    KIND_NL,
+    KIND_OSM,
 )
 from .qt_compat import (
     map_layer_filter_line,
@@ -1672,7 +1672,9 @@ class brdrQDockWidgetFeatureAligner(
             return None
         self.progressBar.setValue(25)
         # Load reference data for the on-the fly reference versions
-        reference_choice_id = DICT_REFERENCE_OPTIONS.get(self.reference_choice)
+        reference_source = get_reference_source_by_label(self.reference_choice)
+        reference_kind = reference_source.kind if reference_source else None
+        reference_choice_id = reference_source.param if reference_source else None
         wfs_entry = get_user_wfs_reference_by_label(self.reference_choice)
         if wfs_entry is not None:
             # Saved WFS reference: read through the QGIS WFS layer (proxy and
@@ -1694,7 +1696,7 @@ class brdrQDockWidgetFeatureAligner(
             self.aligner.reference_data.source["source"] = WFS_PROVIDER
             self.aligner.reference_data.source["source_url"] = wfs_entry["source"]
             self.aligner.reference_data.source[VERSION_DATE] = "unknown"
-        elif self.reference_choice in GRB_TYPES:
+        elif reference_kind == KIND_GRB:
             try:
                 self.aligner.load_reference_data(
                     self._with_search_buffer(
@@ -1711,7 +1713,7 @@ class brdrQDockWidgetFeatureAligner(
                     f"The GRB reference data could not be loaded (no internet connection, service unavailable, or a CRS that is not supported for Belgium): {str(e)}",
                 )
                 return None
-        elif self.reference_choice in ADPF_VERSIONS:
+        elif reference_kind == KIND_ADPF:
             try:
                 self.aligner.load_reference_data(
                     self._with_search_buffer(
@@ -1728,8 +1730,8 @@ class brdrQDockWidgetFeatureAligner(
                     f"Administrative fiscal parcels (ADPF) {reference_choice_id} could not be loaded (year not available, service unavailable, or a CRS that is not supported for Belgium): {str(e)}",
                 )
                 return None
-        elif self.reference_choice in OSM_TYPES:
-            tags = DICT_OSM_TYPES[self.reference_choice]
+        elif reference_kind == KIND_OSM:
+            tags = reference_choice_id
             try:
                 self.aligner.load_reference_data(
                     OSMLoader(osm_tags=tags, aligner=self.aligner)
@@ -1740,7 +1742,7 @@ class brdrQDockWidgetFeatureAligner(
                     f"The OpenStreetMap reference data could not be loaded (no internet connection or service unavailable): {str(e)}",
                 )
                 return None
-        elif self.reference_choice in BE_TYPES:
+        elif reference_kind == KIND_BE:
             try:
                 self.aligner.load_reference_data(
                     self._with_search_buffer(
@@ -1753,9 +1755,9 @@ class brdrQDockWidgetFeatureAligner(
                     f"The Belgian cadastral parcels could not be loaded (no internet connection, service unavailable, or a CRS that is not supported for Belgium): {str(e)}",
                 )
                 return None
-        elif self.reference_choice in NL_TYPES:
+        elif reference_kind == KIND_NL:
             try:
-                brk_type = BRKType[DICT_NL_TYPES[self.reference_choice]]
+                brk_type = BRKType[reference_choice_id]
                 self.aligner.load_reference_data(
                     self._with_search_buffer(
                         BRKLoader(

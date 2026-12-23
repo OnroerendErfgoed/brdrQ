@@ -80,6 +80,7 @@ from .brdrq_utils import (
     warn_if_result_split,
     get_workfolder,
     GRB_TYPES,
+    grb_label_for_index,
     thematic_preparation,
     ENUM_PREDICTION_STRATEGY_OPTIONS,
     PredictionStrategy,
@@ -863,7 +864,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         self.LOAD_OUTPUT_LAYERS = self.default_load_output_layers
         self.GENERATE_NOT_CHANGED_LAYER = self.default_generate_not_changed_layer
 
-        ref = GRB_TYPES[self.default_reference]
+        ref = grb_label_for_index(self.default_reference)
         self.GRB_TYPE, layer_reference_name, ref_suffix = get_reference_params(
             ref, None, None, self.CRS
         )
