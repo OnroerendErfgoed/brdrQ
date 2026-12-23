@@ -60,6 +60,9 @@ from qgis.core import QgsStyle
 from .brdrq_help import apply_parameter_help, concept_links_html
 from .brdrq_review import offer_review_after_run
 from .brdrq_algorithm_common import (
+    LEVEL_ADVANCED,
+    LEVEL_EXPERT,
+    describe_advanced_values,
     reference_widget_wrapper_metadata,
     BATCH_SIZE_PREDICTIONS,
     BATCH_SIZE_SINGLE,
@@ -431,6 +434,13 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             default_value=self.default_relevant_distance,
             min_value=0,
         )
+        add_enum_parameter(
+            algorithm=self,
+            name="PREDICTIONS",
+            description=self.tr("Use predictions"),
+            options=["NO_PREDICTIONS", "PREDICTIONS"],
+            default_value=self.default_predictions,
+        )
         add_standard_result_outputs(
             algorithm=self,
             layer_result=self.LAYER_RESULT,
@@ -444,19 +454,11 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
 
         add_enum_parameter(
             algorithm=self,
-            name="PREDICTIONS",
-            description=self.tr("Use predictions"),
-            options=["NO_PREDICTIONS", "PREDICTIONS"],
-            default_value=self.default_predictions,
-            advanced=True,
-        )
-        add_enum_parameter(
-            algorithm=self,
             name="PREDICTION_STRATEGY",
             description=self.tr("Prediction strategy"),
             options=ENUM_PREDICTION_STRATEGY_OPTIONS,
             default_value=self.default_prediction_strategy,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_enum_parameter(
             algorithm=self,
@@ -464,7 +466,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             description=self.tr("Full reference strategy"),
             options=ENUM_FULL_REFERENCE_STRATEGY_OPTIONS,
             default_value=self.default_full_reference_strategy,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_enum_parameter(
             algorithm=self,
@@ -472,7 +474,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             description=self.tr("Processor"),
             options=ENUM_PROCESSOR_OPTIONS,
             default_value=self.default_processor,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_enum_parameter(
             algorithm=self,
@@ -480,7 +482,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             description=self.tr("Open domain strategy"),
             options=ENUM_OD_STRATEGY_OPTIONS,
             default_value=self.default_od_strategy,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_enum_parameter(
             algorithm=self,
@@ -488,7 +490,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             description=self.tr("Snap strategy"),
             options=ENUM_SNAP_STRATEGY_OPTIONS,
             default_value=self.default_snap_strategy,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_number_parameter(
             algorithm=self,
@@ -498,16 +500,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             default_value=self.default_threshold_overlap_percentage,
             min_value=0,
             max_value=100,
-            advanced=True,
-        )
-        add_file_parameter(
-            algorithm=self,
-            name="WORK_FOLDER",
-            description=self.tr("Work folder"),
-            behavior=QgsProcessingParameterFile.Behavior.Folder,
-            default_value=self.default_workfolder,
-            optional=True,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_number_parameter(
             algorithm=self,
@@ -517,20 +510,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             default_value=self.default_review_percentage,
             min_value=0,
             max_value=100,
-            advanced=True,
-        )
-        add_boolean_parameter(
-            algorithm=self,
-            name="PROCESS_IN_BATCHES",
-            description=self.tr("Process features in batches"),
-            help_text=(
-                "Splits the thematic features into batches (50 features without "
-                "predictions, 5 with predictions), updates progress between "
-                "batches, and checks for cancellation between batches. Disable "
-                "to process all features in one brdr call."
-            ),
-            default_value=self.default_process_in_batches,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_boolean_parameter(
             algorithm=self,
@@ -542,47 +522,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                 "DIFF layers."
             ),
             default_value=self.default_generate_correction_layer,
-            advanced=True,
-        )
-        add_boolean_parameter(
-            algorithm=self,
-            name="LOAD_OUTPUT_LAYERS",
-            description=self.tr("Load created layers in QGIS project"),
-            help_text=(
-                "Adds RESULT, DIFF and optional CORRECTION layers to the QGIS layer "
-                "tree. Disable this when the algorithm is used as an intermediate "
-                "step in Model Designer; outputs are still returned to the model."
-            ),
-            default_value=self.default_load_output_layers,
-            advanced=True,
-        )
-        add_boolean_parameter(
-            algorithm=self,
-            name="ADD_METADATA",
-            description=self.tr("Add metadata to output"),
-            default_value=self.default_add_metadata,
-            advanced=True,
-        )
-        add_boolean_parameter(
-            algorithm=self,
-            name="ADD_ATTRIBUTES",
-            description=self.tr("Add attributes to output"),
-            default_value=self.default_add_attributes,
-            advanced=True,
-        )
-        add_boolean_parameter(
-            algorithm=self,
-            name="SHOW_INTERMEDIATE_LAYERS",
-            description=self.tr("Show intermediate results (if the processor provides them)"),
-            default_value=self.default_intermediate_layers,
-            advanced=True,
-        )
-        add_boolean_parameter(
-            algorithm=self,
-            name="LOG_INFO",
-            description=self.tr("Write extra brdr log"),
-            default_value=self.default_extra_logging,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_boolean_parameter(
             algorithm=self,
@@ -594,7 +534,71 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                 "geometry."
             ),
             default_value=self.default_generate_not_changed_layer,
-            advanced=True,
+            level=LEVEL_ADVANCED,
+        )
+        add_boolean_parameter(
+            algorithm=self,
+            name="ADD_METADATA",
+            description=self.tr("Add metadata to output"),
+            default_value=self.default_add_metadata,
+            level=LEVEL_ADVANCED,
+        )
+        add_boolean_parameter(
+            algorithm=self,
+            name="ADD_ATTRIBUTES",
+            description=self.tr("Add attributes to output"),
+            default_value=self.default_add_attributes,
+            level=LEVEL_ADVANCED,
+        )
+        add_boolean_parameter(
+            algorithm=self,
+            name="LOAD_OUTPUT_LAYERS",
+            description=self.tr("Load created layers in QGIS project"),
+            help_text=(
+                "Adds RESULT, DIFF and optional CORRECTION layers to the QGIS layer "
+                "tree. Disable this when the algorithm is used as an intermediate "
+                "step in Model Designer; outputs are still returned to the model."
+            ),
+            default_value=self.default_load_output_layers,
+            level=LEVEL_ADVANCED,
+        )
+        add_file_parameter(
+            algorithm=self,
+            name="WORK_FOLDER",
+            description=self.tr("Work folder"),
+            behavior=QgsProcessingParameterFile.Behavior.Folder,
+            default_value=self.default_workfolder,
+            optional=True,
+            level=LEVEL_ADVANCED,
+        )
+
+        # expert parameters (debug / performance switches)
+        add_boolean_parameter(
+            algorithm=self,
+            name="PROCESS_IN_BATCHES",
+            description=self.tr("Process features in batches"),
+            help_text=(
+                "Splits the thematic features into batches (50 features without "
+                "predictions, 5 with predictions), updates progress between "
+                "batches, and checks for cancellation between batches. Disable "
+                "to process all features in one brdr call."
+            ),
+            default_value=self.default_process_in_batches,
+            level=LEVEL_EXPERT,
+        )
+        add_boolean_parameter(
+            algorithm=self,
+            name="SHOW_INTERMEDIATE_LAYERS",
+            description=self.tr("Show intermediate results (if the processor provides them)"),
+            default_value=self.default_intermediate_layers,
+            level=LEVEL_EXPERT,
+        )
+        add_boolean_parameter(
+            algorithm=self,
+            name="LOG_INFO",
+            description=self.tr("Write extra brdr log"),
+            default_value=self.default_extra_logging,
+            level=LEVEL_EXPERT,
         )
 
         apply_parameter_help(self)
@@ -608,6 +612,10 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         feedback.pushInfo("START")
         feedback.setCurrentStep(1)
         self.prepare_parameters(parameters, context)
+        feedback.pushInfo(
+            "Advanced parameters used: "
+            + describe_advanced_values(self, self.SETTINGS)
+        )
         feedback.pushInfo(f"Output files are written to: {self.WORKFOLDER}")
         if not self.LOAD_OUTPUT_LAYERS:
             feedback.pushInfo(

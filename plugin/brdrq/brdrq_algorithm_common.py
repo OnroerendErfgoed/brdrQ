@@ -503,6 +503,30 @@ def save_settings(instance, prefix, specs, write_setting_fn):
         )
 
 
+def describe_advanced_values(algorithm, specs):
+    """The values a run uses for the advanced and expert parameters, as text.
+
+    Those parameters sit under "Advanced Parameters", so a user may never have
+    looked at them; the run log lists what was actually used (the value passed
+    in, else the saved or built-in default). Enums show their option name.
+    """
+    parts = []
+    for spec in specs:
+        definition = algorithm.parameterDefinition(spec.param)
+        if definition is None or not (
+            definition.flags() & QgsProcessingParameterDefinition.Flag.FlagAdvanced
+        ):
+            continue
+        value = getattr(algorithm, spec.attr)
+        if isinstance(definition, QgsProcessingParameterEnum):
+            try:
+                value = definition.options()[int(value)]
+            except (TypeError, ValueError, IndexError):
+                pass
+        parts.append(f"{spec.param}={value}")
+    return ", ".join(parts)
+
+
 def assign_parameters(instance, parameters, specs):
     """Copy the values of a run's parameters onto the instance attributes."""
     for spec in specs:
@@ -535,9 +559,29 @@ def sanitize_enum_defaults(instance, enum_spec):
 
 
 
-def _add_parameter(algorithm, parameter, advanced=False):
+# Parameter levels (issue #373). BASIC parameters are shown in the main part of
+# the dialog. ADVANCED parameters are flagged advanced, so QGIS collapses them
+# under "Advanced Parameters". EXPERT parameters are advanced too, but declared
+# last (debug / performance switches).
+#
+# They are never flagged hidden, not even in the Simple UI level: a hidden
+# parameter is not part of the Model Designer step dialog, so editing a model
+# step there would drop the stored value of every hidden parameter (spike of
+# #373, see the pull request).
+LEVEL_BASIC = "basic"
+LEVEL_ADVANCED = "advanced"
+LEVEL_EXPERT = "expert"
+PARAMETER_LEVELS = (LEVEL_BASIC, LEVEL_ADVANCED, LEVEL_EXPERT)
+
+
+def _add_parameter(algorithm, parameter, advanced=False, level=None):
+    """Add a parameter. ``level`` wins over the older ``advanced`` flag."""
+    if level is None:
+        level = LEVEL_ADVANCED if advanced else LEVEL_BASIC
+    if level not in PARAMETER_LEVELS:
+        raise ValueError(f"Unknown parameter level: {level!r}")
     flags = parameter.flags()
-    if advanced:
+    if level != LEVEL_BASIC:
         flags = flags | QgsProcessingParameterDefinition.Flag.FlagAdvanced
     parameter.setFlags(flags)
     algorithm.addParameter(parameter)
@@ -551,6 +595,7 @@ def add_feature_source_parameter(
     default_value,
     optional=False,
     advanced=False,
+    level=None,
 ):
     parameter = QgsProcessingParameterFeatureSource(
         name,
@@ -559,7 +604,7 @@ def add_feature_source_parameter(
         defaultValue=default_value,
         optional=optional,
     )
-    _add_parameter(algorithm, parameter, advanced=advanced)
+    _add_parameter(algorithm, parameter, advanced=advanced, level=level)
 
 
 def add_field_parameter(
@@ -570,6 +615,7 @@ def add_field_parameter(
     parent_layer_parameter_name,
     optional=False,
     advanced=False,
+    level=None,
 ):
     parameter = QgsProcessingParameterField(
         name,
@@ -578,7 +624,7 @@ def add_field_parameter(
         parentLayerParameterName=parent_layer_parameter_name,
         optional=optional,
     )
-    _add_parameter(algorithm, parameter, advanced=advanced)
+    _add_parameter(algorithm, parameter, advanced=advanced, level=level)
 
 
 def reference_widget_wrapper_metadata():
@@ -599,6 +645,7 @@ def add_enum_parameter(
     options,
     default_value,
     advanced=False,
+    level=None,
     metadata=None,
 ):
     parameter = QgsProcessingParameterEnum(
@@ -609,7 +656,7 @@ def add_enum_parameter(
     )
     if metadata:
         parameter.setMetadata(metadata)
-    _add_parameter(algorithm, parameter, advanced=advanced)
+    _add_parameter(algorithm, parameter, advanced=advanced, level=level)
 
 
 def add_number_parameter(
@@ -622,6 +669,7 @@ def add_number_parameter(
     min_value=None,
     max_value=None,
     advanced=False,
+    level=None,
 ):
     kwargs = {
         "type": number_type,
@@ -633,7 +681,7 @@ def add_number_parameter(
     if max_value is not None:
         kwargs["maxValue"] = max_value
     parameter = QgsProcessingParameterNumber(name, description, **kwargs)
-    _add_parameter(algorithm, parameter, advanced=advanced)
+    _add_parameter(algorithm, parameter, advanced=advanced, level=level)
 
 
 def add_file_parameter(
@@ -644,6 +692,7 @@ def add_file_parameter(
     default_value,
     optional=True,
     advanced=False,
+    level=None,
 ):
     parameter = QgsProcessingParameterFile(
         name,
@@ -652,7 +701,7 @@ def add_file_parameter(
         defaultValue=default_value,
         optional=optional,
     )
-    _add_parameter(algorithm, parameter, advanced=advanced)
+    _add_parameter(algorithm, parameter, advanced=advanced, level=level)
 
 
 def add_boolean_parameter(
@@ -661,6 +710,7 @@ def add_boolean_parameter(
     description,
     default_value,
     advanced=False,
+    level=None,
     help_text=None,
 ):
     # A boolean is shown as a checkbox, whose text does not render HTML: keep
@@ -672,7 +722,7 @@ def add_boolean_parameter(
     )
     if help_text:
         parameter.setHelp(help_text)
-    _add_parameter(algorithm, parameter, advanced=advanced)
+    _add_parameter(algorithm, parameter, advanced=advanced, level=level)
 
 
 def add_standard_result_outputs(

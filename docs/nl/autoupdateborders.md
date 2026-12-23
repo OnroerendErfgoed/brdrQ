@@ -35,7 +35,15 @@ Model Designer.
 
 ## Parametergids
 
-De parameters volgen de volgorde van het toolvenster. De meeste staan in het deel **Geavanceerde parameters**. Verschillende parameters werken zoals in Autocorrectborders; de uitleg hieronder focust op wat ze betekenen voor een update.
+Het toolvenster toont eerst de **basisparameters**; alle andere parameters staan in het ingeklapte deel **Advanced Parameters** (klik erop om uit te klappen). Verschillende parameters werken zoals in Autocorrectborders; de uitleg hieronder focust op wat ze betekenen voor een update.
+
+| Niveau | Parameters |
+|---|---|
+| **Basis** (altijd zichtbaar) | Thematic layer, Thematic ID (unique), Reference (GRB), Relevant distance (m), Metadata field |
+| **Geavanceerd** | Prediction strategy, Full reference strategy, Processor, Open domain strategy, Snap strategy, Threshold overlap (%), Review percentage (%), Generate CORRECTION layer, Generate NOT_CHANGED layer, Load created layers in QGIS project, Work folder |
+| **Expert** (laatst; debug) | Write extra brdr log |
+
+Het [UI-niveau](settings.md) verbergt in deze tool geen parameters: elke parameter blijft beschikbaar in het venster, in modellen en in `processing.run`, zodat een opgeslagen model nooit een waarde verliest. Een parameter die je niet meegeeft, houdt de waarde van je laatste run (of de standaardwaarde), en het logboek van elke run toont de waarden die gebruikt zijn voor de geavanceerde en expert-parameters (`Advanced parameters used: ...`).
 
 ### Thematic layer
 De laag met objecten die eerder op het GRB uitgelijnd werden. Polygonen, lijnen of punten, in een geprojecteerd CRS in meter (Belgian Lambert 72 of 2008). Vink `Alleen geselecteerde objecten` aan om alleen de geselecteerde objecten bij te werken. Je inputlaag wordt nooit aangepast.

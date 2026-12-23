@@ -35,7 +35,15 @@ Model Designer.
 
 ## Parameter Guide
 
-The parameters below follow the order of the tool window. Most of them are in the **Advanced parameters** part; their defaults are a good start. Every parameter lists its **choices** and what each choice **means for your result**.
+The tool window shows the **basic parameters** first; all other parameters are in the collapsed **Advanced Parameters** part (click it to expand). The defaults of the advanced parameters are a good start. Every parameter lists its **choices** and what each choice **means for your result**.
+
+| Level | Parameters |
+|---|---|
+| **Basic** (always visible) | Thematic layer, Thematic ID (unique), Reference, Local reference layer, Local reference ID (unique), Relevant distance (m), Use predictions |
+| **Advanced** | Prediction strategy, Full reference strategy, Processor, Open domain strategy, Snap strategy, Threshold overlap (%), Review percentage (%), Generate CORRECTION layer, Generate NOT_CHANGED layer, Add metadata to output, Add attributes to output, Load created layers in QGIS project, Work folder |
+| **Expert** (last; debug and performance) | Process features in batches, Show intermediate results, Write extra brdr log |
+
+The [UI level](settings.md) does not hide parameters in this tool: every parameter stays available in the dialog, in models and in `processing.run`, so a saved model never loses a value. A parameter that you do not pass keeps the value you used last (or the default), and the log of every run lists the values that were used for the advanced and expert parameters (`Advanced parameters used: ...`).
 
 ### Thematic layer
 The layer with the features you want to align (polygons, lines or points).

@@ -49,6 +49,9 @@ from .brdrq_config import show_grb_tools
 from .brdrq_help import apply_parameter_help, concept_links_html
 from .brdrq_review import offer_review_after_run
 from .brdrq_algorithm_common import (
+    LEVEL_ADVANCED,
+    LEVEL_EXPERT,
+    describe_advanced_values,
     BRDR_MAX_WORKERS,
     SettingSpec,
     assign_parameters,
@@ -332,6 +335,14 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             default_value=self.default_relevant_distance,
             min_value=0,
         )
+        add_field_parameter(
+            algorithm=self,
+            name="METADATA_FIELD",
+            description=self.tr("Metadata field (optional, from an earlier run)"),
+            default_value=self.default_metadata_field,
+            parent_layer_parameter_name=self.INPUT_THEMATIC,
+            optional=True,
+        )
 
         # ADVANCED INPUT
         add_enum_parameter(
@@ -340,7 +351,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             description=self.tr("Prediction strategy"),
             options=ENUM_PREDICTION_STRATEGY_OPTIONS,
             default_value=self.default_prediction_strategy,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_enum_parameter(
             algorithm=self,
@@ -348,7 +359,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             description=self.tr("Full reference strategy"),
             options=ENUM_FULL_REFERENCE_STRATEGY_OPTIONS,
             default_value=self.default_full_reference_strategy,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_enum_parameter(
             algorithm=self,
@@ -356,7 +367,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             description=self.tr("Processor"),
             options=ENUM_PROCESSOR_OPTIONS,
             default_value=self.default_processor,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_enum_parameter(
             algorithm=self,
@@ -364,7 +375,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             description=self.tr("Open domain strategy"),
             options=ENUM_OD_STRATEGY_OPTIONS,
             default_value=self.default_od_strategy,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_enum_parameter(
             algorithm=self,
@@ -372,7 +383,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             description=self.tr("Snap strategy"),
             options=ENUM_SNAP_STRATEGY_OPTIONS,
             default_value=self.default_snap_strategy,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_number_parameter(
             algorithm=self,
@@ -382,25 +393,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             default_value=self.default_threshold_overlap_percentage,
             min_value=0,
             max_value=100,
-            advanced=True,
-        )
-        add_field_parameter(
-            algorithm=self,
-            name="METADATA_FIELD",
-            description=self.tr("Metadata field (optional, from an earlier run)"),
-            default_value=self.default_metadata_field,
-            parent_layer_parameter_name=self.INPUT_THEMATIC,
-            optional=True,
-            advanced=True,
-        )
-        add_file_parameter(
-            algorithm=self,
-            name="WORK_FOLDER",
-            description=self.tr("Work folder"),
-            behavior=QgsProcessingParameterFile.Behavior.Folder,
-            default_value=self.default_workfolder,
-            optional=True,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_number_parameter(
             algorithm=self,
@@ -410,7 +403,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             default_value=self.default_review_percentage,
             min_value=0,
             max_value=100,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_boolean_parameter(
             algorithm=self,
@@ -422,26 +415,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                 "DIFF layers."
             ),
             default_value=self.default_generate_correction_layer,
-            advanced=True,
-        )
-        add_boolean_parameter(
-            algorithm=self,
-            name="LOAD_OUTPUT_LAYERS",
-            description=self.tr("Load created layers in QGIS project"),
-            help_text=(
-                "Adds RESULT, DIFF and optional CORRECTION layers to the QGIS layer "
-                "tree. Disable this when the algorithm is used as an intermediate "
-                "step in Model Designer; outputs are still returned to the model."
-            ),
-            default_value=self.default_load_output_layers,
-            advanced=True,
-        )
-        add_boolean_parameter(
-            algorithm=self,
-            name="LOG_INFO",
-            description=self.tr("Write extra brdr log"),
-            default_value=self.default_extra_logging,
-            advanced=True,
+            level=LEVEL_ADVANCED,
         )
         add_boolean_parameter(
             algorithm=self,
@@ -453,7 +427,37 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                 "geometry. Features that are not affected by GRB changes are included."
             ),
             default_value=self.default_generate_not_changed_layer,
-            advanced=True,
+            level=LEVEL_ADVANCED,
+        )
+        add_boolean_parameter(
+            algorithm=self,
+            name="LOAD_OUTPUT_LAYERS",
+            description=self.tr("Load created layers in QGIS project"),
+            help_text=(
+                "Adds RESULT, DIFF and optional CORRECTION layers to the QGIS layer "
+                "tree. Disable this when the algorithm is used as an intermediate "
+                "step in Model Designer; outputs are still returned to the model."
+            ),
+            default_value=self.default_load_output_layers,
+            level=LEVEL_ADVANCED,
+        )
+        add_file_parameter(
+            algorithm=self,
+            name="WORK_FOLDER",
+            description=self.tr("Work folder"),
+            behavior=QgsProcessingParameterFile.Behavior.Folder,
+            default_value=self.default_workfolder,
+            optional=True,
+            level=LEVEL_ADVANCED,
+        )
+
+        # expert parameters (debug / performance switches)
+        add_boolean_parameter(
+            algorithm=self,
+            name="LOG_INFO",
+            description=self.tr("Write extra brdr log"),
+            default_value=self.default_extra_logging,
+            level=LEVEL_EXPERT,
         )
 
         # OUTPUT
@@ -480,6 +484,10 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         feedback.pushInfo("START")
 
         self.prepare_parameters(parameters, context)
+        feedback.pushInfo(
+            "Advanced parameters used: "
+            + describe_advanced_values(self, self.SETTINGS)
+        )
         feedback.pushInfo(f"Output files are written to: {self.WORKFOLDER}")
         if not self.LOAD_OUTPUT_LAYERS:
             feedback.pushInfo(

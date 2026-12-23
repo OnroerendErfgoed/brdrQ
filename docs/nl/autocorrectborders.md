@@ -31,7 +31,15 @@ Model Designer.
 
 ## Parametergids
 
-De parameters volgen de volgorde van het toolvenster. De meeste staan in het deel **Geavanceerde parameters**; hun standaardwaarden zijn een goed vertrekpunt. Bij elke parameter staan de **keuzes** en wat elke keuze **betekent voor je resultaat**.
+Het toolvenster toont eerst de **basisparameters**; alle andere parameters staan in het ingeklapte deel **Advanced Parameters** (klik erop om uit te klappen). De standaardwaarden van de geavanceerde parameters zijn een goed vertrekpunt. Bij elke parameter staan de **keuzes** en wat elke keuze **betekent voor je resultaat**.
+
+| Niveau | Parameters |
+|---|---|
+| **Basis** (altijd zichtbaar) | Thematic layer, Thematic ID (unique), Reference, Local reference layer, Local reference ID (unique), Relevant distance (m), Use predictions |
+| **Geavanceerd** | Prediction strategy, Full reference strategy, Processor, Open domain strategy, Snap strategy, Threshold overlap (%), Review percentage (%), Generate CORRECTION layer, Generate NOT_CHANGED layer, Add metadata to output, Add attributes to output, Load created layers in QGIS project, Work folder |
+| **Expert** (laatst; debug en performantie) | Verwerk objecten in batches, Show intermediate results, Write extra brdr log |
+
+Het [UI-niveau](settings.md) verbergt in deze tool geen parameters: elke parameter blijft beschikbaar in het venster, in modellen en in `processing.run`, zodat een opgeslagen model nooit een waarde verliest. Een parameter die je niet meegeeft, houdt de waarde van je laatste run (of de standaardwaarde), en het logboek van elke run toont de waarden die gebruikt zijn voor de geavanceerde en expert-parameters (`Advanced parameters used: ...`).
 
 ### Thematic layer
 De laag met de objecten die je wilt uitlijnen (polygonen, lijnen of punten).

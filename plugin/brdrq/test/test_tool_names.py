@@ -147,9 +147,12 @@ class TestToolNames(unittest.TestCase):
         for alg in self.provider.algorithms():
             actual[alg.name()] = {
                 "groupId": alg.groupId(),
-                "params": [
+                # The position of a parameter in the dialog is not a contract
+                # (it moves with the basic/advanced split, #373: see
+                # test_parameter_levels.py); names and types are.
+                "params": sorted(
                     [d.name(), type(d).__name__] for d in alg.parameterDefinitions()
-                ],
+                ),
                 "outputs": [
                     [d.name(), type(d).__name__] for d in alg.outputDefinitions()
                 ],
@@ -160,7 +163,11 @@ class TestToolNames(unittest.TestCase):
                     and d.name() != "ENUM_REFERENCE"
                 },
             }
-        self.assertEqual(actual, EXPECTED)
+        expected = {
+            name: dict(snapshot, params=sorted(snapshot["params"]))
+            for name, snapshot in EXPECTED.items()
+        }
+        self.assertEqual(actual, expected)
         self.assertEqual(self.provider.id(), "brdrqprovider")
 
     def test_parameter_descriptions_are_plain_text(self):
