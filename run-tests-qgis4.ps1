@@ -243,7 +243,7 @@ if ($Tests.Count -eq 0) {
             "plugin/brdrq/test/test_module_importer.py",
             "plugin/brdrq/test/test_correction_layer.py",
             "plugin/brdrq/test/test_copygeometries.py",
-            "plugin/brdrq/test/test_config.py"
+            "plugin/brdrq/test/test_config.py",
             "plugin/brdrq/test/test_help.py"
         )
     }
