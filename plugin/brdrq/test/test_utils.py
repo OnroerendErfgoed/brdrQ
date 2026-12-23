@@ -278,6 +278,66 @@ class TestLoadOutputLayers(unittest.TestCase):
         )
 
 
+class TestReadMetadataValue(unittest.TestCase):
+    """read_metadata_value: brdr_metadata of a layer for brdr, with a status."""
+
+    DATA = {"a": 1, "b": {"c": None, "d": True}, "e": [1, 2]}
+
+    def _read(self, value):
+        from ..brdrq_utils import read_metadata_value
+
+        return read_metadata_value(value)
+
+    def test_valid_forms_are_unchanged(self):
+        import json
+
+        text = json.dumps(self.DATA)
+        self.assertEqual(self._read(text), (text, "ok"))
+        self.assertEqual(self._read(self.DATA), (self.DATA, "ok"))
+        # Surrounding blanks are no problem for brdr either.
+        self.assertEqual(self._read("  " + text + "\n"), ("  " + text + "\n", "ok"))
+
+    def test_encoded_more_than_once(self):
+        import json
+
+        text = json.dumps(self.DATA)
+        for form in (json.dumps(text), json.dumps(json.dumps(text))):
+            self.assertEqual(self._read(form), (self.DATA, "repaired"))
+
+    def test_python_text(self):
+        self.assertEqual(self._read(repr(self.DATA)), (self.DATA, "repaired"))
+        self.assertEqual(self._read(str(self.DATA)), (self.DATA, "repaired"))
+
+    def test_empty(self):
+        from qgis.core import NULL
+
+        self.assertEqual(self._read(None), (None, "empty"))
+        self.assertEqual(self._read(NULL), (None, "empty"))
+        self.assertEqual(self._read(""), ("", "empty"))
+        self.assertEqual(self._read("  "), ("  ", "empty"))
+        self.assertEqual(self._read("{}"), ("{}", "empty"))
+        self.assertEqual(self._read({}), ({}, "empty"))
+        self.assertEqual(self._read('"{}"'), ('"{}"', "empty"))
+
+    def test_invalid_is_returned_unchanged(self):
+        import json
+
+        text = json.dumps(self.DATA)
+        for value in (
+            "not json",
+            text[:-3],  # cut off, e.g. by a Shapefile text field
+            "[1, 2]",
+            "123",
+            '"just text"',
+            "{'a': datetime.date(2024, 1, 1)}",
+            "__import__('os').getcwd()",
+            b"\x00\x01",
+            12,
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(self._read(value), (value, "invalid"))
+
+
 class TestQtValueToPython(unittest.TestCase):
     """qt_value_to_python converts Qt attribute values to plain Python."""
 
@@ -1096,6 +1156,122 @@ class TestUserWfsReferences(unittest.TestCase):
         self.assertIn("has no field 'nope'", str(ctx.exception))
 
 
+class TestFiscalParcelYears(unittest.TestCase):
+    """The ADPF reference options are built from the available fiscal parcel
+    years (brdr's get_available_fiscal_parcel_years), without network access
+    in these tests."""
+
+    def setUp(self):
+        from .. import brdrq_utils as u
+
+        self.u = u
+        _FakeSettings.store = {}
+        patcher = mock.patch.object(u, "QgsSettings", _FakeSettings)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        known = mock.patch.object(u, "_ADPF_KNOWN_YEARS", [])
+        known.start()
+        self.addCleanup(known.stop)
+        # Put the module-level options back as they were after the test.
+        self.addCleanup(lambda: u.set_available_adpf_years(u.get_available_adpf_years()))
+
+    def _label(self, year):
+        return self.u.ADPF_LABEL + str(year)
+
+    def test_fallback_without_cache_or_network(self):
+        u = self.u
+        with mock.patch.object(u, "fetch_available_adpf_years") as fetch:
+            u.refresh_reference_options(use_remote=False)
+            fetch.assert_not_called()
+        year = u.datetime.datetime.today().year
+        self.assertEqual(
+            u.ADPF_VERSIONS, [self._label(year - i) for i in range(u.ADPF_YEAR_COUNT)]
+        )
+        # no extra entries after the last built-in option
+        self.assertFalse(u.ENUM_REFERENCE_OPTIONS[-1] in u.ADPF_VERSIONS)
+
+    def test_older_years_are_appended_after_the_builtin_options(self):
+        u = self.u
+        u.set_available_adpf_years(range(2017, 2027))
+        main = [self._label(y) for y in range(2026, 2021, -1)]
+        extra = [self._label(y) for y in range(2017, 2022)]  # oldest first
+        options = u.ENUM_REFERENCE_OPTIONS
+        self.assertEqual(options[-len(extra):], extra)
+        self.assertEqual(options[-len(extra) - 1], list(u.DICT_NL_TYPES)[-1])
+        start = options.index(main[0])
+        self.assertEqual(options[start:start + 5], main)
+        self.assertEqual(options[0][:6], u.PREFIX_LOCAL_LAYER)
+        self.assertEqual(sorted(u.ADPF_VERSIONS), sorted(main + extra))
+        self.assertEqual(u.DICT_REFERENCE_OPTIONS[self._label(2017)], 2017)
+        self.assertEqual(len(options), len(set(options)))
+
+    def test_new_year_only_appends_at_the_end(self):
+        u = self.u
+        u.set_available_adpf_years(range(2017, 2027))
+        before = list(u.ENUM_REFERENCE_OPTIONS)
+        u.set_available_adpf_years(range(2017, 2028))
+        after = list(u.ENUM_REFERENCE_OPTIONS)
+        # everything outside the main year block keeps its index ...
+        first_adpf = before.index(self._label(2026))
+        self.assertEqual(before[:first_adpf], after[:first_adpf])
+        self.assertEqual(before[first_adpf + 5:-5], after[first_adpf + 5:-6])
+        # ... and the old extras keep theirs; the pushed-out year is added last
+        self.assertEqual(after[-6:-1], before[-5:])
+        self.assertEqual(after[-1], self._label(2022))
+
+    def test_lookup_result_is_applied_and_cached(self):
+        u = self.u
+        u._on_adpf_years_finished(None, [2026, 2025, 2024, 2023, 2022, 2021, 2020])
+        self.assertIn(self._label(2020), u.ENUM_REFERENCE_OPTIONS)
+        self.assertEqual(_FakeSettings.store[u.ADPF_YEARS_SETTINGS_KEY],
+                         "2020,2021,2022,2023,2024,2025,2026")
+        # a next session starts from the cache, offline
+        u._ADPF_KNOWN_YEARS.clear()
+        u.refresh_reference_options(use_remote=False)
+        self.assertIn(self._label(2020), u.ENUM_REFERENCE_OPTIONS)
+
+    def test_failed_lookup_keeps_current_options(self):
+        u = self.u
+        u.refresh_reference_options(use_remote=False)
+        before = list(u.ENUM_REFERENCE_OPTIONS)
+        u._on_adpf_years_finished(RuntimeError("offline"))
+        u._on_adpf_years_finished(None, [])
+        self.assertEqual(u.ENUM_REFERENCE_OPTIONS, before)
+        self.assertNotIn(u.ADPF_YEARS_SETTINGS_KEY, _FakeSettings.store)
+
+    def test_few_years_are_padded_to_the_main_block(self):
+        u = self.u
+        u._on_adpf_years_finished(None, [2026, 2025])
+        self.assertEqual(len(u.ADPF_VERSIONS), u.ADPF_YEAR_COUNT)
+
+    def test_fetch_uses_brdr_function(self):
+        import brdr.be.grb.utils as grb_utils
+
+        with mock.patch.object(
+            grb_utils, "get_available_fiscal_parcel_years",
+            return_value=[2018, 2017, 2019], create=True,
+        ) as func:
+            self.assertEqual(self.u.fetch_available_adpf_years(3), [2019, 2018, 2017])
+        func.assert_called_once_with(request_timeout=3)
+
+    def test_request_is_asynchronous_and_done_once(self):
+        u = self.u
+        with mock.patch.object(u, "_ADPF_REMOTE_LOOKUP_DONE", False), mock.patch(
+            "qgis.core.QgsApplication.taskManager"
+        ) as manager, mock.patch.object(u, "fetch_available_adpf_years") as fetch:
+            u.request_adpf_years_async()
+            u.request_adpf_years_async()
+            self.assertEqual(manager.return_value.addTask.call_count, 1)
+            fetch.assert_not_called()  # runs later, in the task
+        u._ADPF_PENDING_TASK = None
+
+    def test_reference_params_for_an_older_year(self):
+        u = self.u
+        u.set_available_adpf_years(range(2017, 2027))
+        params = u.get_reference_params(self._label(2018), None, None, None)
+        self.assertEqual(params[2], "2018")
+
+
 class TestMetadataRoundTrip(unittest.TestCase):
     """brdr_metadata end to end without network [#334]: brdr's GRB update
     (offline reference), the write to a layer and reading it back."""
@@ -1270,6 +1446,124 @@ class TestMetadataRoundTrip(unittest.TestCase):
         for key in ("2", "3"):
             self.assertEqual(len(evaluations[key]), 1)
             self.assertIn(evaluations[key][0], ("not_evaluated", "no_change"))
+
+    def _metadata_forms(self):
+        """The metadata of feature 1 in the forms a layer can hold: {name: value}."""
+        import json
+
+        from brdr.constants import METADATA_FIELD_NAME
+
+        metadata = next(
+            f["properties"][METADATA_FIELD_NAME]
+            for f in self._update({})["result"]["features"]
+            if f["properties"]["theme_id"] == "1"
+        )
+        # Plain JSON types (brdr < 0.20 can hand over numpy floats, whose
+        # repr is no Python literal).
+        metadata = json.loads(json.dumps(metadata))
+        text = json.dumps(metadata)
+        return metadata, {
+            "dict": metadata,
+            "json_text": text,
+            "double_encoded": json.dumps(text),
+            "triple_encoded": json.dumps(json.dumps(text)),
+            "python_text": repr(metadata),
+        }
+
+    def test_older_metadata_forms_are_used_as_base(self):
+        """brdr_metadata that was written to a file can come back as JSON
+        text encoded twice (brdr's GeoPackage writer before brdrQ 1.2) or as
+        Python text. brdr ignores those; brdrQ converts them, so the earlier
+        alignment is used: the unchanged reference is recognised."""
+        from brdr.constants import METADATA_FIELD_NAME
+
+        from ..brdrq_utils import read_metadata_value
+
+        _, forms = self._metadata_forms()
+
+        def evaluations(value):
+            fcs = self._update({"1": value}, affected=())
+            return [
+                f["properties"]["brdr_evaluation"].value
+                for f in fcs["result"]["features"]
+                if f["properties"]["theme_id"] == "1"
+            ]
+
+        for name, raw in forms.items():
+            value, status = read_metadata_value(raw)
+            with self.subTest(form=name):
+                self.assertIn("equality_by_id", evaluations(value))
+                self.assertEqual(
+                    status, "ok" if name in ("dict", "json_text") else "repaired"
+                )
+        # What brdr does with the unconverted text: no base observation, so
+        # no recognition of the earlier alignment (and no message).
+        for name in ("double_encoded", "triple_encoded", "python_text"):
+            with self.subTest(raw=name):
+                self.assertNotIn("equality_by_id", evaluations(forms[name]))
+
+    def test_metadata_field_messages(self):
+        """The GRB Updater tells what it did with the metadata field."""
+        from brdr.aligner import Aligner
+        from brdr.constants import METADATA_FIELD_NAME
+        from brdr.loader import DictLoader
+        from shapely.geometry import box
+
+        from ..brdrq_algorithm_common import metadata_field_messages
+        from ..brdrq_utils import read_metadata_value
+
+        metadata, forms = self._metadata_forms()
+
+        def messages(values, layer_fields=()):
+            statuses, properties = [], {}
+            for key, raw in values.items():
+                value, status = read_metadata_value(raw)
+                statuses.append(status)
+                properties[key] = {METADATA_FIELD_NAME: value}
+            aligner = Aligner(crs="EPSG:31370")
+            aligner.load_thematic_data(
+                DictLoader(
+                    {key: box(i * 20, 0, i * 20 + 10, 10) for i, key in enumerate(values)},
+                    data_dict_properties=properties,
+                )
+            )
+            return metadata_field_messages(
+                aligner, METADATA_FIELD_NAME, statuses, layer_fields
+            )
+
+        def text(msgs):
+            return " | ".join(f"{level}: {t}" for level, t in msgs)
+
+        # Valid metadata (no date inside): used, the date is reported.
+        out = messages({"a": forms["json_text"], "b": forms["dict"]}, ["brdr_observations"])
+        self.assertEqual([level for level, _ in out], ["info"])
+        self.assertIn("no last_version_date for 2 of 2", out[0][1])
+        self.assertIn("brdr_observations", out[0][1])
+        # Without the observations field there is no hint.
+        out = messages({"a": forms["json_text"]})
+        self.assertNotIn("brdr_observations", out[0][1])
+        # A date in the field: nothing to report.
+        dated = dict(metadata, last_version_date="2024-01-01")
+        self.assertEqual(messages({"a": dated, "b": dated}), [])
+        # Converted text is reported.
+        out = messages({"a": forms["double_encoded"], "b": forms["python_text"]})
+        self.assertIn("2 value(s) were JSON text encoded more than once", text(out))
+        # Text that is no JSON (cut off by a Shapefile field): warning, not used.
+        out = messages({"a": forms["json_text"][:254], "b": forms["json_text"]})
+        self.assertIn(("warning", out[0][1]), out)
+        self.assertIn("1 value(s) are not valid brdr metadata", text(out))
+        self.assertNotIn("no earlier alignment found", text(out))
+        # JSON that is no brdr metadata (e.g. an old brdr version): warning.
+        out = messages({"a": '{"formula": 1}', "b": forms["dict"]})
+        self.assertIn("warning: " + METADATA_FIELD_NAME + ": 1 value(s) cannot be used", text(out))
+        # Nothing usable at all.
+        out = messages({"a": None, "b": ""})
+        self.assertEqual(
+            [level for level, _ in out], ["info"], text(out)
+        )
+        self.assertIn("no earlier alignment found", out[0][1])
+        out = messages({"a": "not json", "b": None})
+        self.assertIn("warning: " + METADATA_FIELD_NAME + ": no earlier alignment found", text(out))
 
     def test_metadata_to_field_value_from_brdr_result(self):
         """FeatureAligner path: the metadata of a real brdr result is written

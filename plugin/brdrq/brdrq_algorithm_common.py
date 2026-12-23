@@ -1,11 +1,18 @@
+import json
 import re
 import threading
 import time
+from collections import Counter
 from pathlib import Path
 
 from brdr.aligner import Aligner, AlignerResult
 from brdr.configs import AlignerConfig, ProcessorConfig
-from brdr.constants import EVALUATION_FIELD_NAME, ID_THEME_FIELD_NAME
+from brdr.constants import (
+    EVALUATION_FIELD_NAME,
+    ID_THEME_FIELD_NAME,
+    LAST_VERSION_DATE,
+    OBSERVATION_FIELD_NAME,
+)
 from brdr.enums import Evaluation, PredictionStrategy
 from qgis.core import (
     QgsProcessing,
@@ -788,6 +795,95 @@ def update_summary_messages(summary):
             "this period: nothing to update. The output layers contain the "
             "unchanged features."
         )
+    return messages
+
+
+def _has_last_version_date(value):
+    """True if a brdr metadata/observation value (dict or JSON text) has a
+    non-empty ``last_version_date``."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return False
+    return isinstance(value, dict) and bool(value.get(LAST_VERSION_DATE))
+
+
+def metadata_field_messages(aligner, field_name, statuses, layer_field_names=()):
+    """Log lines about the earlier alignment in the ``field_name`` of the
+    thematic data: [(level, text)] with level ``"info"`` or ``"warning"``.
+
+    brdr ignores a value it cannot read without saying so, so the GRB Updater
+    would silently align without the earlier alignment. ``statuses`` holds the
+    ``read_metadata_value`` status of every feature; ``aligner`` has the
+    thematic data loaded (the values that brdr will get).
+    """
+    features = list(aligner.thematic_data.features.values())
+    total = len(features)
+    counts = Counter(statuses)
+    usable = with_date = 0
+    check_usable = True
+    descriptor = getattr(aligner, "descriptor", None)
+    for feature in features:
+        properties = feature.properties or {}
+        if _has_last_version_date(properties.get(field_name)):
+            with_date += 1
+        if not check_usable:
+            continue
+        try:
+            base = descriptor.get_base_observation(
+                feature_properties=properties, metadata_field=field_name
+            )
+        except Exception:  # another brdr API: report only what is certain
+            check_usable = False
+            continue
+        if base is not None:
+            usable += 1
+
+    messages = []
+    if counts["repaired"]:
+        messages.append((
+            "info",
+            f"{field_name}: {counts['repaired']} value(s) were JSON text "
+            "encoded more than once or Python text; converted to JSON.",
+        ))
+    if counts["invalid"]:
+        messages.append((
+            "warning",
+            f"{field_name}: {counts['invalid']} value(s) are not valid brdr "
+            "metadata (no JSON, or cut off, e.g. by a Shapefile text field of "
+            "254 characters). They are ignored.",
+        ))
+    filled = counts["ok"] + counts["repaired"]
+    if check_usable and filled > usable:
+        messages.append((
+            "warning",
+            f"{field_name}: {filled - usable} value(s) cannot be used as an "
+            "earlier alignment (e.g. metadata of a brdr version before 0.15.4, "
+            "or JSON that is no brdr metadata). They are ignored.",
+        ))
+    if check_usable and total and usable == 0:
+        messages.append((
+            "info" if not (counts["invalid"] or filled) else "warning",
+            f"{field_name}: no earlier alignment found; the predictions are "
+            "made without it.",
+        ))
+    if total and with_date < total and (usable or filled):
+        text = (
+            f"{field_name} has no {LAST_VERSION_DATE} for {total - with_date} "
+            f"of {total} features, so all features are checked against the "
+            "current GRB (not only those near GRB changes since their last "
+            "alignment)."
+        )
+        if (
+            OBSERVATION_FIELD_NAME in layer_field_names
+            and field_name != OBSERVATION_FIELD_NAME
+        ):
+            text += (
+                f" The field {OBSERVATION_FIELD_NAME} of your layer has it: "
+                "choose it as the metadata field to use it."
+            )
+        messages.append(("info", text))
     return messages
 
 

@@ -31,7 +31,7 @@ Model Designer.
 
 ## How it works
 
-1. brdrQ reads the GRB version date of every feature from the [brdr_metadata field](#brdr_metadata-field).
+1. brdrQ reads the GRB version date (`last_version_date`) of every feature from the [brdr_metadata field](#brdr_metadata-field). The date is in `brdr_observations`, not in `brdr_metadata`.
 2. It asks the GRB service which GRB features of the chosen type changed **since the oldest of those dates**, and keeps only the features within the relevant distance of such a change. Without usable dates, every feature is processed.
 3. For those features, it calculates the result at the relevant distance. A feature whose result is identical to its current geometry gets `brdr_evaluation = no_change`.
 4. For the other features, it calculates and evaluates predictions for every distance from 0 to the relevant distance (steps of 10 cm), and compares them with the earlier alignment stored in `brdr_metadata`. A result that covers the same GRB features as before (`equality_...`) is the most trustworthy.
@@ -95,13 +95,16 @@ In this version these four settings are shown, but **not used** by the GRB Updat
 :::
 
 ### brdr_metadata field {#brdr_metadata-field}
-- **What it is**: the field with the `brdr_metadata` that brdrQ wrote when the data was aligned earlier: by an earlier run of AutoUpdateBorders (which always writes it), or by Autocorrectborders with `Add METADATA to output` switched on. It contains the date of the GRB version the feature was aligned to, and which GRB features it covered.
-- **Why it matters**: with this date, the GRB Updater only re-aligns the features near GRB changes made **since** that date. All other features are kept as they are, which is faster and avoids needless changes. The stored GRB features are also used to recognise an update that covers the same parcels as before (`equality_by_id`), which can be accepted with confidence.
+- **What it is**: the field with the earlier alignment that brdrQ wrote when the data was aligned before: by an earlier run of AutoUpdateBorders (which always writes `brdr_metadata` and `brdr_observations`), or by Autocorrectborders with `Add METADATA to output` switched on. Both fields say which GRB features the feature covered. Only `brdr_observations` also has the **date** of the GRB version the feature was aligned to (`last_version_date`); `brdr_metadata` has no date.
+- **Why it matters**: with a date, the GRB Updater only re-aligns the features near GRB changes made **since** that date. All other features are kept as they are, which is faster and avoids needless changes. The stored GRB features are also used to recognise an update that covers the same parcels as before (`equality_by_id`), which can be accepted with confidence.
 
 | Choice | What happens |
 | :--- | :--- |
-| `brdr_metadata` (default) or another field with brdr metadata | Only features near GRB changes since their date are processed; results are compared with the earlier alignment. |
+| `brdr_observations` | Only features near GRB changes since their date are processed; results are compared with the earlier alignment. |
+| `brdr_metadata` (default) | Results are compared with the earlier alignment, but there is no date: **every** feature is checked against the current GRB. The log says so, and points to `brdr_observations` when your layer has that field. |
 | empty, a missing field, or features without a usable date | **Every** feature is re-aligned to the current GRB, without comparison. That still works, but takes longer and may also change features where the GRB did not change. |
+
+**Metadata from earlier files.** brdrQ also reads `brdr_metadata` that was saved to a file: JSON text that was encoded twice (older GeoPackage exports) and Python-style text (`{'a': 1}`) are converted. A value that cannot be used is ignored, with a warning in the log: text that is no JSON (for example cut off at 254 characters by a Shapefile text field; a Shapefile also shortens the field name to `brdr_metad`), JSON that is no brdr metadata, or metadata of a brdr version before 0.15.4. The feature is then aligned without an earlier alignment.
 
 ### Work Folder
 Folder for the output files and log of each run: `<work folder>/brdrqautoupdateborders/<date-time>/`. Default `brdrQ`. A relative path is placed in the folder of your QGIS project (or your home folder when the project is not saved). When the folder cannot be written to, a temporary folder is used, with a warning. See [Output location](concepts.qmd#output-location).
@@ -145,7 +148,7 @@ The main output layers are:
 * optional `CORRECTION_...`: workflow layer copied from the thematic layer, with updated geometries and `brdrq_state` for review.
 * optional `NOT_CHANGED_...`: the features that did not change, see below.
 
-AutoUpdateBorders **always** adds the field `brdr_metadata` to its results (there is no option to switch it off). It records the GRB version date each feature was aligned to, so the next run can use it as [brdr_metadata field](#brdr_metadata-field) and only update the features where the GRB has changed since. Keep this field when you copy the results into your own data. See [Metadata](concepts.qmd#metadata-brdr_metadata).
+AutoUpdateBorders **always** adds the fields `brdr_metadata` and `brdr_observations` to its results (there is no option to switch them off). `brdr_observations` records the GRB version date each feature was aligned to, so the next run can use it as [brdr_metadata field](#brdr_metadata-field) and only update the features where the GRB has changed since. Keep these fields when you copy the results into your own data. See [Metadata](concepts.qmd#metadata-brdr_metadata).
 
 The `brdrQ_RESULT_` and `brdrQ_DIFF_` layers are the primary tool output. You can use them directly without using the `CORRECTION_` layer.
 

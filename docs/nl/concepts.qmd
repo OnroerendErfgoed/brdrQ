@@ -46,7 +46,7 @@ Je kiest de referentiebron met de parameter `Reference` (bulktools) of in de ins
 | :--- | :--- | :--- | :--- |
 | `LOCREF` | Eender welke laag in je project | Waar je laag data heeft | Kies deze optie en vul daarna de lokale referentielaag en haar unieke ID in. Beste keuze voor grote gebieden en voor herhaalbare resultaten. |
 | `BE - GRB - ...` | GRB, de grootschalige referentiekaart van Vlaanderen: administratieve percelen (`ADP`), gebouwen (`GBG`), kunstwerken (`KNW`), wegen (`WBN`, `WGO`) en andere collecties | Vlaanderen | On-the-fly gedownload. Ondersteunde CRS: EPSG:31370 en EPSG:3812. De lijst van collecties komt van de GRB-dienst. |
-| `BE - GRB - Administratieve fiscale percelen: <jaar>` (ADPF) | De fiscale percelen van een bepaald jaar | Vlaanderen | De vijf meest recente jaren worden aangeboden. |
+| `BE - GRB - Administratieve fiscale percelen: <jaar>` (ADPF) | De fiscale percelen van een bepaald jaar | Vlaanderen | Alle jaren die de dienst voor fiscale percelen aanbiedt, staan in de lijst. De vijf meest recente jaren staan vooraan; oudere jaren worden achteraan de lijst toegevoegd. De jaren worden op de achtergrond opgevraagd en onthouden: zonder internet zie je de laatst bekende jaren (of de vijf meest recente kalenderjaren). |
 | `OSM - ...` | OpenStreetMap-gebouwen, landgebruik of straten | Wereldwijd | On-the-fly gedownload. De kwaliteit verschilt per regio. |
 | `BE - Cadastral Parcels` | Belgische kadastrale percelen (FOD Financiën) | België | Ondersteunde CRS: EPSG:31370, EPSG:3812. |
 | `NL - BRK - ...` | Nederlandse kadastrale kaart (Kadaster, BRK) | Nederland | Enkel in EPSG:28992 (RD New). |
@@ -134,7 +134,7 @@ Zie [Uitvoervelden](output-attributes.qmd) voor de betekenis van elk veld in dez
 
 ## Metadata (brdr_metadata) {#metadata-brdr_metadata}
 
-Elk resultaat kan een veld `brdr_metadata` krijgen dat beschrijft hoe het gemaakt werd: welke referentie (en welke versie of datum), welke afstand en welke methode. Zo blijft het resultaat traceerbaar, en de [GRB Updater](autoupdateborders.md) gebruikt het later om alleen de objecten bij te werken waarvan de referentie intussen veranderd is.
+Elk resultaat kan een veld `brdr_metadata` krijgen dat beschrijft hoe het gemaakt werd: welke referentie (en welke versie of datum), welke afstand en welke methode. Zo blijft het resultaat traceerbaar, en de [GRB Updater](autoupdateborders.md) gebruikt het later als vorige uitlijning van een object. De GRB-versiedatum die de update beperkt tot de objecten bij wijzigingen sindsdien staat in het veld `brdr_observations`.
 
 Wanneer het toegevoegd wordt:
 

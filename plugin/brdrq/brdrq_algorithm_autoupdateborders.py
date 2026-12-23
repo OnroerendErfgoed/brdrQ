@@ -69,11 +69,12 @@ from .brdrq_algorithm_common import (
     processing_output_value,
     resolve_thematic_layer_and_crs,
     sanitize_enum_defaults,
+    metadata_field_messages,
     summarize_update_result,
     update_summary_messages,
 )
 from .brdrq_utils import (
-    qt_value_to_python,
+    read_metadata_value,
     geom_qgis_to_shapely,
     featurecollection_to_layer,
     warn_if_result_split,
@@ -468,6 +469,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         dict_thematic = {}
         dict_thematic_properties = {}
         metadata_field_name = self.METADATA_FIELDNAME
+        metadata_statuses = []
         id_checker = IdChecker(self.ID_THEME_BRDRQ_FIELDNAME)
         for feature in thematic.getFeatures():
             if feedback.isCanceled():
@@ -484,9 +486,12 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             # Autoupdate only needs metadata for better prediction quality.
             if metadata_field_name:
                 # A NULL value becomes None: brdr treats it as "no metadata".
-                attributes_dict[metadata_field_name] = qt_value_to_python(
+                # JSON text that is encoded twice or Python text is converted.
+                value, status = read_metadata_value(
                     feature.attribute(metadata_field_name)
                 )
+                attributes_dict[metadata_field_name] = value
+                metadata_statuses.append(status)
             dict_thematic_properties[id_theme] = attributes_dict
         # Duplicate or empty ids would silently drop features and mix up
         # geometries in the CORRECTION layer.
@@ -525,6 +530,18 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                 )
             )
             fc = aligner.thematic_data.to_geojson_dict()
+
+            if metadata_field_name:
+                for level, text in metadata_field_messages(
+                    aligner,
+                    metadata_field_name,
+                    metadata_statuses,
+                    thematic.fields().names(),
+                ):
+                    if level == "warning":
+                        feedback.pushWarning(text)
+                    else:
+                        feedback.pushInfo(text)
 
             feedback.pushInfo("START ACTUALISATION")
 
