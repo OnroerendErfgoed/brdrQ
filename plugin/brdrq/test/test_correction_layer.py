@@ -108,6 +108,59 @@ class TestCorrectionLayerMixedGeometry(unittest.TestCase):
         self.assertEqual(states["3"], BrdrQState.TO_UPDATE.value)
         del correction, result
 
+    def test_correction_layer_result_without_metadata_field(self):
+        """A RESULT without a brdr_metadata column (no feature evaluated, e.g.
+        the GRB Updater with brdr_observations as metadata field) still gives
+        a CORRECTION layer, with an empty brdr_metadata."""
+        import tempfile
+
+        from brdr.constants import METADATA_FIELD_NAME
+        from qgis.core import QgsFeature, QgsField, QgsGeometry, QgsVectorLayer
+
+        from ..brdrq_utils import (
+            featurecollection_to_layer,
+            generate_correction_layer,
+            qgs_field_type_string,
+            qt_value_to_python,
+        )
+
+        thematic = QgsVectorLayer("Polygon?crs=EPSG:31370", "thematic", "memory")
+        provider = thematic.dataProvider()
+        provider.addAttributes([QgsField("brdrq_id", qgs_field_type_string())])
+        thematic.updateFields()
+        feat = QgsFeature(thematic.fields())
+        feat.setAttribute("brdrq_id", "1")
+        feat.setGeometry(QgsGeometry.fromWkt("POLYGON((0 0,9 0,9 9,0 9,0 0))"))
+        provider.addFeatures([feat])
+
+        square = [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]]
+        collection = self._mixed_result()
+        collection["features"] = [
+            self._result_feature("1", {"type": "Polygon", "coordinates": square})
+        ]
+        tempfolder = tempfile.mkdtemp(prefix="brdrq_test_nometa_")
+        result = featurecollection_to_layer(
+            "result_without_metadata", collection, None, True, None,
+            tempfolder, add_to_project=False,
+        )
+        self.assertLess(result.fields().indexFromName(METADATA_FIELD_NAME), 0)
+        correction = generate_correction_layer(
+            thematic,
+            result,
+            correction_layer_name="CORRECTION_test_nometa",
+            id_theme_brdrq_fieldname="brdrq_id",
+            workfolder=tempfolder,
+            add_metadata=True,
+        )
+        self.assertIsNotNone(correction)
+        self.assertTrue(correction.isValid())
+        values = [
+            qt_value_to_python(f[METADATA_FIELD_NAME])
+            for f in correction.getFeatures()
+        ]
+        self.assertEqual(values, [None])
+        del correction, result
+
 
 class TestCorrectionLayerRemoveExisting(unittest.TestCase):
     """generate_correction_layer only removes an existing project layer with

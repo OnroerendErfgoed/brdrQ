@@ -123,9 +123,9 @@ def is_network_restriction_error(exc):
     return any(marker in message for marker in NETWORK_ERROR_MARKERS)
 
 
-def run_processing_or_skip(algorithm_id, parameters):
+def run_processing_or_skip(algorithm_id, parameters, feedback=None):
     try:
-        return processing.run(algorithm_id, parameters)
+        return processing.run(algorithm_id, parameters, feedback=feedback)
     except QgsProcessingException as exc:
         if is_network_restriction_error(exc):
             raise unittest.SkipTest(

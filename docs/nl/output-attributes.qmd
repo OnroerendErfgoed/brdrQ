@@ -117,7 +117,7 @@ Het oordeel van brdr over het gekozen resultaat.
 | Veld | Type | Wanneer | Betekenis | Wat kun je ermee? |
 | :--- | :--- | :--- | :--- | :--- |
 | `brdr_observations` | tekst (JSON) | Autocorrectborders zonder predictions of met `Add METADATA to output`; altijd in AutoUpdateBorders | Een korte beschrijving van het resultaat in termen van de referentie: datum van de uitlijning, brdr-versie, referentiebron, de gebruikte referentieobjecten (met hun overlap en of ze volledig bedekt zijn), het deel in het open domein en of het resultaat full reference is. | Opzoeken welke referentieobjecten (bv. welke CAPAKEY's) een object bedekt, zonder ruimtelijke query. |
-| `brdr_metadata` | tekst (JSON) | Autocorrectborders met `Add METADATA to output`; altijd in AutoUpdateBorders; FeatureAligner met `Add brdr_metadata?` | Volledige traceerbaarheid volgens de SOSA/SSN-standaard: de "actuation" (wanneer, welke software en versie, welke methode en instellingen) en de observaties, inclusief de versiedatum van de gebruikte referentie. | **Behoud dit veld** wanneer je het resultaat in je eigen data overneemt: de GRB Updater gebruikt het later om alleen de objecten bij te werken waarvan de referentie sindsdien veranderde. Zie [Metadata](concepts.qmd#metadata-brdr_metadata). |
+| `brdr_metadata` | tekst (JSON) | Autocorrectborders met `Add METADATA to output`; altijd in AutoUpdateBorders; FeatureAligner met `Add brdr_metadata?` | Volledige traceerbaarheid volgens de SOSA/SSN-standaard: de "actuation" (wanneer, welke software en versie, welke methode en instellingen) en de observaties, inclusief de versiedatum van de gebruikte referentie. | **Behoud dit veld** wanneer je het resultaat in je eigen data overneemt: de GRB Updater gebruikt het later als vorige uitlijning (de datum voor "alleen de objecten waarvan de referentie sindsdien veranderde" staat in `brdr_observations`). Zie [Metadata](concepts.qmd#metadata-brdr_metadata). |
 
 ## Workflowvelden (RESULT- en CORRECTION-laag) {#workflow-fields}
 
@@ -137,4 +137,4 @@ Beide velden zijn de laatste twee kolommen van de `RESULT_`-laag (ook als `Gener
 * **Grootste veranderingen eerst**: sorteer `RESULT_` op `brdr_sym_diff_area_index` (aflopend).
 * **Steekproef van automatische resultaten**: neem een willekeurige steekproef van `auto_updated`-objecten met een lage `brdr_prediction_score` of `brdr_full_actual = false`.
 * **Rapportering**: de `DIFF_PLUS_`- en `DIFF_MIN_`-lagen met `brdr_area` geven per object hoeveel oppervlakte erbij kwam en wegviel.
-* **Behoud `brdr_metadata`** in je productiedata als je later de GRB Updater wilt gebruiken.
+* **Behoud `brdr_metadata` en `brdr_observations`** in je productiedata als je later de GRB Updater wilt gebruiken.
