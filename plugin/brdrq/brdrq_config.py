@@ -6,14 +6,21 @@ The values live in the QGIS user profile (``QgsSettings``) under ``brdrq/``:
 
 - ``brdrq/ui_level``: ``simple`` or ``advanced``
 - ``brdrq/show_grb_tools``: show the Flanders (GRB) tools (menu, toolbar, Toolbox)
+- ``brdrq/reference_enabled``: JSON list of the stable keys of the reference sources that are
+  offered in the reference lists (not stored: everything is enabled);
+  ``brdrq/reference_known``: JSON list of all keys that existed when it was saved (a source
+  that is not in it yet, e.g. a newly added GRB type, is enabled until the user decides)
 
 Every function takes an optional ``settings`` object (anything with the
 ``value``/``setValue``/``allKeys`` API of ``QSettings``), so tests can use a
 temporary file instead of the real QGIS profile.
 
 Other code can react to changes with ``config_signals().changed``; the signal
-carries the key that changed (``UI_LEVEL_KEY`` or ``SHOW_GRB_TOOLS_KEY``).
+carries the key that changed (``UI_LEVEL_KEY``, ``SHOW_GRB_TOOLS_KEY`` or
+``REFERENCE_ENABLED_KEY``).
 """
+
+import json
 
 from qgis.PyQt.QtCore import QObject, pyqtSignal
 from qgis.core import QgsSettings
@@ -21,6 +28,9 @@ from qgis.core import QgsSettings
 SETTINGS_PREFIX = "brdrq"
 UI_LEVEL_KEY = "ui_level"
 SHOW_GRB_TOOLS_KEY = "show_grb_tools"
+REFERENCE_ENABLED_KEY = "reference_enabled"
+REFERENCE_KNOWN_KEY = "reference_known"
+ALWAYS_ENABLED_REFERENCE_KEYS = ("locref",)  # the local reference layer cannot be switched off
 
 UI_LEVEL_SIMPLE = "simple"
 UI_LEVEL_ADVANCED = "advanced"
@@ -31,6 +41,8 @@ UI_LEVELS = (UI_LEVEL_SIMPLE, UI_LEVEL_ADVANCED)
 _NOT_USER_KEYS = (
     f"{SETTINGS_PREFIX}/{UI_LEVEL_KEY}",
     f"{SETTINGS_PREFIX}/{SHOW_GRB_TOOLS_KEY}",
+    f"{SETTINGS_PREFIX}/{REFERENCE_ENABLED_KEY}",
+    f"{SETTINGS_PREFIX}/{REFERENCE_KNOWN_KEY}",
     f"{SETTINGS_PREFIX}/adpf_years",
 )
 
@@ -125,6 +137,63 @@ def set_show_grb_tools(show, settings=None):
     s.setValue(_full_key(SHOW_GRB_TOOLS_KEY), show)
     if changed:
         config_signals().changed.emit(SHOW_GRB_TOOLS_KEY)
+
+
+def _read_key_list(key, settings):
+    """A JSON list of strings stored under ``brdrq/<key>``; None when not stored or corrupt."""
+    raw = _settings(settings).value(_full_key(key), None)
+    if raw in (None, ""):
+        return None
+    try:
+        data = json.loads(raw) if isinstance(raw, str) else list(raw)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(data, list):
+        return None
+    return [str(k) for k in data]
+
+
+def reference_selection(settings=None):
+    """``(enabled, known)`` key sets of the reference sources, or None when the user never
+    chose (everything is enabled, also sources that are added later)."""
+    enabled = _read_key_list(REFERENCE_ENABLED_KEY, settings)
+    if enabled is None:
+        return None
+    known = _read_key_list(REFERENCE_KNOWN_KEY, settings) or []
+    return set(enabled), set(known)
+
+
+def is_reference_enabled(key, settings=None):
+    """True when the reference source with this stable key is offered in the reference
+    lists. Without a stored choice everything is enabled; a key that the user has not seen
+    yet when saving (a newly added source) is enabled too."""
+    if key in ALWAYS_ENABLED_REFERENCE_KEYS:
+        return True
+    selection = reference_selection(settings)
+    if selection is None:
+        return True
+    enabled, known = selection
+    return key in enabled or key not in known
+
+
+def set_reference_enabled(enabled_keys, known_keys, settings=None):
+    """Store which reference sources are enabled. ``known_keys`` are all keys that the user
+    could see (so a source that shows up later is enabled by default). Emits ``changed``
+    when the effective choice differs from the stored one."""
+    known = sorted({str(k) for k in known_keys} | set(ALWAYS_ENABLED_REFERENCE_KEYS))
+    enabled = sorted(
+        ({str(k) for k in enabled_keys} & set(known)) | set(ALWAYS_ENABLED_REFERENCE_KEYS)
+    )
+    s = _settings(settings)
+    previous = reference_selection(s)
+    if previous is None:
+        changed = set(enabled) != set(known)  # "not stored" means everything enabled
+    else:
+        changed = previous != (set(enabled), set(known))
+    s.setValue(_full_key(REFERENCE_ENABLED_KEY), json.dumps(enabled))
+    s.setValue(_full_key(REFERENCE_KNOWN_KEY), json.dumps(known))
+    if changed:
+        config_signals().changed.emit(REFERENCE_ENABLED_KEY)
 
 
 def ensure_defaults(settings=None):

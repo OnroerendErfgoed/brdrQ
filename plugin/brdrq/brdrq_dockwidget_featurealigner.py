@@ -49,6 +49,7 @@ from qgis.gui import QgsRubberBand
 from qgis.utils import OverrideCursor, iface
 
 from .brdrq_dockwidget_aligner import brdrQDockWidgetAligner
+from . import brdrq_config
 from .brdrq_help import DOCK_CONCEPTS, apply_tooltips
 from .brdrq_utils import (
     SelectTool,
@@ -73,6 +74,8 @@ from .brdrq_utils import (
     create_user_wfs_layer,
     get_user_wfs_reference_by_label,
     get_reference_source_by_label,
+    is_reference_label_enabled,
+    NOT_ENABLED_REFERENCE_WARNING,
     WFS_PROVIDER,
 )
 from .brdrq_reference_registry import (
@@ -777,6 +780,7 @@ class brdrQDockWidgetFeatureAligner(
         self._initializeSelectFeatures()
         self.closingPlugin.connect(self.onClosePlugin)
         self.pushButton_help.clicked.connect(self.show_help_dialog)
+        brdrq_config.config_signals().changed.connect(self._on_config_changed)
         self.pushButton_settings.clicked.connect(self.show_settings_dialog)
         self.pushButton_grafiek.clicked.connect(self.get_graphic)
         self.pushButton_visualisatie.clicked.connect(self.get_visualisation)
@@ -1954,6 +1958,10 @@ class brdrQDockWidgetFeatureAligner(
             if selection_blocker is not None:
                 del selection_blocker
 
+    def _on_config_changed(self, key):
+        if key == brdrq_config.REFERENCE_ENABLED_KEY:
+            self.add_reference_label()
+
     def startDock(self):
         if self._is_closing:
             return
@@ -1990,6 +1998,16 @@ class brdrQDockWidgetFeatureAligner(
             reflabel = f"{PREFIX_LOCAL_LAYER}: {self.reference_layer.name()}"
         else:
             reflabel = f"{PREFIX_LOCAL_LAYER}: no reference layer chosen (see settings)"
+        if self.reference_choice and not is_reference_label_enabled(
+            self.reference_choice
+        ):
+            # The saved choice is switched off in the brdrQ Settings: say so.
+            self.label_referencelayer.setText(
+                f"<@ \u26a0 {reflabel}  (switched off in brdrQ Settings > Reference sources)>"
+            )
+            self.label_referencelayer.setToolTip(NOT_ENABLED_REFERENCE_WARNING)
+            return
+        self.label_referencelayer.setToolTip("")
         self.label_referencelayer.setText(f"<@ {reflabel}>")
 
 

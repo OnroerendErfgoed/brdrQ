@@ -42,7 +42,7 @@ Een grotere afstand kan grotere onnauwkeurigheden herstellen, maar heeft ook mee
 
 ## Referentiebronnen {#reference-sources}
 
-Je kiest de referentiebron met de parameter `Reference` (bulktools) of in de instellingen van FeatureAligner.
+Je kiest de referentiebron met de parameter `Reference` (bulktools) of in de instellingen van FeatureAligner. Welke bronnen worden aangeboden, stel je in via de brdrQ Settings (zie [hieronder](#kiezen-welke-bronnen-worden-aangeboden)).
 
 | Optie in de lijst | Data | Dekking | Opmerkingen |
 | :--- | :--- | :--- | :--- |
@@ -52,6 +52,16 @@ Je kiest de referentiebron met de parameter `Reference` (bulktools) of in de ins
 | `OSM - ...` | OpenStreetMap-gebouwen, landgebruik of straten | Wereldwijd | On-the-fly gedownload. De kwaliteit verschilt per regio. |
 | `BE - Cadastral Parcels` | Belgische kadastrale percelen (FOD Financiën) | België | Ondersteunde CRS: EPSG:31370, EPSG:3812. |
 | `NL - BRK - ...` | Nederlandse kadastrale kaart (Kadaster, BRK) | Nederland | Enkel in EPSG:28992 (RD New). |
+
+### Kiezen welke bronnen worden aangeboden
+
+De lijst is lang en vooral Vlaams. In de brdrQ **Settings** (menu `Vector` → `brdrQ` → `Settings...`, tabblad **Reference sources**) vink je de bronnen aan die je wil zien: de lokale laag (altijd aan), GRB Vlaanderen, ADPF, OSM, Belgische kadastrale percelen, de Nederlandse BRK en je eigen WFS-lagen. Bij een nieuwe installatie staat alles aan, en ook voor bestaande gebruikers: zet uit wat je niet nodig hebt.
+
+* De **FeatureAligner** en het dialoogvenster van **Autocorrectborders** tonen enkel de ingeschakelde bronnen. De GRB Updater gebruikt altijd GRB.
+* Een bron uitschakelen verbergt ze enkel in de lijsten van de dialoogvensters. De opgeslagen waarde van een model of script verandert niet (de optielijst van Processing behoudt haar volledige, vaste volgorde), `processing.run` accepteert elke bron, en een model dat eerder werd opgeslagen toont dezelfde referentie als voorheen.
+* Een referentie die je eerder koos en intussen hebt uitgeschakeld, wordt niet stilzwijgend vervangen: ze blijft geselecteerd, met een waarschuwing (⚠). Kies een andere bron, of schakel ze opnieuw in via de Settings.
+* De Model Designer toont altijd de volledige lijst, omdat een model niet afhangt van de Settings van de computer waarop het wordt bewerkt.
+* Je eigen **WFS-lagen** (enkel FeatureAligner) bewaar je op dit tabblad; zie [Je eigen WFS-referenties](featurealigner.md#wfs-references).
 
 On-the-fly downloads zijn beperkt tot een oppervlakte van **550 km²** (de unie van alle thematische objecten). Voor grotere gebieden download of maak je de referentiedata één keer en gebruik je ze als `LOCREF`. Dat is ook sneller als je de tool meer dan eens laat lopen.
 

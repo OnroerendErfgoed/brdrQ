@@ -13,6 +13,8 @@ Guidance for coding agents (and humans) working on brdrQ, the QGIS plugin around
   - `brdrq_dockwidget_featurealigner.py` (+ `.ui`), `brdrq_dockwidget_aligner.py`: the FeatureAligner dock.
   - `brdrq_reference_registry.py`: stable keys and frozen indexes of the reference sources. `LEGACY_KEYS` is the stored-index
     contract of models/settings: never insert, remove or reorder; new sources are appended via `register_source`.
+  - `brdrq_reference_sources_tab.py` (+ `brdrq_reference_widget.py`): the Reference sources tab of the Settings window and the
+    dialog widget of the `ENUM_REFERENCE` parameter (filters the dialog list only, the Processing enum stays full and positional).
   - `brdrq_utils.py`: shared helpers (reference options, layer creation, CORRECTION layer, settings).
   - `brdrq_module_importer.py`: installs brdr and its dependencies (pinned brdr version lives here).
   - `qt_compat.py`: helpers for code that differs between QGIS 3 (Qt5) and QGIS 4 (Qt6).
@@ -59,8 +61,7 @@ venvs do not work. Run them from the repository root.
   (smoke set by default, `-Suite all` for everything).
 - **Smoke set** (what CI runs): `test_init.py`, `test_toolbar.py`, `test_utils.py`,
   `test_brdrqdockwidgetfeaturealigner.py`, `test_module_importer.py`, `test_correction_layer.py`, `test_copygeometries.py`, `test_config.py`,
-  `test_help.py`, `test_reference_registry.py`.
-  `test_brdrqdockwidgetfeaturealigner.py`, `test_module_importer.py`, `test_correction_layer.py`, `test_copygeometries.py`, `test_config.py`, `test_help.py`.
+  `test_help.py`, `test_reference_registry.py`, `test_reference_sources.py`, `test_reference_widget.py`.
   Takes about 1-2 minutes.
 - **Full suite** (`plugin/brdrq/test`): several minutes. `test_autocorrectborders.py`,
   `test_autoupdateborders.py` and `test_brdrq_e2e.py` download reference data (GRB, OSM) and need network.

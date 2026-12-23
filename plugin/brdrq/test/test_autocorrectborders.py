@@ -120,6 +120,41 @@ class TestAutoCorrectBorders(unittest.TestCase):
             assert isinstance(o,QgsVectorLayer)
             assert o.featureCount()==featurecount
 
+    def test_autocorrectborders_reference_that_is_not_enabled_still_runs(self):
+        """Switching a source off in the brdrQ Settings only filters the dialog: the
+        stored index of a model/script keeps working in processing.run (#371)."""
+        from .. import brdrq_config as config
+        from .. import brdrq_reference_registry as registry
+        from .test_utils import _FakeSettings
+
+        _FakeSettings.store = {}
+        patcher = mock.patch.object(config, "QgsSettings", _FakeSettings)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        keys = [s.key for s in registry.all_sources()]
+        config.set_reference_enabled([k for k in keys if not k.startswith("grb:")], keys)
+        self.assertFalse(config.is_reference_enabled("grb:ADP"))
+        foldername = QgsProcessingParameterFolderDestination(name="brdrQ").generateTemporaryDestination()
+        path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")
+        themelayername = "themelayer_test"
+        layer_theme = QgsVectorLayer(path, themelayername)
+        QgsProject.instance().addMapLayer(layer_theme)
+
+        output = run_processing_or_skip(
+            "brdrqprovider:brdrqautocorrectborders",
+            {
+                "INPUT_THEMATIC": themelayername,
+                "COMBOBOX_ID_THEME": "theme_identifier",
+                "RELEVANT_DISTANCE": 2,
+                "ENUM_REFERENCE": registry.index_of("grb:ADP"),
+                "WORK_FOLDER": foldername,
+                "PREDICTIONS": 0,
+                "LOG_INFO": False,
+            },
+        )
+        assert isinstance(output["OUTPUT_RESULT"], QgsVectorLayer)
+        assert output["OUTPUT_RESULT"].featureCount() == layer_theme.featureCount()
+
     def test_autocorrectborders_without_correctionlayer(self):
         foldername = QgsProcessingParameterFolderDestination(name="brdrQ").generateTemporaryDestination()
 

@@ -85,6 +85,7 @@ from qgis.core import (
 from qgis.core import QgsStyle
 from qgis.utils import iface
 from shapely import from_wkb, to_wkb
+from . import brdrq_config as config
 from . import brdrq_reference_registry as reference_registry
 from .brdrq_reference_registry import ReferenceSourceError
 from .qt_compat import (
@@ -2667,14 +2668,46 @@ def get_user_wfs_reference_by_label(label):
     return None
 
 
-def get_reference_option_labels():
+def get_reference_option_labels(enabled_only=False, settings=None):
     """The reference options of the FeatureAligner: the built-in options (same
     order as ENUM_REFERENCE_OPTIONS, without the reserved placeholders) followed
-    by the saved WFS references. Returns a new list."""
-    return [
+    by the saved WFS references. With `enabled_only` the sources that the user
+    switched off in the brdrQ Settings (Reference sources) are left out.
+    Returns a new list."""
+    labels = [
         label for label, param in DICT_REFERENCE_OPTIONS.items() if param is not None
-    ] + [
-        user_wfs_option_label(e["name"]) for e in get_user_wfs_references()
+    ] + [user_wfs_option_label(e["name"]) for e in get_user_wfs_references()]
+    if enabled_only:
+        labels = [
+            label for label in labels if is_reference_label_enabled(label, settings)
+        ]
+    return labels
+
+
+def is_reference_label_enabled(label, settings=None):
+    """True when the source behind a reference option label is enabled in the
+    brdrQ Settings. A label without a source counts as enabled (nothing to hide)."""
+    source = reference_registry.source_by_label(label)
+    return source is None or config.is_reference_enabled(source.key, settings)
+
+
+NOT_ENABLED_REFERENCE_WARNING = (
+    "This reference source is switched off in brdrQ > Settings > Reference "
+    "sources. It still works for this choice; switch it on again or choose "
+    "another source."
+)
+
+
+def enabled_reference_choices(settings=None):
+    """[(frozen index, label)] of the reference sources that the Processing
+    tools offer: available, enabled, and not FeatureAligner-only (saved WFS).
+    The index is the stored value of the Processing enum, never a position in
+    this list."""
+    return [
+        (source.index, source.label)
+        for source in reference_registry.all_sources()
+        if source.kind != reference_registry.KIND_WFS
+        and config.is_reference_enabled(source.key, settings)
     ]
 
 

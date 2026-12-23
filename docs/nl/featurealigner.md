@@ -92,12 +92,12 @@ Waarop de objecten uitgelijnd worden. Zie [Referentiebronnen](concepts.qmd#refer
 Je kunt een WFS-service bewaren als een eigen referentiekeuze:
 
 1. Voeg de WFS-laag toe aan je QGIS-project (**Laag > Laag toevoegen > WFS-laag toevoegen**). Gebruik een QGIS-authenticatieconfiguratie als de service een login vraagt: brdrQ leest de objecten via de QGIS-laag, dus de proxy- en authenticatie-instellingen van QGIS blijven werken.
-2. Kies in **Settings** bij **WFS layer** de laag (enkel WFS-lagen van het project staan in de lijst) en bij **WFS unique ID** het unieke ID-veld. Geef een naam bij **WFS reference name** en klik op **Save as reference**.
-3. De keuze `WFS - <naam>` verschijnt in de referentielijst, na de ingebouwde keuzes. Selecteer ze en klik op **OK**. Ze blijft beschikbaar na een herstart van QGIS (ze wordt bewaard in je QGIS-gebruikersprofiel, niet in het project).
+2. Open de brdrQ Settings, tabblad **Reference sources** (de knop **Reference sources...** naast de referentielijst in de **Settings** van de FeatureAligner opent het). Kies bij **WFS layer** de laag (enkel WFS-lagen van het project staan in de lijst) en bij **WFS unique ID** het unieke ID-veld. Geef een naam bij **WFS reference name** en klik op **Save as reference**.
+3. De keuze `WFS - <naam>` verschijnt in de referentielijst, na de ingebouwde keuzes (ze staat onder **My WFS layers** en kan daar worden uitgeschakeld). Selecteer ze in de **Settings** van de FeatureAligner en klik op **OK**. Ze blijft beschikbaar na een herstart van QGIS (ze wordt bewaard in je QGIS-gebruikersprofiel, niet in het project).
 
 Enkel de objecten rond het geselecteerde object worden uit de service gelezen. Je mag de laag nadien uit het project verwijderen: de bewaarde keuze houdt haar eigen verbinding. Als de service niet bereikbaar is (of de login niet klopt) toont brdrQ een melding in plaats van te berekenen; de wachttijd is de netwerk-timeout van QGIS (**Instellingen > Opties > Netwerk**).
 
-Verwijderen: kies de keuze bij **Saved WFS references** en klik op **Remove**. De WFS-referenties bestaan enkel in de FeatureAligner, niet in de Processing-tools.
+Verwijderen: selecteer de keuze onder **My WFS layers** op het tabblad **Reference sources** en klik op **Remove selected WFS reference**. De WFS-referenties bestaan enkel in de FeatureAligner, niet in de Processing-tools.
 
 ### Maximal relevant distance (m)
 Standaard 5 m, maximaal 100 m. De grootste afstand waarvoor predictions berekend worden: brdrQ berekent elke afstand van 0 tot deze waarde, en met de schuifbalk kun je het resultaat voor elk ervan bekijken.

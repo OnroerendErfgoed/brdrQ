@@ -1065,10 +1065,17 @@ class _FakeSettings:
     def setValue(self, key, value):
         self.store[key] = value
 
+    def allKeys(self):
+        return list(self.store)
+
+    def remove(self, key):
+        self.store.pop(key, None)
+
 
 def isolate_reference_settings(testcase):
     """Replace QgsSettings (also of the reference registry) by an in-memory
     store for the test, and rebuild the real reference options afterwards."""
+    from .. import brdrq_config as config
     from .. import brdrq_reference_registry as registry
     from .. import brdrq_utils as u
 
@@ -1078,7 +1085,7 @@ def isolate_reference_settings(testcase):
 
     _FakeSettings.store = {}
     testcase.addCleanup(restore)  # registered first: runs after the unpatching
-    for module in (u, registry):
+    for module in (u, registry, config):
         patcher = mock.patch.object(module, "QgsSettings", _FakeSettings)
         patcher.start()
         testcase.addCleanup(patcher.stop)
