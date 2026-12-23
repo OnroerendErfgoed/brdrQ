@@ -77,10 +77,7 @@ class TestBrdrQDockWidgetFeatureAligner(unittest.TestCase):
         items = [combo.itemText(i) for i in range(combo.count())]
         self.assertEqual(items[: len(builtin)], builtin)
         self.assertEqual(items[len(builtin):], ["WFS - Test WFS"])
-        self.assertEqual(
-            widget.settingsDialog.comboBox_wfs_saved.currentText(), "Test WFS"
-        )
-        widget.settingsDialog.remove_wfs_reference()
-        items = [combo.itemText(i) for i in range(combo.count())]
-        self.assertEqual(items, builtin)
+        # adding/removing saved WFS references moved to brdrQ Settings > Reference
+        # sources (see test_reference_sources.py)
+        self.assertTrue(brdrq_utils.remove_user_wfs_reference("Test WFS"))
         self.assertEqual(brdrq_utils.get_user_wfs_references(), [])

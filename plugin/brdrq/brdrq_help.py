@@ -35,6 +35,17 @@ GLOSSARY = {
         "of your own project (LOCREF).",
         "concepts.html#reference-sources",
     ),
+    "reference_sources": (
+        "Tick the reference sources that should be offered in the reference list of the "
+        "FeatureAligner and Autocorrectborders. A source that is switched off is only "
+        "hidden: models and scripts that use it keep working.",
+        "concepts.html#reference-sources",
+    ),
+    "reference_sources_manage": (
+        "Open the brdrQ Settings (tab Reference sources) to choose which sources are "
+        "offered and to save WFS layers as references.",
+        "concepts.html#reference-sources",
+    ),
     "reference_layer": (
         "Only used with LOCREF: the layer in your project to align to.",
         "concepts.html#reference-sources",
@@ -174,7 +185,7 @@ GLOSSARY = {
         "features of the original layer stay unchanged.",
         "concepts.html#results-and-workflow-status",
     ),
-    # FeatureAligner settings dialog: user WFS references
+    # brdrQ Settings, tab Reference sources: user WFS references
     "wfs_layer": (
         "A WFS layer of the project that you want to use as a reference. Add one via "
         "Layer > Add Layer > Add WFS Layer.",
@@ -193,12 +204,8 @@ GLOSSARY = {
         "list of references.",
         "concepts.html#reference-sources",
     ),
-    "wfs_saved": (
-        "The WFS references you saved earlier.",
-        "concepts.html#reference-sources",
-    ),
     "wfs_remove": (
-        "Remove the chosen saved WFS reference from the list of references.",
+        "Remove the saved WFS reference that is selected in the list above.",
         "concepts.html#reference-sources",
     ),
     "settings_ok": ("Use these settings for the FeatureAligner.", None),
@@ -287,12 +294,7 @@ SETTINGS_DIALOG_CONCEPTS = {
     "comboBox_snapstrategy": "snap_strategy",
     "spinBox_threshold": "threshold_overlap",
     "checkBox_metadata": "metadata",
-    "mMapLayerComboBox_wfs": "wfs_layer",
-    "mFieldComboBox_wfs": "wfs_id",
-    "lineEdit_wfs_name": "wfs_name",
-    "pushButton_wfs_add": "wfs_save",
-    "comboBox_wfs_saved": "wfs_saved",
-    "pushButton_wfs_remove": "wfs_remove",
+    "pushButton_manage_references": "reference_sources_manage",
 }
 
 # FeatureAligner dock: widget attribute name -> concept key (only the widgets that are

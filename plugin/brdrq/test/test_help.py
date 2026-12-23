@@ -156,9 +156,23 @@ class TestSettingsDialogTooltips(unittest.TestCase):
 
         dialog = brdrQSettings()
         widgets = self._input_widgets(dialog)
-        # the form really was found: the .ui widgets and the WFS widgets are in it
+        # the form really was found: the .ui widgets and the reference sources button are in it
         self.assertIn(dialog.comboBox_odstrategy, widgets)
-        self.assertIn(dialog.pushButton_wfs_add, widgets)
+        self.assertIn(dialog.pushButton_manage_references, widgets)
+        for widget in widgets:
+            self.assertTrue(
+                widget.toolTip().strip(),
+                f"no tooltip: {widget.objectName() or type(widget).__name__}",
+            )
+
+
+    def test_reference_sources_tab_widgets_have_tooltips(self):
+        from ..brdrq_reference_sources_tab import ReferenceSourcesTab
+
+        tab = ReferenceSourcesTab()
+        widgets = self._input_widgets(tab)
+        self.assertIn(tab.pushButton_wfs_add, widgets)
+        self.assertTrue(tab.tree.toolTip().strip())
         for widget in widgets:
             self.assertTrue(
                 widget.toolTip().strip(),

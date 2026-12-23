@@ -59,6 +59,7 @@ from qgis.core import QgsStyle
 
 from .brdrq_help import apply_parameter_help, concept_links_html
 from .brdrq_algorithm_common import (
+    reference_widget_wrapper_metadata,
     BATCH_SIZE_PREDICTIONS,
     BATCH_SIZE_SINGLE,
     SettingSpec,
@@ -399,6 +400,9 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             description=self.tr("Reference"),
             options=ENUM_REFERENCE_OPTIONS,
             default_value=self.default_reference,
+            # The option list stays full and positional (stored indexes); the dialog
+            # only offers the sources that are enabled in the brdrQ Settings.
+            metadata=reference_widget_wrapper_metadata(),
         )
         add_feature_source_parameter(
             algorithm=self,
