@@ -61,9 +61,9 @@ quarto:
               href: autocorrectborders.md
             - text: FeatureAligner
               href: featurealigner.md
-            - text: GRB Updater (bulk, Flanders)
+            - text: GRB Updater (Flanders)
               href: autoupdateborders.md
-            - text: Copy geometries to original layer
+            - text: Copy geometries
               href: copygeometries.md
         - text: How-to
           menu:

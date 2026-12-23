@@ -69,8 +69,8 @@ jobs:
                      plugin/brdrq/test/test_copygeometries.py \
                      plugin/brdrq/test/test_config.py \
                      plugin/brdrq/test/test_help.py \
-                     plugin/brdrq/test/test_reference_registry.py"
-                     plugin/brdrq/test/test_help.py"
+                     plugin/brdrq/test/test_reference_registry.py \
+                     plugin/brdrq/test/test_tool_names.py"
               if command -v xvfb-run >/dev/null 2>&1; then
                 xvfb-run -a python -m pytest -q $TESTS
               else

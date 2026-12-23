@@ -1,5 +1,5 @@
 ---
-title: "Autocorrectborders (BULK)"
+title: "Autocorrectborders (bulk)"
 lang: nl
 ---
 
@@ -33,14 +33,14 @@ Model Designer.
 
 De parameters volgen de volgorde van het toolvenster. De meeste staan in het deel **Geavanceerde parameters**; hun standaardwaarden zijn een goed vertrekpunt. Bij elke parameter staan de **keuzes** en wat elke keuze **betekent voor je resultaat**.
 
-### Thematic Layer
+### Thematic layer
 De laag met de objecten die je wilt uitlijnen (polygonen, lijnen of punten).
 
 * **Alleen geselecteerde objecten**: als er objecten geselecteerd zijn, vink je `Alleen geselecteerde objecten` aan om enkel die uit te lijnen. Handig om instellingen eerst op enkele objecten te testen voordat je de hele laag verwerkt.
 * **CRS**: de laag moet in een geprojecteerd CRS in meter staan (bijvoorbeeld Belgian Lambert 72 of 2008). Een laag zonder CRS of in graden wordt geweigerd: herprojecteer ze eerst. Het resultaat wordt berekend en geschreven in het CRS van deze laag.
 * **Je inputlaag wordt nooit aangepast.** Alle resultaten komen in nieuwe lagen.
 
-### Thematic ID (unique!)
+### Thematic ID (unique)
 Een veld met een unieke, ingevulde waarde voor elk object, bijvoorbeeld een perceelnummer of `fid`.
 
 * Elke uitvoerrij is via deze waarde gekoppeld aan het inputobject (veld `brdr_id`).
@@ -51,7 +51,7 @@ Waarop je grenzen worden uitgelijnd. Zie [Referentiebronnen](concepts.qmd#refere
 
 | Keuze | Wat gebeurt er? | Wanneer gebruiken? |
 | :--- | :--- | :--- |
-| `LOCREF` (standaard) | Een laag uit je project wordt als referentie gebruikt. Vul `Local reference layer` en `Reference ID` in. | Je eigen referentie, elk land, zeer grote gebieden, of als je offline werkt. |
+| `LOCREF` (standaard) | Een laag uit je project wordt als referentie gebruikt. Vul `Local reference layer` en `Local reference ID` in. | Je eigen referentie, elk land, zeer grote gebieden, of als je offline werkt. |
 | `BE - GRB - ...` (bv. ADP administratieve percelen, GBG gebouwen, KNW kunstwerken, WBN wegbaan) | Het actuele GRB van dat type wordt rond je objecten gedownload. | Vlaanderen: uitlijnen op de grootschalige referentiekaart. |
 | `BE - ADPF` (per jaar) | De fiscale administratieve percelen (toestand op 1 januari van dat jaar) worden gedownload. | Vlaanderen: uitlijnen op de perceelstoestand van een bepaald jaar. |
 | `BE - Cadastral Parcels` | Belgische kadastrale percelen voor heel België. | Buiten Vlaanderen, of als je de kadastrale toestand nodig hebt. |
@@ -61,11 +61,11 @@ Waarop je grenzen worden uitgelijnd. Zie [Referentiebronnen](concepts.qmd#refere
 * Downloads zijn beperkt tot 550 km² thematische oppervlakte. Voor grotere gebieden download je de referentie zelf en gebruik je `LOCREF`.
 * De lijst van on-the-fly bronnen wordt deels uit online diensten gelezen en kan dus in de tijd veranderen.
 
-### Local reference layer en Reference ID (unique!)
+### Local reference layer en local reference ID (unique)
 Alleen gebruikt bij `LOCREF`; anders genegeerd.
 
 * **Local reference layer**: een polygoon-, lijn- of puntlaag. Een laag in een ander CRS wordt geherprojecteerd naar het CRS van de thematische laag.
-* **Reference ID**: een uniek veld van de referentielaag (bijvoorbeeld `CAPAKEY`). Het ID wordt in `brdr_observations` en `brdr_metadata` gebruikt om vast te leggen welke referentieobjecten een resultaat bedekt. Referentieobjecten met een leeg of dubbel ID worden overgeslagen, met een waarschuwing.
+* **Local reference ID**: een uniek veld van de referentielaag (bijvoorbeeld `CAPAKEY`). Het ID wordt in `brdr_observations` en `brdr_metadata` gebruikt om vast te leggen welke referentieobjecten een resultaat bedekt. Referentieobjecten met een leeg of dubbel ID worden overgeslagen, met een waarschuwing.
 
 ### Relevant distance (m)
 De grootste afstand waarover een grens mag verschuiven. Standaard 3 m. Zie [Relevante afstand](concepts.qmd#relevant-distance).
@@ -93,7 +93,7 @@ Of brdrQ één resultaat berekent, of het beste resultaat zoekt over een reeks a
 
 **Impact:** `PREDICTIONS` duurt veel langer (bij een relevante afstand van 3 m: 31 berekeningen per object in plaats van 1), maar elk object krijgt zijn eigen beste afstand, plus de velden `brdr_prediction_score`, `brdr_prediction_count` en `brdr_evaluation` om het resultaat te beoordelen.
 
-### Prediction Strategy
+### Prediction strategy
 Alleen gebruikt met `PREDICTIONS`. Wat er in de uitvoer komt als een object meer dan één prediction heeft.
 
 | Keuze | Wat gebeurt er? | Wanneer gebruiken? |
@@ -102,7 +102,7 @@ Alleen gebruikt met `PREDICTIONS`. Wat er in de uitvoer komt als een object meer
 | `ALL` | Elke prediction wordt een rij: een object kan meerdere rijen met dezelfde `brdr_id` hebben, elk met een eigen `brdr_relevant_distance`. Er wordt geen `CORRECTION_`-laag gemaakt. | Analyse: de alternatieven vergelijken, of zelf kiezen met een filter. |
 | `ORIGINAL` | Bij meer dan één prediction blijft de **originele** geometrie behouden (`brdr_evaluation = to_check_original`); een object met precies één prediction krijgt die prediction. | Als een verkeerde automatische keuze erger is dan geen wijziging: je beslist zelf (bv. in FeatureAligner) voor de twijfelgevallen. |
 
-### Full Reference Strategy
+### Full reference strategy
 Alleen gebruikt met `PREDICTIONS`. Hoeveel gewicht een "full reference"-prediction krijgt: een prediction die volledig uit hele referentiepolygonen bestaat (bijvoorbeeld precies drie volledige percelen).
 
 | Keuze | Wat gebeurt er? | Wanneer gebruiken? |
@@ -120,7 +120,7 @@ De rekenmethode. Zie [Processor](concepts.qmd#processor).
 | `NetworkGeometryProcessor` | Beschouwt de referentie als een netwerk van lijnen en laat je grenzen het kortste pad erlangs volgen. | Lijndata (of polygoongrenzen) die een lijnennetwerk moeten volgen, bv. wegassen of waterlopen. |
 | `SnapGeometryProcessor` | Verplaatst hoekpunten naar het dichtstbijzijnde referentiehoekpunt of -grens binnen de relevante afstand, zonder naar referentiepolygonen te kijken. | Eenvoudig snappen, als de vorm moet blijven zoals getekend en enkel de hoekpunten op de referentie moeten liggen. |
 
-### Open Domain Strategy {#open-domain-strategy}
+### Open domain strategy {#open-domain-strategy}
 Wat er gebeurt met de delen van een object die door geen enkele referentiepolygoon bedekt zijn (het open domein, bijvoorbeeld een straat of een rivier tussen percelen). Zie [Open domein](concepts.qmd#open-domain).
 
 | Keuze | Wat gebeurt er? | Wanneer gebruiken? |
@@ -132,7 +132,7 @@ Wat er gebeurt met de delen van een object die door geen enkele referentiepolygo
 
 **Impact:** met polygoonreferenties kan deze keuze de oppervlakte van een resultaat sterk veranderen. Met een lijn- of puntreferentie heeft ze weinig effect.
 
-### Snap Strategy {#snap-strategy}
+### Snap strategy {#snap-strategy}
 Voor lijnen en punten (en voor het snappen door de processors): waar op de referentie een hoekpunt mag terechtkomen.
 
 | Keuze | Wat gebeurt er? | Wanneer gebruiken? |
@@ -142,7 +142,7 @@ Voor lijnen en punten (en voor het snappen door de processors): waar op de refer
 | `PREFER_ENDS_AND_ANGLES` | Eerst de eindpunten van referentielijnen, dan scherpe hoeken, dan andere hoekpunten. | Lijnen waarvan de uiteinden en hoeken belangrijk zijn, bv. netwerksegmenten. |
 | `NO_PREFERENCE` | Naar het dichtstbijzijnde punt op de referentie, hoekpunt of niet. | Vloeiende lijnen; de kortste verplaatsing. |
 
-### Threshold overlap percentage (%) {#threshold-overlap-percentage}
+### Threshold overlap (%) {#threshold-overlap-percentage}
 Een terugvalregel. Standaard 50. Normaal beslist brdrQ op basis van de relevante afstand of een referentiepolygoon bij je object hoort. Lukt dat niet (de polygoon ligt niet duidelijk binnen en niet duidelijk buiten), dan beslist dit percentage: de referentiepolygoon wordt meegenomen als minstens dit percentage ervan door je object bedekt is.
 
 | Keuze | Effect |
@@ -151,14 +151,14 @@ Een terugvalregel. Standaard 50. Normaal beslist brdrQ op basis van de relevante
 | 50 (standaard) | Meegenomen als minstens de helft bedekt is. |
 | hoog (bv. 80) | Alleen meegenomen als (bijna) volledig bedekt: resultaten worden eerder kleiner. |
 
-### Work Folder
+### Work folder
 Map voor de uitvoerbestanden en het log van elke run: `<werkmap>/brdrqautocorrectborders/<datum-tijd>/`. Standaard `brdrQ`. Zie [Waar staat mijn uitvoer?](concepts.qmd#output-location).
 
 * Elke run krijgt een eigen submap, zodat eerdere resultaten nooit overschreven worden.
 * Een relatief pad komt in de map van je QGIS-project (of je persoonlijke map als het project niet bewaard is). Gebruik een volledig pad om een andere plaats te kiezen.
 * Kan er niet in de map geschreven worden, dan wordt een tijdelijke map gebruikt, met een waarschuwing; die map wordt verwijderd als QGIS sluit. **Bewaar de lagen** die je wilt houden.
 
-### REVIEW_PERCENTAGE (%)
+### Review percentage (%)
 Standaard 10. Gebruikt voor de `CORRECTION_`-laag: een object waarvan het resultaat meer dan dit percentage van het origineel verschilt (`brdr_sym_diff_area_index_perc`) krijgt `brdrq_state = to_review` in plaats van `auto_updated`.
 
 | Keuze | Effect |
@@ -177,7 +177,7 @@ Standaard uit. Als je dit inschakelt, worden de thematische objecten verdeeld in
 
 De batchgrootte wordt door brdrQ bepaald. Deze keuze verandert het berekende resultaat niet.
 
-### Generate CORRECTION review/workflow layer
+### Generate CORRECTION layer (review workflow)
 Standaard aan. Maakt de `CORRECTION_`-laag: een kopie van je laag met het resultaat als geometrie en de velden `brdrq_state`, `brdrq_original_wkt`, `brdr_evaluation`, `brdr_metadata` en het veranderingspercentage. Zie [Workflow: review met de CORRECTION-laag](#workflow-review-met-de-correction-laag).
 
 * **Aan**: je krijgt een werklaag om het resultaat na te kijken en te corrigeren, bijvoorbeeld met FeatureAligner.
@@ -190,19 +190,19 @@ Standaard aan. Voegt de gemaakte lagen toe aan het lagenpaneel, in een groep.
 * **Aan**: normaal interactief gebruik.
 * **Uit**: de lagen worden gemaakt en aan Processing teruggegeven (bv. aan de volgende stap in een model), maar niet aan het project toegevoegd.
 
-### Add METADATA to output
+### Add metadata to output
 Standaard uit. Voegt `brdr_metadata` (en `brdr_observations`) toe aan `RESULT_`, `DIFF_` en de `CORRECTION_`-laag. Zie [Traceerbaarheid](output-attributes.qmd#traceability).
 
 * **Aan**: elk resultaat legt vast wanneer en hoe het gemaakt werd, en op welke versie van de referentie. Zet het aan als het resultaat in productiedata komt die je later wilt bijwerken met de [GRB Updater](autoupdateborders.md).
 * **Uit**: kleinere uitvoer, iets sneller.
 
-### Add ATTRIBUTES to output
+### Add attributes to output
 Standaard uit. Kopieert de attributen van je inputlaag naar de `RESULT_`- en `DIFF_`-lagen.
 
 * **Aan**: de resultaatlagen zijn meteen bruikbaar, zonder join.
 * **Uit**: alleen de `brdr_`-velden; join op `brdr_id` als je je eigen attributen nodig hebt. (De `CORRECTION_`-laag heeft altijd je attributen, want ze is een kopie van je laag.)
 
-### Show Intermediate processing results (if provided by processor)
+### Show intermediate results (if the processor provides them)
 Standaard uit. Voegt lagen toe die tonen *waarom* het resultaat eruitziet zoals het eruitziet:
 
 * `RLVNT_ISECT_...`: de relevante intersecties, de delen van referentiepolygonen die meegenomen werden;
@@ -210,7 +210,7 @@ Standaard uit. Voegt lagen toe die tonen *waarom* het resultaat eruitziet zoals 
 
 Nuttig om een verrassend resultaat te begrijpen; niet nodig voor productie. Niet elke processor levert ze.
 
-### Write extra logging (from brdr-log)
+### Write extra brdr log
 Standaard uit. Schrijft het gedetailleerde log van de brdr-bibliotheek naar een bestand in de werkmap (het logtabblad toont waar).
 
 * **Aan**: als een resultaat onverwacht is of iets misloopt en je wilt weten waarom (of om naar support te sturen).

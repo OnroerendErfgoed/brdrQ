@@ -66,6 +66,7 @@ class BrdrQPlugin(object):
         self.toolbar = self.iface.addToolBar(pluginname)
         self.toolbar.setObjectName(pluginname)
         self.brdrq_menu = QMenu(pluginname)
+        # the titles are set in initGui, after the translator is installed
         self.menu_generic = QMenu("Generic", self.brdrq_menu)
         self.menu_grb = QMenu("Flanders (GRB)", self.brdrq_menu)
         self.vector_menu = get_vector_menu(self.iface)
@@ -103,6 +104,8 @@ class BrdrQPlugin(object):
         # Setup menu
         icon_menu = QIcon(os.path.join(cmd_folder, "icon_base.svg"))
         self.brdrq_menu.setIcon(icon_menu)
+        self.menu_generic.setTitle(self.tr("Generic"))
+        self.menu_grb.setTitle(self.tr("Flanders (GRB)"))
         if self.vector_menu is not None:
             self.vector_menu.addMenu(self.brdrq_menu)
         self.brdrq_menu.addMenu(self.menu_generic)
@@ -112,8 +115,11 @@ class BrdrQPlugin(object):
         icon = os.path.join(cmd_folder, "icon_featurealigner.svg")
         action_featurepredictor = QAction(
             QIcon(icon),
-            "Feature Aligner (individual predictions)",
+            self.tr("FeatureAligner"),
             self.iface.mainWindow(),
+        )
+        action_featurepredictor.setToolTip(
+            self.tr("FeatureAligner: align one feature at a time and compare predictions")
         )
         action_featurepredictor.setObjectName("brdrq_featurealigner")
         action_featurepredictor.triggered.connect(self.openDockFeatureAligner)
@@ -128,8 +134,11 @@ class BrdrQPlugin(object):
         icon_autocorrectborders = os.path.join(cmd_folder, "icon_autocorrectborders.svg")
         action_autocorrectborders = QAction(
             QIcon(icon_autocorrectborders),
-            "Autocorrectborders (bulk)",
+            self.tr("Autocorrectborders (bulk)"),
             self.iface.mainWindow(),
+        )
+        action_autocorrectborders.setToolTip(
+            self.tr("Autocorrectborders: align the borders of a whole layer to a reference")
         )
         action_autocorrectborders.setObjectName("brdrq_autocorrectborders")
         action_autocorrectborders.triggered.connect(self.openAutocorrectbordersscript)
@@ -140,8 +149,11 @@ class BrdrQPlugin(object):
 
         # COPY GEOMETRIES (generic; menu only, no toolbar button)
         action_copygeometries = QAction(
-            "Copy geometries to original layer",
+            self.tr("Copy geometries"),
             self.iface.mainWindow(),
+        )
+        action_copygeometries.setToolTip(
+            self.tr("Copy accepted geometries from a CORRECTION layer to the original layer")
         )
         action_copygeometries.setObjectName("brdrq_copygeometries")
         action_copygeometries.triggered.connect(self.openCopygeometriesscript)
@@ -152,8 +164,11 @@ class BrdrQPlugin(object):
         icon_autoupdateborders = os.path.join(cmd_folder, "icon_grbupdater.svg")
         action_autoupdateborders = QAction(
             QIcon(icon_autoupdateborders),
-            "GRB Updater (bulk)",
+            self.tr("GRB Updater (Flanders)"),
             self.iface.mainWindow(),
+        )
+        action_autoupdateborders.setToolTip(
+            self.tr("GRB Updater: update a layer to the current GRB and list what changed")
         )
         action_autoupdateborders.setObjectName("brdrq_autoupdateborders")
         action_autoupdateborders.triggered.connect(self.openAutoupdatebordersscript)
