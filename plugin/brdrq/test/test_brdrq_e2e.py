@@ -406,3 +406,20 @@ class TestFlow(unittest.TestCase):
     #     widget.mMapLayerComboBox.setLayer(None)
     #     widget.mMapLayerComboBox.setLayer(layer_theme)
     #     widget.close()
+
+
+class TestFiscalParcelYearsNetwork(unittest.TestCase):
+    """Needs network: the available ADPF years come from the real service."""
+
+    def test_available_years_from_service(self):
+        from ..brdrq_utils import fetch_available_adpf_years
+
+        try:
+            years = fetch_available_adpf_years(timeout=20)
+        except ImportError as exc:  # brdr older than 0.20.0
+            raise unittest.SkipTest(str(exc)) from exc
+        except Exception as exc:
+            raise unittest.SkipTest(f"Fiscal parcel service not reachable: {exc}") from exc
+        self.assertTrue(years)
+        self.assertEqual(years, sorted(years, reverse=True))
+        self.assertGreaterEqual(years[0], 2023)

@@ -64,7 +64,8 @@ Choices that matter (details in the tool pages):
 
 - **Reference**: `LOCREF` (a layer in the project; best for large areas and
   repeatable runs) or an on-the-fly source (GRB, ADPF, OSM, Belgian
-  cadastral parcels, Dutch BRK). On-the-fly downloads are limited to
+  cadastral parcels, Dutch BRK). ADPF offers every available year (the 5
+  most recent first, older years at the end of the list). On-the-fly downloads are limited to
   550 km²; a local reference in another CRS is reprojected.
 - **Relevant distance** (m): start low (0.5-2 m careful data, 2-5 m older
   reference/aerial photos, 5-10 m rough) and increase if too much stays

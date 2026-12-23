@@ -30,9 +30,8 @@ from brdr.processor import (
 from brdr.utils import (
     write_featurecollection_to_geopackage,
 )
-from qgis.PyQt.QtCore import QByteArray, QDate, QDateTime, QTime, QUrl, QVariant
+from qgis.PyQt.QtCore import QByteArray, QDate, QDateTime, QTime, QVariant
 from qgis.PyQt.QtGui import QColor, QPainter
-from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 from qgis.core import Qgis, QgsMessageLog
 from qgis.core import (
     QgsCategorizedSymbolRenderer,
@@ -43,7 +42,6 @@ from qgis.core import (
     QgsLineSymbol,
     QgsMarkerSymbol,
 )
-from qgis.core import QgsNetworkAccessManager
 from qgis.core import QgsProcessingException
 from qgis.core import QgsProcessingFeatureSourceDefinition, QgsProperty
 from qgis.core import QgsRasterLayer
@@ -183,10 +181,13 @@ for e in GRBType:
 
     except Exception:
         DICT_GRB_TYPES["BE - GRB - " + e.name + SPLITTER + " " + e.value] = e.name
-ADPF_COLLECTIONS_URL = "https://geo.api.vlaanderen.be/Adpf/ogc/features/collections"
-_ADPF_COLLECTION_YEARS_CACHE = None
+ADPF_YEAR_COUNT = 5  # years in the "main" block (the most recent ones)
+ADPF_YEARS_SETTINGS_KEY = "brdrq/adpf_years"  # last known years (offline cache)
+ADPF_REQUEST_TIMEOUT = 5  # seconds
+ADPF_LABEL = "BE - GRB - Administratieve fiscale percelen" + SPLITTER + " "
+_ADPF_KNOWN_YEARS = []  # years of a lookup in this session (descending)
 _ADPF_REMOTE_LOOKUP_DONE = False
-_ADPF_PENDING_REPLY = None
+_ADPF_PENDING_TASK = None
 DICT_ADPF_VERSIONS = dict()
 
 DICT_OSM_TYPES = dict()
@@ -214,103 +215,122 @@ NL_TYPES = list(DICT_NL_TYPES.keys())
 ENUM_REFERENCE_OPTIONS = list(DICT_REFERENCE_OPTIONS.keys())
 
 
-ADPF_YEAR_COUNT = 5  # fixed length keeps the reference enum indexes stable
-
-
 def _fallback_adpf_years(limit=ADPF_YEAR_COUNT):
+    """Static list used when nothing else is known: the last `limit` years."""
     current_year = datetime.datetime.today().year
     return [current_year - i for i in range(limit)]
 
 
-def _parse_adpf_years(payload):
-    data = json.loads(bytes(payload).decode("utf-8"))
-    years = set()
-    for collection in data.get("collections", []):
-        match = re.fullmatch(r"Adpf(\d{4})", collection.get("id", ""))
-        if match:
-            years.add(int(match.group(1)))
-    return sorted(years, reverse=True)
+def _read_cached_adpf_years():
+    """The years saved by a previous session (descending), or []."""
+    try:
+        raw = QgsSettings().value(ADPF_YEARS_SETTINGS_KEY, "")
+        return sorted(
+            {int(y) for y in str(raw).split(",") if y.strip().isdigit()},
+            reverse=True,
+        )
+    except Exception:
+        return []
 
 
-def get_available_adpf_years(limit=ADPF_YEAR_COUNT):
-    """ADPF years known in this session: from the web service once its answer
-    arrived (see request_adpf_years_async), otherwise the last years."""
-    if _ADPF_COLLECTION_YEARS_CACHE:
-        years = list(_ADPF_COLLECTION_YEARS_CACHE[:limit])
-        # Pad with older years so the number of options never changes.
-        while len(years) < limit:
-            years.append(years[-1] - 1)
-        return years
-    return _fallback_adpf_years(limit)
+def _write_cached_adpf_years(years):
+    with contextlib.suppress(Exception):
+        QgsSettings().setValue(
+            ADPF_YEARS_SETTINGS_KEY, ",".join(str(y) for y in sorted(years))
+        )
 
 
-def request_adpf_years_async(timeout_ms=5000):
-    """Ask the ADPF service which years exist, without blocking QGIS. Done
-    once per session; the reference options are updated when the answer
-    arrives (also when it fails, the fallback years simply stay)."""
-    global _ADPF_REMOTE_LOOKUP_DONE, _ADPF_PENDING_REPLY
+def fetch_available_adpf_years(timeout=ADPF_REQUEST_TIMEOUT):
+    """All years with fiscal parcels, from the service (blocking network call
+    through brdr, so never call it from the GUI thread). Raises on failure or
+    when the installed brdr is too old to know the function."""
+    from brdr.be.grb.utils import get_available_fiscal_parcel_years
+
+    return sorted(
+        {int(y) for y in get_available_fiscal_parcel_years(request_timeout=timeout)},
+        reverse=True,
+    )
+
+
+def get_available_adpf_years():
+    """ADPF years known now, descending and at least ADPF_YEAR_COUNT long: the
+    years of the last successful lookup (this or an earlier session), else
+    the last ADPF_YEAR_COUNT years. Never uses the network."""
+    years = list(_ADPF_KNOWN_YEARS) or _read_cached_adpf_years()
+    if not years:
+        return _fallback_adpf_years()
+    # Pad with older years so the main block always has the same length.
+    while len(years) < ADPF_YEAR_COUNT:
+        years.append(years[-1] - 1)
+    return years
+
+
+def request_adpf_years_async():
+    """Ask the service (through brdr) which fiscal parcel years exist, in a
+    background QGIS task so QGIS is never blocked. Done once per session; the
+    reference options are updated when the answer arrives. When it fails
+    (offline, old brdr) the cached or fallback years simply stay."""
+    global _ADPF_REMOTE_LOOKUP_DONE, _ADPF_PENDING_TASK
     if _ADPF_REMOTE_LOOKUP_DONE:
         return
     _ADPF_REMOTE_LOOKUP_DONE = True
     try:
-        request = QNetworkRequest(QUrl(ADPF_COLLECTIONS_URL))
-        request.setRawHeader(b"Accept", b"application/json")
-        try:
-            # Timeout for this request only (Qt >= 5.15).
-            request.setTransferTimeout(timeout_ms)
-        except AttributeError:
-            pass
-        reply = QgsNetworkAccessManager.instance().get(request)
+        from qgis.core import QgsApplication, QgsTask
+
+        task = QgsTask.fromFunction(
+            "brdrQ: available fiscal parcel years",
+            lambda _task: fetch_available_adpf_years(),
+            on_finished=_on_adpf_years_finished,
+        )
+        _ADPF_PENDING_TASK = task  # keep a reference until it has finished
+        QgsApplication.taskManager().addTask(task)
     except Exception as exc:
-        _log_brdrq_warning("ADPF collections lookup failed: %s", exc)
+        _ADPF_PENDING_TASK = None
+        _log_brdrq_warning("Fiscal parcel years lookup failed: %s", exc)
+
+
+def _on_adpf_years_finished(exception, result=None):
+    """Runs in the GUI thread when the background lookup has finished."""
+    global _ADPF_PENDING_TASK
+    _ADPF_PENDING_TASK = None
+    if exception is not None or not result:
+        _log_brdrq_warning(
+            "Fiscal parcel years lookup failed, using the last known years: %s",
+            exception or "empty answer",
+        )
         return
-    _ADPF_PENDING_REPLY = reply  # keep a reference until it has finished
-    reply.finished.connect(lambda: _on_adpf_reply_finished(reply))
-
-
-def _network_no_error():
-    # Qt5 exposes QNetworkReply.NoError, Qt6 only the scoped enum.
-    no_error = getattr(QNetworkReply, "NoError", None)
-    if no_error is None:
-        no_error = QNetworkReply.NetworkError.NoError
-    return no_error
-
-
-def _on_adpf_reply_finished(reply):
-    global _ADPF_COLLECTION_YEARS_CACHE, _ADPF_PENDING_REPLY
-    try:
-        if reply.error() != _network_no_error():
-            raise RuntimeError(reply.errorString())
-        years = _parse_adpf_years(reply.readAll())
-        if years:
-            _ADPF_COLLECTION_YEARS_CACHE = years
-            set_available_adpf_years(get_available_adpf_years())
-    except Exception as exc:
-        _log_brdrq_warning("ADPF collections lookup failed: %s", exc)
-    finally:
-        _ADPF_PENDING_REPLY = None
-        reply.deleteLater()
+    _ADPF_KNOWN_YEARS[:] = result
+    _write_cached_adpf_years(result)
+    set_available_adpf_years(get_available_adpf_years())
 
 
 def set_available_adpf_years(years):
-    years = sorted({int(year) for year in years}, reverse=True)[:ADPF_YEAR_COUNT]
-    adpf_versions = dict()
+    """Rebuild the reference options for the given fiscal parcel years.
 
-    for year in years:
-        adpf_versions[
-            "BE - GRB - Administratieve fiscale percelen" + SPLITTER + " " + str(year)
-        ] = year
+    The `ADPF_YEAR_COUNT` most recent years stay in their fixed block between
+    the GRB and OSM options (so the indexes of everything else do not move).
+    Older years are appended AFTER all other built-in options, oldest first:
+    a new year only ever adds an entry at the end of that block, so stored
+    indexes (models, settings) of the other options never change."""
+    years = sorted({int(year) for year in years}, reverse=True)
+    main_years = years[:ADPF_YEAR_COUNT]
+    extra_years = sorted(years[ADPF_YEAR_COUNT:])  # ascending: append-only
+
+    dict_main = {ADPF_LABEL + str(year): year for year in main_years}
+    dict_extra = {ADPF_LABEL + str(year): year for year in extra_years}
 
     DICT_ADPF_VERSIONS.clear()
-    DICT_ADPF_VERSIONS.update(adpf_versions)
+    DICT_ADPF_VERSIONS.update(dict_main)
+    DICT_ADPF_VERSIONS.update(dict_extra)
 
     DICT_REFERENCE_OPTIONS.clear()
     DICT_REFERENCE_OPTIONS[LOCAL_REFERENCE_LAYER] = PREFIX_LOCAL_LAYER
     DICT_REFERENCE_OPTIONS.update(DICT_GRB_TYPES)
-    DICT_REFERENCE_OPTIONS.update(DICT_ADPF_VERSIONS)
+    DICT_REFERENCE_OPTIONS.update(dict_main)
     DICT_REFERENCE_OPTIONS.update(DICT_OSM_TYPES)
     DICT_REFERENCE_OPTIONS.update(DICT_BE_TYPES)
     DICT_REFERENCE_OPTIONS.update(DICT_NL_TYPES)
+    DICT_REFERENCE_OPTIONS.update(dict_extra)
 
     ADPF_VERSIONS[:] = list(DICT_ADPF_VERSIONS.keys())
     GRB_TYPES[:] = list(DICT_GRB_TYPES.keys())
@@ -321,10 +341,12 @@ def set_available_adpf_years(years):
 
 
 def refresh_reference_options(use_remote=True):
-    """Update the reference options; never blocks on the network."""
+    """Update the reference options from the last known years (cache or
+    fallback) and, with `use_remote`, start the background lookup that
+    completes them. Never blocks on the network."""
+    set_available_adpf_years(get_available_adpf_years())
     if use_remote:
         request_adpf_years_async()
-    set_available_adpf_years(get_available_adpf_years())
 
 
 refresh_reference_options(use_remote=False)

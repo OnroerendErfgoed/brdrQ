@@ -46,7 +46,7 @@ You choose the reference source with the `Reference` parameter (bulk tools) or i
 | :--- | :--- | :--- | :--- |
 | `LOCREF` | Any layer in your project | Wherever your layer has data | Choose this option, then fill in the local reference layer and its unique ID. Best choice for large areas and for repeatable results. |
 | `BE - GRB - ...` | GRB, the large-scale reference map of Flanders: administrative parcels (`ADP`), buildings (`GBG`), structures (`KNW`), roads (`WBN`, `WGO`) and other collections | Flanders | Downloaded on the fly. Supported CRS: EPSG:31370 and EPSG:3812. The list of collections comes from the GRB service. |
-| `BE - GRB - Administratieve fiscale percelen: <year>` (ADPF) | The fiscal parcels of a given year | Flanders | The five most recent years are offered. |
+| `BE - GRB - Administratieve fiscale percelen: <year>` (ADPF) | The fiscal parcels of a given year | Flanders | All years the fiscal parcel service offers are listed. The five most recent years come first; older years are added at the end of the list. The years are looked up in the background and remembered, so without internet the last known years (or the five most recent calendar years) are shown. |
 | `OSM - ...` | OpenStreetMap buildings, land use or streets | Worldwide | Downloaded on the fly. Quality varies per region. |
 | `BE - Cadastral Parcels` | Belgian cadastral parcels (FPS Finance) | Belgium | Supported CRS: EPSG:31370, EPSG:3812. |
 | `NL - BRK - ...` | Dutch cadastral map (Kadaster, BRK) | The Netherlands | Only in EPSG:28992 (RD New). |
