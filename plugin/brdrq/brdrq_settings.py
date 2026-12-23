@@ -42,6 +42,8 @@ from .brdrq_utils import (
     write_setting,
     WFS_PROVIDER,
     add_user_wfs_reference,
+    reference_key_for_label,
+    resolve_stored_reference_choice,
     get_reference_option_labels,
     get_user_wfs_references,
     remove_user_wfs_reference,
@@ -379,13 +381,21 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
             self.reference_choice not in get_reference_option_labels()
         ):
             default_reference_choice = get_reference_option_labels()[0]  # LOCREF
-            self.reference_choice = read_setting(
-                self.prefix,
-                "reference_choice",
-                default_reference_choice,
+            stored_key = read_setting(self.prefix, "reference_key", "")
+            stored_label = read_setting(
+                self.prefix, "reference_choice", default_reference_choice
+            )
+            self.reference_choice, reference_key = resolve_stored_reference_choice(
+                stored_key, stored_label, default_reference_choice
             )
             if self.reference_choice not in get_reference_option_labels():
                 self.reference_choice = default_reference_choice
+                reference_key = reference_key_for_label(
+                    default_reference_choice, warn=False
+                )
+            if reference_key != stored_key:
+                # Migrate the label of an older brdrQ to the stable key.
+                write_setting(self.prefix, "reference_key", reference_key)
             index = self.comboBox_referencelayer.findText(self.reference_choice)
             self.comboBox_referencelayer.setCurrentIndex(index)
         self.reference_choice = self.comboBox_referencelayer.currentText()
@@ -454,6 +464,12 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
             self.threshold_overlap_percentage,
         )
         write_setting(self.prefix, "od_strategy", self.od_strategy.name)
+        # The key is the stable identity; the label is kept for older versions.
+        write_setting(
+            self.prefix,
+            "reference_key",
+            reference_key_for_label(self.reference_choice, warn=False),
+        )
         write_setting(self.prefix, "reference_choice", self.reference_choice)
         write_setting(self.prefix, "reference_layer", self.reference_layer)
         write_setting(self.prefix, "reference_id", self.reference_id)

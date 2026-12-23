@@ -66,22 +66,21 @@ class TestBrdrQDockWidgetFeatureAligner(unittest.TestCase):
         """A saved WFS reference appears in the reference combobox after the
         built-in options and can be removed again."""
         from .. import brdrq_utils
-        from .test_utils import _FakeSettings
+        from .test_utils import isolate_reference_settings
 
-        _FakeSettings.store = {}
-        with mock.patch.object(brdrq_utils, "QgsSettings", _FakeSettings):
-            builtin = list(brdrq_utils.ENUM_REFERENCE_OPTIONS)
-            brdrq_utils.add_user_wfs_reference("Test WFS", "url='http://x'", "gml_id")
-            brdrqplugin = BrdrQPlugin(IFACE)
-            widget = brdrQDockWidgetFeatureAligner(brdrqplugin, None)
-            combo = widget.settingsDialog.comboBox_referencelayer
-            items = [combo.itemText(i) for i in range(combo.count())]
-            self.assertEqual(items[: len(builtin)], builtin)
-            self.assertEqual(items[len(builtin):], ["WFS - Test WFS"])
-            self.assertEqual(
-                widget.settingsDialog.comboBox_wfs_saved.currentText(), "Test WFS"
-            )
-            widget.settingsDialog.remove_wfs_reference()
-            items = [combo.itemText(i) for i in range(combo.count())]
-            self.assertEqual(items, builtin)
-            self.assertEqual(brdrq_utils.get_user_wfs_references(), [])
+        isolate_reference_settings(self)
+        builtin = list(brdrq_utils.ENUM_REFERENCE_OPTIONS)
+        brdrq_utils.add_user_wfs_reference("Test WFS", "url='http://x'", "gml_id")
+        brdrqplugin = BrdrQPlugin(IFACE)
+        widget = brdrQDockWidgetFeatureAligner(brdrqplugin, None)
+        combo = widget.settingsDialog.comboBox_referencelayer
+        items = [combo.itemText(i) for i in range(combo.count())]
+        self.assertEqual(items[: len(builtin)], builtin)
+        self.assertEqual(items[len(builtin):], ["WFS - Test WFS"])
+        self.assertEqual(
+            widget.settingsDialog.comboBox_wfs_saved.currentText(), "Test WFS"
+        )
+        widget.settingsDialog.remove_wfs_reference()
+        items = [combo.itemText(i) for i in range(combo.count())]
+        self.assertEqual(items, builtin)
+        self.assertEqual(brdrq_utils.get_user_wfs_references(), [])

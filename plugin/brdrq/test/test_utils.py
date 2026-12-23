@@ -1066,12 +1066,29 @@ class _FakeSettings:
         self.store[key] = value
 
 
+def isolate_reference_settings(testcase):
+    """Replace QgsSettings (also of the reference registry) by an in-memory
+    store for the test, and rebuild the real reference options afterwards."""
+    from .. import brdrq_reference_registry as registry
+    from .. import brdrq_utils as u
+
+    def restore():
+        registry.clear_available_sources()
+        u.refresh_reference_options(use_remote=False)
+
+    _FakeSettings.store = {}
+    testcase.addCleanup(restore)  # registered first: runs after the unpatching
+    for module in (u, registry):
+        patcher = mock.patch.object(module, "QgsSettings", _FakeSettings)
+        patcher.start()
+        testcase.addCleanup(patcher.stop)
+    registry.clear_available_sources()
+    u.refresh_reference_options(use_remote=False)
+
+
 class TestUserWfsReferences(unittest.TestCase):
     def setUp(self):
-        _FakeSettings.store = {}
-        patcher = mock.patch.object(self._utils(), "QgsSettings", _FakeSettings)
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        isolate_reference_settings(self)
 
     def _utils(self):
         from .. import brdrq_utils
@@ -1165,10 +1182,7 @@ class TestFiscalParcelYears(unittest.TestCase):
         from .. import brdrq_utils as u
 
         self.u = u
-        _FakeSettings.store = {}
-        patcher = mock.patch.object(u, "QgsSettings", _FakeSettings)
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        isolate_reference_settings(self)
         known = mock.patch.object(u, "_ADPF_KNOWN_YEARS", [])
         known.start()
         self.addCleanup(known.stop)

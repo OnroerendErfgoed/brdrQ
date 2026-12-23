@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import re
+import uuid
 from enum import Enum
 from pathlib import Path
 
@@ -84,6 +85,8 @@ from qgis.core import (
 from qgis.core import QgsStyle
 from qgis.utils import iface
 from shapely import from_wkb, to_wkb
+from . import brdrq_reference_registry as reference_registry
+from .brdrq_reference_registry import ReferenceSourceError
 from .qt_compat import (
     is_return_or_enter_key,
     map_mouse_event_pos,
@@ -215,6 +218,171 @@ NL_TYPES = list(DICT_NL_TYPES.keys())
 ENUM_REFERENCE_OPTIONS = list(DICT_REFERENCE_OPTIONS.keys())
 
 
+_BUILTIN_REFERENCE_KINDS = (
+    reference_registry.KIND_LOCREF,
+    reference_registry.KIND_GRB,
+    reference_registry.KIND_ADPF,
+    reference_registry.KIND_OSM,
+    reference_registry.KIND_BE,
+    reference_registry.KIND_NL,
+)
+
+
+def _register_builtin_reference_sources(dict_main, dict_extra):
+    """(Re)register the built-in reference sources in the registry. The
+    position in ENUM_REFERENCE_OPTIONS comes from the registry (frozen legacy
+    block + append-only extension block), not from the order of the dicts."""
+    reg = reference_registry
+    reg.clear_available_sources(_BUILTIN_REFERENCE_KINDS)
+    reg.register_source(
+        reg.KEY_LOCREF, LOCAL_REFERENCE_LAYER, reg.KIND_LOCREF, PREFIX_LOCAL_LAYER
+    )
+    for label, name in DICT_GRB_TYPES.items():
+        reg.register_source("grb:" + name, label, reg.KIND_GRB, name)
+    for slot, (label, year) in enumerate(dict_main.items()):
+        reg.register_source(f"adpf:slot{slot}", label, reg.KIND_ADPF, year)
+    for label, tags in DICT_OSM_TYPES.items():
+        reg.register_source("osm:" + label[len("OSM - "):], label, reg.KIND_OSM, tags)
+    for label, name in DICT_BE_TYPES.items():
+        reg.register_source("be:cadastral_parcels", label, reg.KIND_BE, name)
+    for label, name in DICT_NL_TYPES.items():
+        reg.register_source("nl:brk:" + name, label, reg.KIND_NL, name)
+    # Older years: explicit-year keys, appended in the order they are first
+    # seen. A year that was registered earlier keeps its index.
+    years = set(dict_extra.values())
+    for key in reg.registered_keys():
+        if key.startswith(reg.ADPF_YEAR_KEY_PREFIX) and not reg.is_removed(key):
+            years.add(int(key[len(reg.ADPF_YEAR_KEY_PREFIX):]))
+    known = set(reg.registered_keys())
+    ordered = sorted(
+        years,
+        key=lambda y: (
+            reg.ADPF_YEAR_KEY_PREFIX + str(y) not in known,  # known years first
+            y,
+        ),
+    )
+    for year in ordered:
+        reg.register_source(
+            reg.ADPF_YEAR_KEY_PREFIX + str(year),
+            ADPF_LABEL + str(year),
+            reg.KIND_ADPF,
+            year,
+        )
+
+
+def _reference_options_by_index():
+    """{label: parameter} in positional order, for ENUM_REFERENCE_OPTIONS.
+    Saved WFS references are FeatureAligner-only and are not offered here: their
+    index stays reserved (placeholder), so the other indexes do not move."""
+    by_index = {s.index: s for s in reference_registry.all_sources()}
+    labels = reference_registry.positional_labels(
+        unusable_kinds=(reference_registry.KIND_WFS,)
+    )
+    options = {}
+    for index, label in enumerate(labels):
+        source = by_index.get(index)
+        usable = source is not None and source.kind != reference_registry.KIND_WFS
+        options[label] = source.param if usable else None
+    return options
+
+
+def _grb_option_labels():
+    """Options of the GRB Updater (index = stored value): the frozen legacy GRB
+    keys in their legacy order, then GRB types that brdr added later in the
+    order they were first seen (never inserted in between). A legacy type that
+    the installed brdr does not know keeps its place as a placeholder."""
+    reg = reference_registry
+    labels = []
+    legacy = [k for k in reg.LEGACY_KEYS if k.startswith("grb:")]
+    for key in legacy:
+        source = reg.available_source(key)
+        labels.append(source.label if source else f"(not available: {key})")
+    labels.extend(
+        s.label
+        for s in reg.all_sources()
+        if s.kind == reg.KIND_GRB and s.key not in legacy
+    )
+    return labels
+
+
+def grb_label_for_index(index):
+    """GRB Updater option label for a stored index; a clear
+    QgsProcessingException for an index that is not available."""
+    try:
+        label = GRB_TYPES[int(index)]
+    except (IndexError, TypeError, ValueError):
+        raise ReferenceSourceError(
+            f"Reference source '#{index}' was removed or is not enabled."
+        )
+    if reference_registry.source_by_label(label) is None:
+        raise ReferenceSourceError(
+            f"Reference source '{label}' was removed or is not enabled."
+        )
+    return label
+
+
+def get_reference_source_by_label(label):
+    """The registry source behind a reference option label (also a saved WFS
+    reference), or None."""
+    return reference_registry.source_by_label(label)
+
+
+def reference_label_for_index(index):
+    """The label in ENUM_REFERENCE_OPTIONS for a stored index (model, dialog
+    history, setting). A removed/unavailable source gives a clear
+    QgsProcessingException instead of another source or an IndexError."""
+    source = reference_registry.source_by_index(index)
+    if source.kind == reference_registry.KIND_WFS:
+        raise QgsProcessingException(
+            f"Reference source '{source.label}' can only be used in the "
+            "FeatureAligner, not in this tool."
+        )
+    return source.label
+
+
+def reference_key_for_label(label, warn=True):
+    """Stable key of a reference option label (as stored by older versions in
+    the FeatureAligner setting `reference_choice`). An unknown label falls back
+    to `locref`, with a warning in the QGIS log."""
+    source = reference_registry.source_by_label(label)
+    if source is None:
+        if warn:
+            _log_brdrq_warning(
+                "Reference '%s' is not available any more, using the local "
+                "reference layer instead.",
+                label,
+            )
+        return reference_registry.KEY_LOCREF
+    return source.key
+
+
+def resolve_stored_reference_choice(stored_key, stored_label, default_label):
+    """The reference option label for the stored FeatureAligner setting.
+
+    `stored_key` (setting `reference_key`) wins. Without it the label of an
+    older brdrQ (`reference_choice`) is translated to a key (unknown label:
+    `locref`, with a warning). A key whose source was removed or is not
+    enabled falls back to `default_label` with a warning (a Processing model
+    fails instead, see `reference_label_for_index`).
+    Returns (label, key); `key` is what to store from now on."""
+    if stored_key:
+        try:
+            return reference_label_for_key(stored_key), stored_key
+        except ReferenceSourceError as exc:
+            _log_brdrq_warning("%s Using the default reference instead.", exc)
+            return default_label, reference_key_for_label(default_label, warn=False)
+    if stored_label:
+        key = reference_key_for_label(stored_label)
+        return reference_label_for_key(key), key
+    return default_label, reference_key_for_label(default_label, warn=False)
+
+
+def reference_label_for_key(key):
+    """Label of an available reference source key; ReferenceSourceError when
+    it was removed or is not enabled."""
+    return reference_registry.source_by_key(key).label
+
+
 def _fallback_adpf_years(limit=ADPF_YEAR_COUNT):
     """Static list used when nothing else is known: the last `limit` years."""
     current_year = datetime.datetime.today().year
@@ -323,17 +491,18 @@ def set_available_adpf_years(years):
     DICT_ADPF_VERSIONS.update(dict_main)
     DICT_ADPF_VERSIONS.update(dict_extra)
 
+    _register_builtin_reference_sources(dict_main, dict_extra)
+    # Saved WFS references keep their (reserved) index in the positional list.
+    # (Not yet defined while this module is being imported: refreshed at the end.)
+    sync_wfs = globals().get("get_user_wfs_references")
+    if sync_wfs is not None:
+        with contextlib.suppress(Exception):
+            sync_wfs()
     DICT_REFERENCE_OPTIONS.clear()
-    DICT_REFERENCE_OPTIONS[LOCAL_REFERENCE_LAYER] = PREFIX_LOCAL_LAYER
-    DICT_REFERENCE_OPTIONS.update(DICT_GRB_TYPES)
-    DICT_REFERENCE_OPTIONS.update(dict_main)
-    DICT_REFERENCE_OPTIONS.update(DICT_OSM_TYPES)
-    DICT_REFERENCE_OPTIONS.update(DICT_BE_TYPES)
-    DICT_REFERENCE_OPTIONS.update(DICT_NL_TYPES)
-    DICT_REFERENCE_OPTIONS.update(dict_extra)
+    DICT_REFERENCE_OPTIONS.update(_reference_options_by_index())
 
     ADPF_VERSIONS[:] = list(DICT_ADPF_VERSIONS.keys())
-    GRB_TYPES[:] = list(DICT_GRB_TYPES.keys())
+    GRB_TYPES[:] = _grb_option_labels()
     OSM_TYPES[:] = list(DICT_OSM_TYPES.keys())
     BE_TYPES[:] = list(DICT_BE_TYPES.keys())
     NL_TYPES[:] = list(DICT_NL_TYPES.keys())
@@ -2290,16 +2459,26 @@ def style_outputlayer(layer, field_name):
 
 def get_reference_params(ref, layer_reference, id_reference_fieldname, thematic_crs):
 
-    ref_id = DICT_REFERENCE_OPTIONS[ref]
-    if ref in GRB_TYPES:
+    source = reference_registry.source_by_label(ref)
+    if source is None or source.kind == reference_registry.KIND_WFS:
+        raise ReferenceSourceError(
+            f"Reference source '{ref}' was removed or is not enabled."
+        )
+    ref_id = source.param
+    kind = source.kind
+    if kind == reference_registry.KIND_GRB:
         selected_reference = GRBType[ref_id]
         layer_reference_name = GRBType[ref_id].name
         ref_suffix = str(ref_id)
-    elif ref in ADPF_VERSIONS:
+    elif kind == reference_registry.KIND_ADPF:
         selected_reference = ref
         layer_reference_name = ref
         ref_suffix = str(ref_id)
-    elif ref in (BE_TYPES + OSM_TYPES + NL_TYPES):  #
+    elif kind in (
+        reference_registry.KIND_BE,
+        reference_registry.KIND_OSM,
+        reference_registry.KIND_NL,
+    ):
         selected_reference = ref
         layer_reference_name = ref
         ref_suffix = str(ref)
@@ -2396,13 +2575,38 @@ def get_user_wfs_references():
             continue
         result.append(
             {
+                "id": str(entry.get("id") or "").strip(),
                 "name": entry["name"].strip(),
                 "source": entry["source"],
                 "provider": entry.get("provider") or WFS_PROVIDER,
                 "id_field": entry["id_field"],
             }
         )
+    if any(not e["id"] for e in result):
+        # Entries of an earlier version have no id yet: give them one (once).
+        for e in result:
+            e["id"] = e["id"] or uuid.uuid4().hex
+        _set_user_wfs_references(result)
+    _sync_user_wfs_sources(result)
     return result
+
+
+def user_wfs_key(entry):
+    """Stable registry key of a saved WFS reference (survives a rename)."""
+    return reference_registry.WFS_KEY_PREFIX + entry["id"]
+
+
+def _sync_user_wfs_sources(entries):
+    """Make the saved WFS references available in the reference registry (a
+    new one gets the next free index; indexes are never reused)."""
+    for entry in entries:
+        key = user_wfs_key(entry)
+        label = user_wfs_option_label(entry["name"])
+        current = reference_registry.available_source(key)
+        if current is None or current.label != label:
+            reference_registry.register_source(
+                key, label, reference_registry.KIND_WFS, entry["name"]
+            )
 
 
 def _set_user_wfs_references(entries):
@@ -2418,9 +2622,12 @@ def add_user_wfs_reference(name, source, id_field, provider=WFS_PROVIDER):
         raise ValueError("The WFS layer has no data source.")
     if not id_field or str(id_field) == "NULL":
         raise ValueError("Please choose the unique ID field of the WFS layer.")
-    entries = [e for e in get_user_wfs_references() if e["name"] != name]
+    existing = get_user_wfs_references()
+    previous = next((e for e in existing if e["name"] == name), None)
+    entries = [e for e in existing if e["name"] != name]
     entries.append(
         {
+            "id": previous["id"] if previous else uuid.uuid4().hex,
             "name": name,
             "source": source,
             "provider": provider or WFS_PROVIDER,
@@ -2428,6 +2635,7 @@ def add_user_wfs_reference(name, source, id_field, provider=WFS_PROVIDER):
         }
     )
     _set_user_wfs_references(entries)
+    _sync_user_wfs_sources(entries)
     return user_wfs_option_label(name)
 
 
@@ -2444,6 +2652,10 @@ def remove_user_wfs_reference(name):
     if len(kept) == len(entries):
         return False
     _set_user_wfs_references(kept)
+    for entry in entries:
+        if entry not in kept:
+            # Tombstone: the index stays reserved and is never handed out again.
+            reference_registry.unregister_source(user_wfs_key(entry))
     return True
 
 
@@ -2457,9 +2669,11 @@ def get_user_wfs_reference_by_label(label):
 
 def get_reference_option_labels():
     """The reference options of the FeatureAligner: the built-in options (same
-    order and indexes as ENUM_REFERENCE_OPTIONS) followed by the saved WFS
-    references. Returns a new list; ENUM_REFERENCE_OPTIONS is not changed."""
-    return list(ENUM_REFERENCE_OPTIONS) + [
+    order as ENUM_REFERENCE_OPTIONS, without the reserved placeholders) followed
+    by the saved WFS references. Returns a new list."""
+    return [
+        label for label, param in DICT_REFERENCE_OPTIONS.items() if param is not None
+    ] + [
         user_wfs_option_label(e["name"]) for e in get_user_wfs_references()
     ]
 
@@ -2650,3 +2864,7 @@ class PolygonSelectTool(QgsMapTool):
     def reset(self):
         self.points = []
         self.rubber_band.reset(QgsWkbTypes.GeometryType.PolygonGeometry)
+
+
+# Saved WFS references are known now: give them their reserved place in the list.
+refresh_reference_options(use_remote=False)

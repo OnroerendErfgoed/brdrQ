@@ -89,6 +89,7 @@ from .brdrq_algorithm_common import (
 from .brdrq_utils import (
     attributes_to_python,
     ENUM_REFERENCE_OPTIONS,
+    reference_label_for_index,
     ENUM_OD_STRATEGY_OPTIONS,
     ENUM_SNAP_STRATEGY_OPTIONS,
     ADPF_VERSIONS,
@@ -1195,7 +1196,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         self.LOG_INFO = self.default_extra_logging
 
         # REFERENCE
-        ref = ENUM_REFERENCE_OPTIONS[self.default_reference]
+        ref = reference_label_for_index(self.default_reference)
 
         if self.default_reference_layer is None or self.default_reference_layer == -1:
             self.LAYER_REFERENCE = None

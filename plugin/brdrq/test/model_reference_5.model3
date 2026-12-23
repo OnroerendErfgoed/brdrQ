@@ -1,0 +1,33 @@
+<!DOCTYPE model>
+<Option type="Map">
+  <Option type="Map" name="children">
+    <Option type="Map" name="brdrqprovider:brdrqautocorrectborders_1">
+      <Option type="bool" name="active" value="true"/>
+      <Option type="QString" name="alg_id" value="brdrqprovider:brdrqautocorrectborders"/>
+      <Option type="QString" name="component_description" value="Autocorrectborders"/>
+      <Option type="double" name="component_pos_x" value="100"/>
+      <Option type="double" name="component_pos_y" value="100"/>
+      <Option name="dependencies" type="List"/>
+      <Option type="QString" name="id" value="brdrqprovider:brdrqautocorrectborders_1"/>
+      <Option type="QString" name="description" value="Autocorrectborders"/>
+      <Option type="Map" name="outputs"/>
+      <Option type="bool" name="outputs_collapsed" value="true"/>
+      <Option type="bool" name="parameters_collapsed" value="true"/>
+      <Option type="Map" name="params">
+        <Option type="List" name="ENUM_REFERENCE">
+          <Option type="Map">
+            <Option type="int" name="source" value="2"/>
+            <Option type="int" name="static_value" value="5"/>
+          </Option>
+        </Option>
+      </Option>
+    </Option>
+  </Option>
+  <Option name="designerParameterValues" type="Map"/>
+  <Option name="groupBoxes" type="List"/>
+  <Option name="help" type="Map"/>
+  <Option type="QString" name="model_group" value="brdrQ tests"/>
+  <Option type="QString" name="model_name" value="reference index 5 (fixture)"/>
+  <Option name="parameterDefinitions" type="Map"/>
+  <Option name="parameters" type="Map"/>
+</Option>
