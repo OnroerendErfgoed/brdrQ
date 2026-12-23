@@ -24,6 +24,7 @@ from qgis.core import (
     NULL,
 )
 
+from .brdrq_help import apply_parameter_help, concept_links_html
 from .brdrq_utils import BRDRQ_STATE_FIELDNAME, BrdrQState
 
 MAX_LOGGED_IDS = 20
@@ -102,13 +103,35 @@ class CopyGeometriesProcessingAlgorithm(QgsProcessingAlgorithm):
         return "https://onroerenderfgoed.github.io/brdrQ/copygeometries.html"
 
     def shortHelpString(self):
-        return self.tr(
-            "Copies the geometries of a brdrQ CORRECTION layer to the original thematic layer. "
-            "Features are matched on the thematic ID; only features with a selected brdrq_state "
-            "(default: auto_updated and manual_updated) are copied, all others stay unchanged. "
-            "The changes are made in the edit buffer of the original layer: review them and save "
-            "or undo (Ctrl+Z). See <a href='https://onroerenderfgoed.github.io/brdrQ/copygeometries.html'>"
-            "https://onroerenderfgoed.github.io/brdrQ/</a> for documentation."
+        return (
+            "<p>"
+            + self.tr(
+                "Copies the geometries of a brdrQ CORRECTION layer to the original thematic "
+                "layer. Features are matched on the thematic ID; only features with a "
+                "selected brdrq_state (default: auto_updated and manual_updated) are "
+                "copied, all others stay unchanged."
+            )
+            + "</p><p><b>"
+            + self.tr("Output")
+            + "</b><br>"
+            + self.tr(
+                "No new layer: the changes are made in the edit buffer of the original "
+                "layer. Review them and save, or undo (Ctrl+Z)."
+            )
+            + "</p><p><b>"
+            + self.tr("When to use it")
+            + "</b><br>"
+            + self.tr(
+                "After Autocorrectborders or the GRB Updater, when you have reviewed the "
+                "CORRECTION layer and want to bring the accepted geometries back to your "
+                "own layer."
+            )
+            + "</p><p><b>"
+            + self.tr("More information")
+            + "</b></p>"
+            + concept_links_html(["state_fields", "output_layers"])
+            + "<p><a href='https://onroerenderfgoed.github.io/brdrQ/copygeometries.html'>"
+            + "https://onroerenderfgoed.github.io/brdrQ/copygeometries.html</a></p>"
         )
 
     def initAlgorithm(self, config=None):
@@ -145,6 +168,8 @@ class CopyGeometriesProcessingAlgorithm(QgsProcessingAlgorithm):
         self.addOutput(
             QgsProcessingOutputNumber(self.COPIED, self.tr("Number of copied geometries"))
         )
+
+        apply_parameter_help(self)
 
     def processAlgorithm(self, parameters, context, feedback):
         original = self.parameterAsVectorLayer(parameters, self.INPUT_ORIGINAL, context)

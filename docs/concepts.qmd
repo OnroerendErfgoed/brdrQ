@@ -6,6 +6,8 @@ lang: en
 
 This page explains the ideas behind all brdrQ tools. The tool pages refer to it, so you only have to read it once.
 
+You do not have to come here to look up a setting: hover over a setting in brdrQ (the FeatureAligner and its settings, the parameters of the Processing tools) for a short explanation with the section of this page that explains it in more detail. The help panel of each Processing tool also lists the outputs (RESULT, DIFF, CORRECTION) and links to the sections below.
+
 ## Thematic layer and reference layer {#thematic-and-reference-layer}
 
 * The **thematic layer** is the data you want to improve, for example protected areas, project zones or parcels from an older source. Its borders were drawn with a certain inaccuracy.

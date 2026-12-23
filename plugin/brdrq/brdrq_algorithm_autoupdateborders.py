@@ -45,6 +45,7 @@ from qgis.core import (
 )
 from qgis.core import QgsProject
 
+from .brdrq_help import apply_parameter_help, concept_links_html
 from .brdrq_algorithm_common import (
     BRDR_MAX_WORKERS,
     SettingSpec,
@@ -228,34 +229,56 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         return "brdrq_grb"
 
     def helpString(self):
-        """
-        Returns a localised short helper string for the algorithm. This string
-        should provide a basic description about what the algorithm does and the
-        parameters and outputs associated with it.
-        """
-        return self.tr(
-            "Script to auto-update geometries that are aligned to an old GRB-referencelayer to a newer GRB-referencelayer. Bulk alignment to latest GRB based on predictions and provenance. See <a href='https://onroerenderfgoed.github.io/brdrQ/autoupdateborders.html'>https://onroerenderfgoed.github.io/brdrQ/</a> for documentation of the brdrQ-plugin"
-        )
-
-    def helpUrl(self):
-        """
-        Returns a localised short helper string for the algorithm. This string
-        should provide a basic description about what the algorithm does and the
-        parameters and outputs associated with it.
-        """
-        return self.tr(
-            "https://onroerenderfgoed.github.io/brdrQ/autoupdateborders.html"
-        )
+        """Same text as the short help."""
+        return self.shortHelpString()
 
     def shortHelpString(self):
         """
-        Returns a localised short helper string for the algorithm. This string
-        should provide a basic description about what the algorithm does and the
-        parameters and outputs associated with it.
+        Returns a localised short helper string for the algorithm: what it does, what
+        the outputs are and when to use predictions.
         """
-        return self.tr(
-            "Script to auto-update geometries that are aligned to an old GRB-referencelayer to a newer GRB-referencelayer. Bulk alignment to latest GRB based on predictions and provenance. See <a href='https://onroerenderfgoed.github.io/brdrQ/autoupdateborders.html'>https://onroerenderfgoed.github.io/brdrQ/</a> for documentation of the brdrQ-plugin"
+        return (
+            "<p>"
+            + self.tr(
+                "Updates geometries that were aligned to an older version of the GRB "
+                "(Flanders) to the current GRB. Only the features that are affected by "
+                "GRB changes since the earlier alignment are realigned, based on "
+                "predictions and on the brdr_metadata of that earlier alignment."
+            )
+            + "</p><p><b>"
+            + self.tr("Outputs")
+            + "</b><br>"
+            + self.tr(
+                "RESULT: the updated layer. DIFF: what changed (DIFF_PLUS added, DIFF_MIN "
+                "removed). CORRECTION: a copy of your layer with the workflow state "
+                "(brdrq_state) to review and copy back."
+            )
+            + " "
+            + self.tr("The fields of the outputs are explained in")
+            + " <a href='https://onroerenderfgoed.github.io/brdrQ/output-attributes.html'>"
+            + self.tr("Output layers and fields")
+            + "</a>.</p><p><b>"
+            + self.tr("Predictions")
+            + "</b><br>"
+            + self.tr(
+                "This tool always works with predictions: the result is calculated for a "
+                "range of distances up to the relevant distance and only stable results "
+                "are kept. Choose the field with brdr_metadata of the earlier alignment "
+                "as metadata field to only check the changes since that date."
+            )
+            + "</p><p><b>"
+            + self.tr("More information")
+            + "</b></p>"
+            + concept_links_html(
+                ["relevant_distance", "metadata", "predictions", "output_layers"]
+            )
+            + "<p><a href='https://onroerenderfgoed.github.io/brdrQ/autoupdateborders.html'>"
+            + "https://onroerenderfgoed.github.io/brdrQ/autoupdateborders.html</a></p>"
         )
+
+    def helpUrl(self):
+        """Returns the url of the documentation of the algorithm."""
+        return "https://onroerenderfgoed.github.io/brdrQ/autoupdateborders.html"
 
     def initAlgorithm(self, config=None):
         """
@@ -430,6 +453,8 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             layer_correction=self.LAYER_CORRECTION,
             layer_not_changed=self.LAYER_NOT_CHANGED,
         )
+
+        apply_parameter_help(self)
 
     def processAlgorithm(self, parameters, context, feedback):
         """

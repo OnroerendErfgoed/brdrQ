@@ -6,6 +6,8 @@ lang: nl
 
 Deze pagina legt de ideeën achter alle brdrQ-tools uit. De toolpagina's verwijzen ernaar, zodat je ze maar één keer hoeft te lezen.
 
+Je hoeft hier niet te komen om een instelling op te zoeken: beweeg de muis over een instelling in brdrQ (de FeatureAligner en zijn instellingen, de parameters van de Processing-tools) voor een korte uitleg met de sectie van deze pagina die het uitvoeriger uitlegt. Het helppaneel van elke Processing-tool noemt ook de outputs (RESULT, DIFF, CORRECTION) en verwijst naar de secties hieronder.
+
 ## Thematische laag en referentielaag {#thematic-and-reference-layer}
 
 * De **thematische laag** is de data die je wil verbeteren, bijvoorbeeld beschermde zones, projectzones of percelen uit een oudere bron. De grenzen zijn met een zekere onnauwkeurigheid getekend.
