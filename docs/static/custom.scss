@@ -220,3 +220,13 @@ html.quarto-light body,
 #quarto-content main.content a:not(.btn):not(.anchorjs-link):not(.nav-link):hover {
   color: $link-hover-color;
 }
+
+// great-docs sets `overflow-x: auto !important` on the left navbar list. That makes the
+// list a scroll container, so its dropdown menus are clipped and a scrollbar appears in
+// the bar. On the expanded navbar the list must not scroll, so menus float below the bar.
+@media (min-width: 992px) {
+  #navbarCollapse > ul.navbar-nav.navbar-nav-scroll.me-auto {
+    overflow: visible !important;
+    max-height: none;
+  }
+}
