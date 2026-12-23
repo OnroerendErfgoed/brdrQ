@@ -19,4 +19,22 @@ The settings are stored in your QGIS user profile and apply to every project. Th
 
 The change of **Show Flanders (GRB) tools** applies immediately, without restarting QGIS. If the Processing Toolbox does not update, restart QGIS. The algorithm is only hidden from the Toolbox: models and scripts that use `brdrqprovider:brdrqautoupdateborders` keep working.
 
-The settings are stored under `brdrq/` in the QGIS profile: `brdrq/ui_level` (`simple` or `advanced`) and `brdrq/show_grb_tools` (`true` or `false`).
+## Reference sources
+
+The second tab decides which reference sources appear in the reference list of the FeatureAligner and in the `Reference` parameter of the Autocorrectborders dialog. The sources are grouped by provider, with a checkbox per group and per source:
+
+| Group | Contains |
+| :--- | :--- |
+| **Local layer** | `LOCREF`, always available (it cannot be switched off). |
+| **GRB Flanders (types)** | The GRB collections (`BE - GRB - ...`). |
+| **ADPF (administrative fiscal parcels)** | The fiscal parcels per year. |
+| **OpenStreetMap (OSM)** | Buildings, land use, streets. |
+| **Belgian cadastral parcels** | `BE - Cadastral Parcels`. |
+| **Dutch cadastre (BRK)** | The `NL - BRK - ...` collections. |
+| **My WFS layers (FeatureAligner only)** | The saved WFS references, with the controls to save a WFS layer of the project (**Save as reference**) and to remove one (**Remove selected WFS reference**). Saving and removing take effect at once; the checkboxes are stored with **OK**. |
+
+On a new installation, and for existing users, every source is on. A source that appears later (a new GRB type, a newly saved WFS layer) is on until you switch it off. Switching a source off only hides it from the lists: models, scripts and `processing.run` keep working with every source, the Model Designer shows the full list, and a source that you chose earlier and then switched off stays selected with a warning. See [Reference sources](concepts.qmd#reference-sources).
+
+The FeatureAligner **Settings** window has a **Reference sources...** button that opens this tab.
+
+The settings are stored under `brdrq/` in the QGIS profile: `brdrq/ui_level` (`simple` or `advanced`), `brdrq/show_grb_tools` (`true` or `false`) and `brdrq/reference_enabled` (a JSON list of the stable keys of the enabled reference sources, for example `["locref", "grb:GBG", "osm:osm_streets"]`; not stored means everything is on; `brdrq/reference_known` lists the keys that existed when it was saved).

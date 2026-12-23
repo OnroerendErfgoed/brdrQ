@@ -233,7 +233,133 @@
     </message>
 </context>
 <context>
+    <name>BrdrQReferenceSourcesTab</name>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>Local layer</source>
+        <translation>Lokale laag</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>GRB Flanders (types)</source>
+        <translation>GRB Vlaanderen (types)</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>ADPF (administrative fiscal parcels)</source>
+        <translation>ADPF (administratieve fiscale percelen)</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>OpenStreetMap (OSM)</source>
+        <translation>OpenStreetMap (OSM)</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>Belgian cadastral parcels</source>
+        <translation>Belgische kadastrale percelen</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>Dutch cadastre (BRK)</source>
+        <translation>Nederlands kadaster (BRK)</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>My WFS layers (FeatureAligner only)</source>
+        <translation>Mijn WFS-lagen (alleen FeatureAligner)</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>Choose which reference sources are offered in the reference list of the FeatureAligner and Autocorrectborders. A source that is switched off is only hidden from these lists: models and scripts that use it keep working.</source>
+        <translation>Kies welke referentiebronnen worden aangeboden in de referentielijst van de FeatureAligner en Autocorrectborders. Een bron die is uitgeschakeld, wordt alleen uit deze lijsten verborgen: modellen en scripts die ze gebruiken blijven werken.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>Local layer (always available)</source>
+        <translation>Lokale laag (altijd beschikbaar)</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>none</source>
+        <translation>geen</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>Save a WFS layer as reference (FeatureAligner only)</source>
+        <translation>Een WFS-laag als referentie bewaren (alleen FeatureAligner)</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>Name of the reference option</source>
+        <translation>Naam van de referentie-optie</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>Save as reference</source>
+        <translation>Bewaar als referentie</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>Remove selected WFS reference</source>
+        <translation>Geselecteerde WFS-referentie verwijderen</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>WFS layer</source>
+        <translation>WFS-laag</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>WFS unique ID</source>
+        <translation>WFS unieke ID</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>WFS reference name</source>
+        <translation>Naam WFS-referentie</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>Choose a WFS layer of the project first.</source>
+        <translation>Kies eerst een WFS-laag van het project.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>Saved '{label}'. Press OK to use it.</source>
+        <translation>'{label}' is bewaard. Klik op OK om ze te gebruiken.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>Removed '{name}'.</source>
+        <translation>'{name}' is verwijderd.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>'{name}' was not found.</source>
+        <translation>'{name}' werd niet gevonden.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_reference_sources_tab.py" line="1"/>
+        <source>No sources available.</source>
+        <translation>Geen bronnen beschikbaar.</translation>
+    </message>
+</context>
+<context>
+    <name>BrdrQReferenceWidget</name>
+    <message>
+        <location filename="../brdrq_reference_widget.py" line="1"/>
+        <source>This reference source is switched off in brdrQ &gt; Settings &gt; Reference sources. It still works for this choice; switch it on again or choose another source.</source>
+        <translation>Deze referentiebron is uitgeschakeld in brdrQ &gt; Instellingen &gt; Referentiebronnen. Ze werkt nog voor deze keuze; schakel ze opnieuw in of kies een andere bron.</translation>
+    </message>
+</context>
+<context>
     <name>BrdrQSettingsDialog</name>
+    <message>
+        <location filename="../brdrq_settings_dialog.py" line="1"/>
+        <source>Reference sources</source>
+        <translation>Referentiebronnen</translation>
+    </message>
     <message>
         <location filename="../brdrq_settings_dialog.py" line="1"/>
         <source>brdrQ Settings</source>
@@ -282,6 +408,16 @@
 </context>
 <context>
     <name>brdrQSettings</name>
+    <message>
+        <location filename="../brdrq_settings.py" line="1"/>
+        <source>Reference sources...</source>
+        <translation>Referentiebronnen...</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_settings.py" line="1"/>
+        <source>This reference source is switched off in brdrQ &gt; Settings &gt; Reference sources. It still works for this choice; switch it on again or choose another source.</source>
+        <translation>Deze referentiebron is uitgeschakeld in brdrQ &gt; Instellingen &gt; Referentiebronnen. Ze werkt nog voor deze keuze; schakel ze opnieuw in of kies een andere bron.</translation>
+    </message>
     <message>
         <location filename="../brdrq_settings.py" line="1"/>
         <source>Showing basic settings. Change in brdrQ Settings.</source>
@@ -371,6 +507,14 @@ p, li { white-space: pre-wrap; }
     <message>
         <source>The data to align to: a downloaded reference source (GRB, OSM, ...) or a layer of your own project (LOCREF).</source>
         <translation>De data waarop wordt uitgelijnd: een gedownloade referentiebron (GRB, OSM, ...) of een laag van je eigen project (LOCREF).</translation>
+    </message>
+    <message>
+        <source>Tick the reference sources that should be offered in the reference list of the FeatureAligner and Autocorrectborders. A source that is switched off is only hidden: models and scripts that use it keep working.</source>
+        <translation>Vink de referentiebronnen aan die in de referentielijst van de FeatureAligner en Autocorrectborders moeten worden aangeboden. Een bron die is uitgeschakeld, wordt alleen verborgen: modellen en scripts die ze gebruiken blijven werken.</translation>
+    </message>
+    <message>
+        <source>Open the brdrQ Settings (tab Reference sources) to choose which sources are offered and to save WFS layers as references.</source>
+        <translation>Open de brdrQ-instellingen (tabblad Referentiebronnen) om te kiezen welke bronnen worden aangeboden en om WFS-lagen als referentie te bewaren.</translation>
     </message>
     <message>
         <source>Only used with LOCREF: the layer in your project to align to.</source>
@@ -497,12 +641,8 @@ p, li { white-space: pre-wrap; }
         <translation>Bewaar de gekozen WFS-laag als referentiebron, zodat je ze in de lijst met referenties kunt kiezen.</translation>
     </message>
     <message>
-        <source>The WFS references you saved earlier.</source>
-        <translation>De WFS-referenties die je eerder bewaarde.</translation>
-    </message>
-    <message>
-        <source>Remove the chosen saved WFS reference from the list of references.</source>
-        <translation>Verwijder de gekozen bewaarde WFS-referentie uit de lijst met referenties.</translation>
+        <source>Remove the saved WFS reference that is selected in the list above.</source>
+        <translation>Verwijder de bewaarde WFS-referentie die in de lijst hierboven is geselecteerd.</translation>
     </message>
     <message>
         <source>Use these settings for the FeatureAligner.</source>
@@ -737,6 +877,49 @@ p, li { white-space: pre-wrap; }
     <message>
         <source>Generate NOT_CHANGED layer</source>
         <translation>NOT_CHANGED-laag maken</translation>
+    </message>
+</context>
+<context>
+    <name>brdrQReview</name>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>The reference of this run ('{0}') is not available in the FeatureAligner; choose a reference in its settings.</source>
+        <translation>De referentie van deze run ('{0}') is niet beschikbaar in de FeatureAligner; kies een referentie in de instellingen.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>The local reference layer of this run is not available; choose a reference in the FeatureAligner settings.</source>
+        <translation>De lokale referentielaag van deze run is niet beschikbaar; kies een referentie in de instellingen van de FeatureAligner.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>The thematic layer of this run is no longer in the project.</source>
+        <translation>De thematische laag van deze run zit niet meer in het project.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>There is no RESULT feature to review (layer removed or empty).</source>
+        <translation>Er is geen RESULT-object om na te kijken (laag verwijderd of leeg).</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>Feature '{0}' was not found in the thematic layer.</source>
+        <translation>Object '{0}' is niet gevonden in de thematische laag.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>The local reference layer of this run is no longer in the project.</source>
+        <translation>De lokale referentielaag van deze run zit niet meer in het project.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>Review in FeatureAligner</source>
+        <translation>Nakijken in FeatureAligner</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>Bulk run finished.</source>
+        <translation>Bulkberekening klaar.</translation>
     </message>
 </context>
 </TS>

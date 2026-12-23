@@ -26,10 +26,8 @@ import os
 
 import numpy as np
 from brdr.enums import OpenDomainStrategy, SnapStrategy, FullReferenceStrategy
-from qgis.core import Qgis, QgsProject, QgsVectorLayer
-from qgis.gui import QgsFieldComboBox, QgsMapLayerComboBox
 from qgis.PyQt import QtWidgets, uic
-from qgis.PyQt.QtCore import QCoreApplication, pyqtSignal
+from qgis.PyQt.QtCore import QCoreApplication, Qt, pyqtSignal
 
 from .brdrq_utils import (
     ENUM_OD_STRATEGY_OPTIONS,
@@ -40,18 +38,14 @@ from .brdrq_utils import (
     refresh_reference_options,
     read_setting,
     write_setting,
-    WFS_PROVIDER,
-    add_user_wfs_reference,
+    NOT_ENABLED_REFERENCE_WARNING,
     reference_key_for_label,
     resolve_stored_reference_choice,
     get_reference_option_labels,
-    get_user_wfs_references,
-    remove_user_wfs_reference,
-    user_wfs_option_label,
 )
 from . import brdrq_config
 from .brdrq_help import SETTINGS_DIALOG_CONCEPTS, apply_tooltips, tooltip_html
-from .qt_compat import qt_widget_attribute
+from .qt_compat import dialog_exec, qt_widget_attribute
 
 FORM_CLASS, _ = uic.loadUiType(
     os.path.join(os.path.dirname(__file__), "brdrq_settings.ui")
@@ -147,6 +141,8 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
     def _on_config_changed(self, key):
         if key == brdrq_config.UI_LEVEL_KEY:
             self.apply_ui_level()
+        elif key == brdrq_config.REFERENCE_ENABLED_KEY:
+            self._reload_reference_options()
 
     def apply_ui_level(self):
         """Hide or show the advanced rows; the values of hidden widgets are kept."""
@@ -175,8 +171,8 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
 
     def load_settings(self):
         refresh_reference_options(use_remote=True)
+        self._setup_reference_source_widgets()
         self._reload_reference_options()
-        self._setup_wfs_reference_widgets()
         for od in ENUM_OD_STRATEGY_OPTIONS:
             self.comboBox_odstrategy.addItem(od)
         for s in ENUM_SNAP_STRATEGY_OPTIONS:
@@ -198,128 +194,90 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
         return
 
     def _reload_reference_options(self, selected_reference=None):
+        """Fill the reference combobox with the enabled sources (brdrQ Settings >
+        Reference sources). The selected source stays in the list when it is not
+        enabled (at the end, with a warning): it is never replaced silently."""
         if selected_reference is None:
             selected_reference = self.comboBox_referencelayer.currentText()
         self.comboBox_referencelayer.blockSignals(True)
         self.comboBox_referencelayer.clear()
-        options = get_reference_option_labels()
-        for r in options:
+        for r in get_reference_option_labels(enabled_only=True):
             self.comboBox_referencelayer.addItem(r)
-        if selected_reference in options:
-            index = self.comboBox_referencelayer.findText(selected_reference)
+        if selected_reference in get_reference_option_labels():
+            index = self._ensure_reference_item(selected_reference)
             self.comboBox_referencelayer.setCurrentIndex(index)
         self.comboBox_referencelayer.blockSignals(False)
+        self._update_reference_warning()
 
-    # --- Saved WFS references -------------------------------------------------
-    def _setup_wfs_reference_widgets(self):
-        """Rows to save a WFS layer of the project as a reference option and to
-        remove a saved one. The built-in options are not touched."""
-        self.mMapLayerComboBox_wfs = QgsMapLayerComboBox()
-        self.mFieldComboBox_wfs = QgsFieldComboBox()
-        self.lineEdit_wfs_name = QtWidgets.QLineEdit()
-        self.lineEdit_wfs_name.setPlaceholderText("Name of the reference option")
-        self.pushButton_wfs_add = QtWidgets.QPushButton("Save as reference")
-        self.comboBox_wfs_saved = QtWidgets.QComboBox()
-        self.pushButton_wfs_remove = QtWidgets.QPushButton("Remove")
-        self.label_wfs_status = QtWidgets.QLabel("")
-        self.label_wfs_status.setWordWrap(True)
-        self.mMapLayerComboBox_wfs.setAllowEmptyLayer(True)
-        self.mMapLayerComboBox_wfs.setFilters(Qgis.LayerFilter.VectorLayer)
+    def _ensure_reference_item(self, label):
+        """Index of `label` in the reference combobox; a source that is switched off is
+        added (at the end) with a warning icon and tooltip."""
+        combo = self.comboBox_referencelayer
+        index = combo.findText(label)
+        if index == -1:
+            combo.addItem(label)
+            index = combo.count() - 1
+            combo.setItemIcon(
+                index,
+                self.style().standardIcon(
+                    QtWidgets.QStyle.StandardPixmap.SP_MessageBoxWarning
+                ),
+            )
+            combo.setItemData(
+                index,
+                QCoreApplication.translate(
+                    "brdrQSettings", NOT_ENABLED_REFERENCE_WARNING
+                ),
+                Qt.ItemDataRole.ToolTipRole,
+            )
+        return index
 
+    def _update_reference_warning(self, *_args):
+        """Show a warning under the reference combobox when the chosen source is not
+        enabled in the brdrQ Settings."""
+        label = self.comboBox_referencelayer.currentText()
+        not_enabled = bool(label) and label not in get_reference_option_labels(
+            enabled_only=True
+        )
+        self.label_reference_warning.setText(
+            QCoreApplication.translate("brdrQSettings", NOT_ENABLED_REFERENCE_WARNING)
+            if not_enabled
+            else ""
+        )
+        self.label_reference_warning.setVisible(not_enabled)
+        if hasattr(self, "label_ui_level_hint"):
+            self._fit_to_content()  # the warning changes the height of the form
+
+    # --- Reference sources (managed in the brdrQ Settings) ---------------------
+    def _setup_reference_source_widgets(self):
+        """A button that opens the brdrQ Settings on the Reference sources tab (where
+        the sources are switched on/off and WFS layers are saved), and a warning label
+        for a chosen source that is switched off."""
+        self.pushButton_manage_references = QtWidgets.QPushButton(
+            QCoreApplication.translate("brdrQSettings", "Reference sources...")
+        )
+        self.label_reference_warning = QtWidgets.QLabel("")
+        self.label_reference_warning.setWordWrap(True)
+        self.label_reference_warning.setStyleSheet("color: #b45f06;")
+        self.label_reference_warning.setVisible(False)
         form = self.formLayout_3
-        rows = [
-            ("WFS layer", self.mMapLayerComboBox_wfs),
-            ("WFS unique ID", self.mFieldComboBox_wfs),
-            ("WFS reference name", self.lineEdit_wfs_name),
-            ("", self.pushButton_wfs_add),
-            ("Saved WFS references", self.comboBox_wfs_saved),
-            ("", self.pushButton_wfs_remove),
-            ("", self.label_wfs_status),
-        ]
-        # Directly under the local reference rows (0-2), before the strategies.
-        for i, (text, widget) in enumerate(rows):
-            form.insertRow(3 + i, text, widget)
-        extra = 190
-        self.resize(self.width(), self.height() + extra)
-        container = self.gridLayoutWidget
-        geometry = container.geometry()
-        container.setGeometry(
-            geometry.x(), geometry.y(), geometry.width(), geometry.height() + extra
+        # Directly under the reference combobox (row 0).
+        form.insertRow(1, "", self.pushButton_manage_references)
+        form.insertRow(2, "", self.label_reference_warning)
+        self.pushButton_manage_references.clicked.connect(
+            self.open_reference_sources
         )
 
-        self._refresh_wfs_layer_filter()
-        self.mMapLayerComboBox_wfs.layerChanged.connect(self._wfs_layer_changed)
-        self.pushButton_wfs_add.clicked.connect(self.add_wfs_reference)
-        self.pushButton_wfs_remove.clicked.connect(self.remove_wfs_reference)
-        QgsProject.instance().layersAdded.connect(self._refresh_wfs_layer_filter)
-        QgsProject.instance().layersRemoved.connect(self._refresh_wfs_layer_filter)
-        self._reload_saved_wfs_combobox()
+    def open_reference_sources(self):
+        """Open the brdrQ Settings on the Reference sources tab."""
+        from .brdrq_settings_dialog import BrdrQSettingsDialog
 
-    def _refresh_wfs_layer_filter(self, *_args):
-        """Only WFS layers of the project are offered."""
-        excepted = [
-            layer
-            for layer in QgsProject.instance().mapLayers().values()
-            if not (
-                isinstance(layer, QgsVectorLayer) and
-                layer.providerType() == WFS_PROVIDER
-            )
-        ]
-        self.mMapLayerComboBox_wfs.setExceptedLayerList(excepted)
-
-    def _wfs_layer_changed(self, layer=None):
-        layer = self.mMapLayerComboBox_wfs.currentLayer()
-        self.mFieldComboBox_wfs.setLayer(layer)
-        if layer is not None:
-            if not self.lineEdit_wfs_name.text().strip():
-                self.lineEdit_wfs_name.setText(layer.name())
-            # A WFS layer has the feature id (gml_id / fid) as first field.
-            if layer.fields().count() > 0:
-                self.mFieldComboBox_wfs.setField(layer.fields().at(0).name())
-
-    def _reload_saved_wfs_combobox(self):
-        self.comboBox_wfs_saved.clear()
-        for entry in get_user_wfs_references():
-            self.comboBox_wfs_saved.addItem(entry["name"])
-        self.pushButton_wfs_remove.setEnabled(self.comboBox_wfs_saved.count() > 0)
-
-    def add_wfs_reference(self):
-        layer = self.mMapLayerComboBox_wfs.currentLayer()
-        if layer is None or layer.providerType() != WFS_PROVIDER:
-            self.label_wfs_status.setText("Choose a WFS layer of the project first.")
-            return
-        try:
-            label = add_user_wfs_reference(
-                self.lineEdit_wfs_name.text() or layer.name(),
-                layer.source(),
-                self.mFieldComboBox_wfs.currentField(),
-                layer.providerType(),
-            )
-        except ValueError as exc:
-            self.label_wfs_status.setText(str(exc))
-            return
-        self._reload_saved_wfs_combobox()
-        self._reload_reference_options(selected_reference=label)
-        self.label_wfs_status.setText(f"Saved '{label}'. Press OK to use it.")
-
-    def remove_wfs_reference(self):
-        name = self.comboBox_wfs_saved.currentText()
-        if not name:
-            return
-        removed = remove_user_wfs_reference(name)
-        current = self.comboBox_referencelayer.currentText()
-        if current == user_wfs_option_label(name):
-            current = None  # falls back to the first option
-        self._reload_saved_wfs_combobox()
-        self._reload_reference_options(selected_reference=current or "")
-        if self.comboBox_referencelayer.currentIndex() < 0:
-            self.comboBox_referencelayer.setCurrentIndex(0)
-        self.update_reference_choice(self.comboBox_referencelayer.currentIndex())
-        self.label_wfs_status.setText(
-            f"Removed '{name}'." if removed else f"'{name}' was not found."
-        )
+        dialog = BrdrQSettingsDialog(self)
+        dialog.show_reference_sources()
+        dialog_exec(dialog)
 
     def update_reference_choice(self, index):
+        self._update_reference_warning()
         if index == 0:
             self.mMapLayerComboBox_reference.setEnabled(True)
             self.mFieldComboBox_reference.setEnabled(True)
@@ -331,6 +289,21 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
     def updateFields_reference(self):
         layer = self.mMapLayerComboBox_reference.currentLayer()
         self.mFieldComboBox_reference.setLayer(layer)
+
+    def set_reference(self, label, layer=None, id_field=None):
+        """Select a reference option (and, for LOCREF, the local layer and id
+        field) programmatically, e.g. for 'Review in FeatureAligner'. The
+        choice is stored by the next `update_settings`."""
+        index = self.comboBox_referencelayer.findText(label)
+        if index < 0:
+            return False
+        self.comboBox_referencelayer.setCurrentIndex(index)
+        if layer is not None:
+            self.mMapLayerComboBox_reference.setLayer(layer)
+            self.mFieldComboBox_reference.setLayer(layer)
+            if id_field:
+                self.mFieldComboBox_reference.setField(id_field)
+        return True
 
     def push_settings_ok(self):
         self.update_settings(initial=False)
@@ -453,9 +426,11 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
             if reference_key != stored_key:
                 # Migrate the label of an older brdrQ to the stable key.
                 write_setting(self.prefix, "reference_key", reference_key)
-            index = self.comboBox_referencelayer.findText(self.reference_choice)
+            # A saved choice that is switched off stays selected, with a warning.
+            index = self._ensure_reference_item(self.reference_choice)
             self.comboBox_referencelayer.setCurrentIndex(index)
         self.reference_choice = self.comboBox_referencelayer.currentText()
+        self._update_reference_warning()
 
         if not initial:
             self.reference_layer = self.mMapLayerComboBox_reference.currentLayer()

@@ -47,6 +47,7 @@ from qgis.core import QgsProject
 
 from .brdrq_config import show_grb_tools
 from .brdrq_help import apply_parameter_help, concept_links_html
+from .brdrq_review import offer_review_after_run
 from .brdrq_algorithm_common import (
     LEVEL_ADVANCED,
     LEVEL_EXPERT,
@@ -79,6 +80,7 @@ from .brdrq_algorithm_common import (
     update_summary_messages,
 )
 from .brdrq_utils import (
+    reference_key_for_label,
     read_metadata_value,
     geom_qgis_to_shapely,
     featurecollection_to_layer,
@@ -123,6 +125,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
     INPUT_THEMATIC = "INPUT_THEMATIC"  # reference to the combobox for choosing the thematic input layer
     LAYER_THEMATIC = None  # reference to the thematic input QgisVectorLayer
     ID_THEME_BRDRQ_FIELDNAME = None
+    REFERENCE_KEY = None  # registry key of the chosen reference (for 'Review in FeatureAligner')
     GRB_TYPE = None
     CRS = None
     OD_STRATEGY = None
@@ -769,6 +772,17 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             return {}
 
         feedback.pushInfo("END PROCESSING - Results calculated")
+        if self.LOAD_OUTPUT_LAYERS:
+            # Message-bar button 'Review in FeatureAligner' (only with an iface)
+            offer_review_after_run(
+                self.LAYER_THEMATIC,
+                self.ID_THEME_BRDRQ_FIELDNAME,
+                result,
+                self.REFERENCE_KEY,
+                None,
+                None,
+                feedback,
+            )
         return {
             "OUTPUT_RESULT": processing_output_value(
                 result, self.LOAD_OUTPUT_LAYERS
@@ -917,6 +931,7 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         if str(self.METADATA_FIELDNAME) == "NULL":
             self.METADATA_FIELDNAME = None
 
+        self.REFERENCE_KEY = reference_key_for_label(ref, warn=False)
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
         self.SUFFIX = "_" + ref_suffix + "_" + timestamp
         self.SUFFIX = self.SUFFIX.replace(".", "_")

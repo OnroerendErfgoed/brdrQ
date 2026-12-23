@@ -19,4 +19,22 @@ De instellingen worden bewaard in je QGIS-gebruikersprofiel en gelden voor elk p
 
 De wijziging van **Show Flanders (GRB) tools** geldt meteen, zonder QGIS te herstarten. Wordt de Processing Toolbox niet bijgewerkt, herstart dan QGIS. Het algoritme wordt enkel uit de Toolbox verborgen: modellen en scripts die `brdrqprovider:brdrqautoupdateborders` gebruiken blijven werken.
 
-De instellingen staan onder `brdrq/` in het QGIS-profiel: `brdrq/ui_level` (`simple` of `advanced`) en `brdrq/show_grb_tools` (`true` of `false`).
+## Referentiebronnen
+
+Het tweede tabblad bepaalt welke referentiebronnen verschijnen in de referentielijst van de FeatureAligner en in de parameter `Reference` van het dialoogvenster van Autocorrectborders. De bronnen zijn gegroepeerd per aanbieder, met een selectievakje per groep en per bron:
+
+| Groep | Bevat |
+| :--- | :--- |
+| **Local layer** | `LOCREF`, altijd beschikbaar (kan niet worden uitgezet). |
+| **GRB Flanders (types)** | De GRB-collecties (`BE - GRB - ...`). |
+| **ADPF (administrative fiscal parcels)** | De fiscale percelen per jaar. |
+| **OpenStreetMap (OSM)** | Gebouwen, landgebruik, straten. |
+| **Belgian cadastral parcels** | `BE - Cadastral Parcels`. |
+| **Dutch cadastre (BRK)** | De `NL - BRK - ...`-collecties. |
+| **My WFS layers (FeatureAligner only)** | De bewaarde WFS-referenties, met de knoppen om een WFS-laag van het project te bewaren (**Save as reference**) en om er een te verwijderen (**Remove selected WFS reference**). Bewaren en verwijderen gelden meteen; de selectievakjes worden bewaard met **OK**. |
+
+Bij een nieuwe installatie, en voor bestaande gebruikers, staat elke bron aan. Een bron die later opduikt (een nieuw GRB-type, een nieuw bewaarde WFS-laag) staat aan tot je ze uitzet. Een bron uitzetten verbergt ze enkel in de lijsten: modellen, scripts en `processing.run` blijven met elke bron werken, de Model Designer toont de volledige lijst, en een bron die je eerder koos en daarna uitzette blijft geselecteerd, met een waarschuwing. Zie [Referentiebronnen](concepts.qmd#reference-sources).
+
+Het **Settings**-venster van de FeatureAligner heeft een knop **Reference sources...** die dit tabblad opent.
+
+De instellingen staan onder `brdrq/` in het QGIS-profiel: `brdrq/ui_level` (`simple` of `advanced`), `brdrq/show_grb_tools` (`true` of `false`) en `brdrq/reference_enabled` (een JSON-lijst met de vaste sleutels van de ingeschakelde referentiebronnen, bv. `["locref", "grb:GBG", "osm:osm_streets"]`; niet bewaard betekent dat alles aan staat; `brdrq/reference_known` bevat de sleutels die bestonden toen het werd bewaard).

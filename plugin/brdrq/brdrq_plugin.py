@@ -301,7 +301,7 @@ class BrdrQPlugin(object):
             QCoreApplication.removeTranslator(self.translator)
             self.translator = None
 
-    def openDockFeatureAligner(self):
+    def _ensure_dock_featurealigner(self):
         recreate = self.dockwidget_featurealigner is None
         if not recreate:
             try:
@@ -314,8 +314,30 @@ class BrdrQPlugin(object):
         if recreate:
             # Create the dockwidget (after translation) and keep reference
             self.dockwidget_featurealigner = brdrQDockWidgetFeatureAligner(self)
-        self.dockwidget_featurealigner.startDock()
+        return self.dockwidget_featurealigner
+
+    def openDockFeatureAligner(self):
+        self._ensure_dock_featurealigner().startDock()
         return
+
+    def review_in_featurealigner(
+        self,
+        thematic_layer,
+        feature_id,
+        reference_label=None,
+        reference_layer=None,
+        reference_id_field=None,
+    ):
+        """Open the FeatureAligner on one feature of `thematic_layer`, with the
+        given reference (`None`: keep the reference of the FeatureAligner).
+        Used by 'Review in FeatureAligner' after a bulk run. Returns a text for
+        the user when the feature could not be opened, else ''."""
+        dock = self._ensure_dock_featurealigner()
+        if reference_label is not None:
+            dock.settingsDialog.set_reference(
+                reference_label, reference_layer, reference_id_field
+            )
+        return dock.review_feature(thematic_layer, feature_id)
 
     def get_metadata(self):
         metadata = {}

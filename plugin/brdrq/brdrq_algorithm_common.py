@@ -627,6 +627,17 @@ def add_field_parameter(
     _add_parameter(algorithm, parameter, advanced=advanced, level=level)
 
 
+def reference_widget_wrapper_metadata():
+    """Parameter metadata that selects the dialog widget of the reference choice (it shows
+    only the sources enabled in the brdrQ Settings). Processing imports the module when a
+    dialog is built, so headless use never loads `processing.gui`."""
+    return {
+        "widget_wrapper": {
+            "class": f"{__package__}.brdrq_reference_widget.ReferenceEnumWidgetWrapper"
+        }
+    }
+
+
 def add_enum_parameter(
     algorithm,
     name,
@@ -635,6 +646,7 @@ def add_enum_parameter(
     default_value,
     advanced=False,
     level=None,
+    metadata=None,
 ):
     parameter = QgsProcessingParameterEnum(
         name,
@@ -642,6 +654,8 @@ def add_enum_parameter(
         options=options,
         defaultValue=default_value,
     )
+    if metadata:
+        parameter.setMetadata(metadata)
     _add_parameter(algorithm, parameter, advanced=advanced, level=level)
 
 

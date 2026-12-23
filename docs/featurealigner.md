@@ -74,6 +74,9 @@ While a partial area is active, the button reads **`Reset partial area`**. Click
 
 -->
 
+## Open a feature from a bulk run {#review-from-bulk}
+After [Autocorrectborders](autocorrectborders.md#review-in-featurealigner) or the [GRB Updater](autoupdateborders.md#review-in-featurealigner), the **Review in FeatureAligner** button in the message bar opens the dock on the feature to check, with the reference of that run.
+
 ## Settings {#settings}
 
 <img src="./figures/featurealigner_settings.png" width="50%" />
@@ -103,12 +106,12 @@ What the features are aligned to. See [Reference sources](concepts.qmd#reference
 You can save a WFS service as a reference option of its own:
 
 1. Add the WFS layer to your QGIS project (**Layer > Add Layer > Add WFS Layer**). Use a QGIS authentication configuration if the service needs a login: brdrQ reads the features through the QGIS layer, so the QGIS proxy and authentication settings keep working.
-2. In **Settings**, choose the layer at **WFS layer** (only WFS layers of the project are listed) and its unique ID field at **WFS unique ID**. Give it a name at **WFS reference name** and click **Save as reference**.
-3. The option `WFS - <name>` appears in the reference list, after the built-in options. Select it and click **OK**. It stays available after you restart QGIS (it is stored in your QGIS user profile, not in the project).
+2. Open the brdrQ Settings, tab **Reference sources** (the **Reference sources...** button next to the reference list in the FeatureAligner **Settings** opens it). At **WFS layer** choose the layer (only WFS layers of the project are listed) and at **WFS unique ID** its unique ID field. Give it a name at **WFS reference name** and click **Save as reference**.
+3. The option `WFS - <name>` appears in the reference list, after the built-in options (it is listed under **My WFS layers** and can be switched off there). Select it in the FeatureAligner **Settings** and click **OK**. It stays available after you restart QGIS (it is stored in your QGIS user profile, not in the project).
 
 Only the features around the selected feature are read from the service. The layer can be removed from the project afterwards: the saved entry keeps its own connection. If the service cannot be reached (or the login is wrong) brdrQ shows a message instead of calculating; the waiting time is the QGIS network timeout (**Settings > Options > Network**).
 
-To remove an entry: choose it at **Saved WFS references** and click **Remove**. The WFS references are only available in the FeatureAligner, not in the Processing tools.
+To remove an entry: select it under **My WFS layers** on the **Reference sources** tab and click **Remove selected WFS reference**. The WFS references are only available in the FeatureAligner, not in the Processing tools.
 
 ### Maximal relevant distance (m)
 Default 5 m, at most 100 m. The largest distance for which predictions are calculated: brdrQ calculates every distance from 0 up to this value, and you can look at the result for each of them with the slider.
