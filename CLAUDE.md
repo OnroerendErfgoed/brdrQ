@@ -13,6 +13,8 @@ Guidance for coding agents (and humans) working on brdrQ, the QGIS plugin around
   - `brdrq_dockwidget_featurealigner.py` (+ `.ui`), `brdrq_dockwidget_aligner.py`: the FeatureAligner dock.
   - `brdrq_reference_registry.py`: stable keys and frozen indexes of the reference sources. `LEGACY_KEYS` is the stored-index
     contract of models/settings: never insert, remove or reorder; new sources are appended via `register_source`.
+  - `brdrq_reference_sources_tab.py` (+ `brdrq_reference_widget.py`): the Reference sources tab of the Settings window and the
+    dialog widget of the `ENUM_REFERENCE` parameter (filters the dialog list only, the Processing enum stays full and positional).
   - `brdrq_utils.py`: shared helpers (reference options, layer creation, CORRECTION layer, settings).
   - `brdrq_module_importer.py`: installs brdr and its dependencies (pinned brdr version lives here).
   - `qt_compat.py`: helpers for code that differs between QGIS 3 (Qt5) and QGIS 4 (Qt6).

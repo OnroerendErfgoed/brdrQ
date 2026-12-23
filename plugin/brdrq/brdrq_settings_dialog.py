@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The brdrQ Settings window (menu brdrQ > Settings...). General tab only for now."""
+"""The brdrQ Settings window (menu brdrQ > Settings...): General and Reference sources tabs."""
 
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.PyQt.QtWidgets import (
@@ -15,6 +15,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from . import brdrq_config as config
+from .brdrq_reference_sources_tab import ReferenceSourcesTab
 
 
 def _tr(text):
@@ -29,7 +30,7 @@ class BrdrQSettingsDialog(QDialog):
         self._settings = settings  # None = the QGIS profile; tests pass a temp file
         self.setObjectName("brdrq_settings_dialog")
         self.setWindowTitle(_tr("brdrQ Settings"))
-        self.setMinimumWidth(460)
+        self.setMinimumWidth(520)
 
         layout = QVBoxLayout(self)
         self.tabs = QTabWidget(self)
@@ -66,6 +67,10 @@ class BrdrQSettingsDialog(QDialog):
         form.addRow(note)
         self.tabs.addTab(general, _tr("General"))
 
+        # Reference sources tab
+        self.reference_tab = ReferenceSourcesTab(self.tabs, self._settings)
+        self.tabs.addTab(self.reference_tab, _tr("Reference sources"))
+
         self.buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
             self,
@@ -82,8 +87,13 @@ class BrdrQSettingsDialog(QDialog):
         self.combo_ui_level.setCurrentIndex(max(index, 0))
         self.check_grb_tools.setChecked(config.show_grb_tools(self._settings))
 
+    def show_reference_sources(self):
+        """Open the Reference sources tab (used by the FeatureAligner settings)."""
+        self.tabs.setCurrentWidget(self.reference_tab)
+
     def save(self):
         """Store the widget values (emits the config change signal for changed values)."""
+        self.reference_tab.save()
         config.set_ui_level(self.combo_ui_level.currentData(), self._settings)
         config.set_show_grb_tools(self.check_grb_tools.isChecked(), self._settings)
 

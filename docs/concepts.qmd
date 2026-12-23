@@ -42,7 +42,7 @@ A larger distance can repair larger inaccuracies, but it also has a larger chanc
 
 ## Reference sources {#reference-sources}
 
-You choose the reference source with the `Reference` parameter (bulk tools) or in the settings of FeatureAligner.
+You choose the reference source with the `Reference` parameter (bulk tools) or in the settings of FeatureAligner. Which sources are offered is set in the brdrQ Settings (see [below](#choose-which-sources-are-offered)).
 
 | Option in the list | Data | Coverage | Notes |
 | :--- | :--- | :--- | :--- |
@@ -52,6 +52,16 @@ You choose the reference source with the `Reference` parameter (bulk tools) or i
 | `OSM - ...` | OpenStreetMap buildings, land use or streets | Worldwide | Downloaded on the fly. Quality varies per region. |
 | `BE - Cadastral Parcels` | Belgian cadastral parcels (FPS Finance) | Belgium | Supported CRS: EPSG:31370, EPSG:3812. |
 | `NL - BRK - ...` | Dutch cadastral map (Kadaster, BRK) | The Netherlands | Only in EPSG:28992 (RD New). |
+
+### Choose which sources are offered
+
+The list is long and mostly Flemish. In the brdrQ **Settings** (menu `Vector` → `brdrQ` → `Settings...`, tab **Reference sources**) you tick the sources that you want to see: the local layer (always on), GRB Flanders, ADPF, OSM, Belgian cadastral parcels, the Dutch BRK and your own WFS layers. On a new installation everything is on, and so it is for existing users; switch off what you do not need.
+
+* The **FeatureAligner** and the **Autocorrectborders** dialog only list the enabled sources. The GRB Updater always uses GRB.
+* Switching a source off only hides it from the dialog lists. The stored value of a model or a script does not change (the Processing option list keeps its full, fixed order), `processing.run` accepts every source, and a model that was saved earlier shows the same reference as before.
+* A reference that you chose earlier and that you have switched off since is not replaced silently: it stays selected, marked with a warning (⚠). Choose another source, or switch it on again in the Settings.
+* The Model Designer always shows the full list, because a model does not depend on the Settings of the computer it is edited on.
+* Your own **WFS layers** (FeatureAligner only) are saved on this tab; see [Your own WFS references](featurealigner.md#wfs-references).
 
 On-the-fly downloads are limited to an area of **550 km²** (the union of all thematic features). For larger areas, download or prepare the reference data once and use it as `LOCREF`. This is also faster when you run the tool more than once.
 
