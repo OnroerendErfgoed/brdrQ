@@ -246,6 +246,8 @@ if ($Tests.Count -eq 0) {
             "plugin/brdrq/test/test_config.py",
             "plugin/brdrq/test/test_settings_ui_level.py",
             "plugin/brdrq/test/test_help.py",
+            "plugin/brdrq/test/test_reference_registry.py",
+            "plugin/brdrq/test/test_tool_names.py"
             "plugin/brdrq/test/test_reference_registry.py"
         )
     }

@@ -89,12 +89,12 @@ tools. You can find a link to the docs of each tool/script below.
 ### Tools/Scripts
 
 - A custom tool (feature-by-feature):
-    - **FeatureAligner (predictor)**: Custom tool to align feature-by-feature based on
+    - **FeatureAligner**: Custom tool to align feature-by-feature based on
       predictions [link to documentation](docs/featurealigner.md)
 - a processing algorithm script (bulk):
-    - **AutoCorrectBorders**:Processing algorithm to align polygons based on a specific relevant
+    - **Autocorrectborders (bulk)**: Processing algorithm to align polygons based on a specific relevant
       distance [link to documentation](docs/autocorrectborders.md)
-    - **AutoUpdateBorders (GRB Updater)**: Processing algorithm to update/align features based on the actual situation of the GRB (Flanders - Belgium) [link to documentation](docs/autoupdateborders.md)
+    - **GRB Updater (Flanders)**: Processing algorithm to update/align features based on the actual situation of the GRB (Flanders - Belgium) [link to documentation](docs/autoupdateborders.md)
 - Plugin version information: overview of the version of brdr and brdrQ
 
 (Also note that these processing algorithms can also be used inside the QGIS Model Designer to 'chain' processes)

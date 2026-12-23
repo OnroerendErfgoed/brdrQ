@@ -29,7 +29,7 @@ After the restart you find brdrQ in two places:
 * the **brdrQ toolbar**, and
 * the menu `Vector` → `brdrQ`, with the submenus **Generic** (FeatureAligner, Autocorrectborders, Copy geometries) and **Flanders (GRB)** (GRB Updater). The menu entry **Settings...** opens the [brdrQ Settings](settings.md) (UI level, show or hide the Flanders tools).
 
-The bulk tools are also available in the Processing Toolbox, in the groups **brdrQ - Generic** and **brdrQ - Flanders (GRB)**, so you can use them in the Model Designer, in batch mode and from Python.
+The bulk tools are also available in the Processing Toolbox, in the provider **brdrQ**, groups **Generic** and **Flanders (GRB)**, so you can use them in the Model Designer, in batch mode and from Python.
 
 ::: {.callout-note collapse="true"}
 ## Where are the packages installed?
@@ -50,7 +50,7 @@ If the installation fails (no internet, a proxy, a company PC without rights), s
 | :--- | :--- |
 | Align a whole layer in one run and get a new, aligned layer | [Autocorrectborders (bulk)](autocorrectborders.md) |
 | Look at one feature at a time, compare the possible results and choose one | [FeatureAligner](featurealigner.md) |
-| Bring a layer that was aligned to an older GRB up to date with the latest GRB (Flanders only) | [GRB Updater (bulk)](autoupdateborders.md) |
+| Bring a layer that was aligned to an older GRB up to date with the latest GRB (Flanders only) | [GRB Updater (Flanders)](autoupdateborders.md) |
 
 A common way to work combines the first two: run **Autocorrectborders** on the whole layer, then use **FeatureAligner** for the features that still need a human decision.
 

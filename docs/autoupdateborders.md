@@ -1,5 +1,5 @@
 ---
-title: "GRB Updater"
+title: "GRB Updater (Flanders)"
 lang: en
 ---
 
@@ -40,13 +40,13 @@ Model Designer.
 
 The parameters below follow the order of the tool window. Most of them are in the **Advanced parameters** part. Several parameters work as in Autocorrectborders; the explanation below focuses on what they mean for an update.
 
-### Thematic Layer
+### Thematic layer
 The layer with features that were aligned to the GRB before. Polygons, lines or points, in a projected CRS in meters (Belgian Lambert 72 or 2008). Tick `Selected features only` to update only the selected features. Your input layer is never changed.
 
-### Thematic ID (unique!)
+### Thematic ID (unique)
 A field with a unique, filled-in value for every feature. The tool stops and lists empty or duplicate values. Use the same ID as in your production data, so you can bring the update back to it.
 
-### Reference (GRB type)
+### Reference (GRB)
 The GRB layer your data follows. The list is read from the GRB service.
 
 | Choice | When to use |
@@ -70,7 +70,7 @@ Default 3 m. Two roles:
 | medium (2–5 m) | Typical GRB updates (re-measured parcel borders) are followed. Good start. |
 | large (> 5 m) | Large GRB changes are followed too (new parcel splits, re-drawn buildings), but more alternatives and more to review. |
 
-### Prediction Strategy
+### Prediction strategy
 What to write when a feature has more than one prediction.
 
 | Choice | What happens | When to use |
@@ -79,7 +79,7 @@ What to write when a feature has more than one prediction.
 | `ALL` | Every prediction becomes a row (several rows per `brdr_id`). No `CORRECTION_` layer. | Analysis of difficult cases. |
 | `ORIGINAL` | When there is more than one prediction, the current geometry is kept (`to_check_original`). | When you only want certain updates applied automatically. |
 
-### Full Reference Strategy
+### Full reference strategy
 How much weight a prediction gets that consists entirely of whole GRB polygons (for example exactly three complete parcels).
 
 | Choice | What happens | When to use |
@@ -88,13 +88,13 @@ How much weight a prediction gets that consists entirely of whole GRB polygons (
 | `PREFER_FULL_REFERENCE` | Full-reference predictions get +50 on their score and usually win. | Data that usually follows whole parcels. |
 | `NO_FULL_REFERENCE` (default) | No preference; stability and the comparison with the earlier alignment count. | Data that cuts through parcels. |
 
-### Processor, Open Domain Strategy, Snap Strategy, Threshold overlap percentage
+### Processor, Open domain strategy, Snap strategy, Threshold overlap (%)
 
 ::: {.callout-warning}
 In this version these four settings are shown, but **not used** by the GRB Updater: the update always uses the brdr defaults (`AlignerGeometryProcessor`, `SNAP_ALL_SIDE`, `PREFER_VERTICES`, 50 %). If your data was aligned with other settings, the update can also change features where the GRB did not change.
 :::
 
-### brdr_metadata field {#brdr_metadata-field}
+### Metadata field {#brdr_metadata-field}
 - **What it is**: the field with the earlier alignment that brdrQ wrote when the data was aligned before: by an earlier run of AutoUpdateBorders (which always writes `brdr_metadata` and `brdr_observations`), or by Autocorrectborders with `Add METADATA to output` switched on. Both fields say which GRB features the feature covered. Only `brdr_observations` also has the **date** of the GRB version the feature was aligned to (`last_version_date`); `brdr_metadata` has no date.
 - **Why it matters**: with a date, the GRB Updater only re-aligns the features near GRB changes made **since** that date. All other features are kept as they are, which is faster and avoids needless changes. The stored GRB features are also used to recognise an update that covers the same parcels as before (`equality_by_id`), which can be accepted with confidence.
 
@@ -106,19 +106,19 @@ In this version these four settings are shown, but **not used** by the GRB Updat
 
 **Metadata from earlier files.** brdrQ also reads `brdr_metadata` that was saved to a file: JSON text that was encoded twice (older GeoPackage exports) and Python-style text (`{'a': 1}`) are converted. A value that cannot be used is ignored, with a warning in the log: text that is no JSON (for example cut off at 254 characters by a Shapefile text field; a Shapefile also shortens the field name to `brdr_metad`), JSON that is no brdr metadata, or metadata of a brdr version before 0.15.4. The feature is then aligned without an earlier alignment.
 
-### Work Folder
+### Work folder
 Folder for the output files and log of each run: `<work folder>/brdrqautoupdateborders/<date-time>/`. Default `brdrQ`. A relative path is placed in the folder of your QGIS project (or your home folder when the project is not saved). When the folder cannot be written to, a temporary folder is used, with a warning. See [Output location](concepts.qmd#output-location).
 
-### REVIEW_PERCENTAGE (%)
+### Review percentage (%)
 Default 10. In the `CORRECTION_` layer, an update that changes a feature more than this percentage (`brdr_sym_diff_area_index_perc`) gets `to_review` instead of `auto_updated`. Lower = more to review, higher = more accepted automatically. It does not change the geometry.
 
-### Generate CORRECTION review/workflow layer
+### Generate CORRECTION layer (review workflow)
 Default on. Creates the `CORRECTION_` layer: a copy of your layer with the update applied and the fields `brdrq_state`, `brdrq_original_wkt`, `brdr_evaluation`, `brdr_metadata` and the change percentage. Switch it off when you only use `brdrQ_RESULT_` and `brdrQ_DIFF_`. Not created with `Prediction Strategy = ALL`.
 
 ### Load created layers in QGIS project
 Default on. Switch it off in Model Designer when the outputs go to a next step and should not appear in the layer panel.
 
-### Write extra logging (from brdr-log)
+### Write extra brdr log
 Default off. Writes the detailed brdr log to a file in the work folder, to find out why a feature was (not) updated. With this setting off, warnings of brdr (for example Z/M values that were dropped) are still shown in the log tab, summarised as one warning per kind.
 
 ## Recommended Presets

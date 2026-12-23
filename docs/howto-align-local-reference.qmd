@@ -40,7 +40,7 @@ Prepare two layers in QGIS:
 | Thematic layer | Yes | The layer you want to align. Polygon input is the main use case, but line and point workflows are also possible. |
 | Thematic ID field | Yes | Must be unique and stable. This makes output traceable. |
 | Local reference layer | Yes | The layer that represents the geometry you want to align to. |
-| Reference ID field | Yes | Must identify reference features. Use a stable field, not a temporary display label. |
+| Local reference ID field | Yes | Must identify reference features. Use a stable field, not a temporary display label. |
 
 Before running the tool, check:
 
@@ -57,7 +57,7 @@ Start with a conservative setup and only make it more aggressive when the result
 | :--- | :--- | :--- |
 | `Reference` | `LOCREF` | Uses your local reference layer. |
 | `Local reference layer` | your reference layer | The geometric target for the alignment. |
-| `Reference ID` | unique reference field | Keeps reference features traceable. |
+| `Local reference ID` | unique reference field | Keeps reference features traceable. |
 | `RELEVANT_DISTANCE` | `2` to `5` meters | Limits how far geometries may move. |
 | `PREDICTIONS` | `NO_PREDICTIONS` for first scan | Fast first result. |
 | `Prediction Strategy` | `BEST` when predictions are enabled | Gives one practical result per feature. |
@@ -69,11 +69,11 @@ Start with a conservative setup and only make it more aggressive when the result
 ## Steps In QGIS
 
 1. Load the thematic layer and the local reference layer in QGIS.
-2. Open `Processing Toolbox` -> `brdrQ - Generic` -> `Autocorrectborders (BULK)`.
-3. Set `Thematic Layer` to your thematic layer.
+2. Open `Processing Toolbox` -> `brdrQ` -> `Generic` -> `Autocorrectborders (bulk)`.
+3. Set `Thematic layer` to your thematic layer.
 4. Set `Thematic ID` to the unique ID field of the thematic layer.
 5. Set `Reference` to `LOCREF`.
-6. Set `Local reference layer` and `Reference ID`.
+6. Set `Local reference layer` and `Local reference ID`.
 7. Start with `RELEVANT_DISTANCE=2` or `5`, depending on the expected deviation.
 8. Choose your output workflow:
    * direct output: set `GENERATE_CORRECTION_LAYER=False`;

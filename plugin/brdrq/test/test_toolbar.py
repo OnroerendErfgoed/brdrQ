@@ -97,17 +97,18 @@ class TestMenuStructure(unittest.TestCase):
         brdrq = self.plugin.brdrq_menu
         self.assertIn(brdrq.menuAction(), self.iface.vector.actions())
         submenus = {a.menu().title(): a.menu() for a in brdrq.actions() if a.menu()}
-        self.assertEqual(list(submenus), ["Generic", "Flanders (GRB)"])
+        tr = self.plugin.tr  # the texts are translated
+        self.assertEqual(list(submenus), [tr("Generic"), tr("Flanders (GRB)")])
         self.assertEqual(
-            _menu_texts(submenus["Generic"]),
+            _menu_texts(submenus[tr("Generic")]),
             [
-                "Feature Aligner (individual predictions)",
-                "Autocorrectborders (bulk)",
-                "Copy geometries to original layer",
+                tr("FeatureAligner"),
+                tr("Autocorrectborders (bulk)"),
+                tr("Copy geometries"),
             ],
         )
         self.assertEqual(
-            _menu_texts(submenus["Flanders (GRB)"]), ["GRB Updater (bulk)"]
+            _menu_texts(submenus[tr("Flanders (GRB)")]), [tr("GRB Updater (Flanders)")]
         )
         # About stays directly in the brdrQ menu
         # (by object name: the text of Settings... is translated)
@@ -126,8 +127,9 @@ class TestMenuStructure(unittest.TestCase):
             },
         )
         display = {a.name(): a.group() for a in provider.algorithms()}
-        self.assertEqual(display["brdrqautoupdateborders"], "brdrQ - Flanders (GRB)")
-        self.assertEqual(display["brdrqautocorrectborders"], "brdrQ - Generic")
+        tr = self.plugin.tr
+        self.assertEqual(display["brdrqautoupdateborders"], tr("Flanders (GRB)"))
+        self.assertEqual(display["brdrqautocorrectborders"], tr("Generic"))
 
     def test_unload_removes_menus(self):
         self.plugin.unload()
