@@ -150,9 +150,9 @@ class TestGrbToolsSwitch(unittest.TestCase):
         self.config = brdrq_config
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        fmt = getattr(QSettings, "Format", None)
-        ini = getattr(fmt, "IniFormat", None) or QSettings.IniFormat
-        self.settings = QSettings(os.path.join(tmp.name, "t.ini"), ini)
+        self.settings = QSettings(
+            os.path.join(tmp.name, "t.ini"), QSettings.Format.IniFormat
+        )
         # every config call without explicit settings uses the temp file
         patcher = mock.patch.object(
             brdrq_config, "_settings", lambda settings=None: settings or self.settings

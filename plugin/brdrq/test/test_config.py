@@ -12,13 +12,7 @@ QGISAPP, CANVAS, IFACE, PARENT = get_qgis_app()
 
 
 def _ini_format():
-    fmt = getattr(QSettings, "Format", None)
-    return getattr(fmt, "IniFormat", None) or QSettings.IniFormat
-
-
-def _user_scope():
-    scope = getattr(QSettings, "Scope", None)
-    return getattr(scope, "UserScope", None) or QSettings.UserScope
+    return QSettings.Format.IniFormat
 
 
 class IsolatedSettingsCase(unittest.TestCase):
