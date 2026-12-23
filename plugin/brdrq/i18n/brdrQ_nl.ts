@@ -46,6 +46,59 @@
         <source>brdrQ - version</source>
         <translation>brdrQ - versie</translation>
     </message>
+    <message>
+        <location filename="../brdrq_plugin.py" line="1"/>
+        <source>Settings...</source>
+        <translation>Instellingen...</translation>
+    </message>
+</context>
+<context>
+    <name>BrdrQSettingsDialog</name>
+    <message>
+        <location filename="../brdrq_settings_dialog.py" line="1"/>
+        <source>brdrQ Settings</source>
+        <translation>brdrQ-instellingen</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_settings_dialog.py" line="1"/>
+        <source>Simple</source>
+        <translation>Eenvoudig</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_settings_dialog.py" line="1"/>
+        <source>Advanced</source>
+        <translation>Geavanceerd</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_settings_dialog.py" line="1"/>
+        <source>Simple shows the most used options, Advanced shows all of them.</source>
+        <translation>Eenvoudig toont de meest gebruikte opties, Geavanceerd toont ze allemaal.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_settings_dialog.py" line="1"/>
+        <source>UI level</source>
+        <translation>Gebruikersniveau</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_settings_dialog.py" line="1"/>
+        <source>Show Flanders (GRB) tools</source>
+        <translation>Vlaamse (GRB) tools tonen</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_settings_dialog.py" line="1"/>
+        <source>Shows the GRB Updater in the brdrQ menu, the toolbar and the Processing Toolbox. Switch it off outside Flanders.</source>
+        <translation>Toont de GRB Updater in het brdrQ-menu, de werkbalk en de Processing Toolbox. Schakel dit uit buiten Vlaanderen.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_settings_dialog.py" line="1"/>
+        <source>The GRB Updater is the only Flanders-specific tool. If the Processing Toolbox does not update, restart QGIS.</source>
+        <translation>De GRB Updater is de enige Vlaanderen-specifieke tool. Wordt de Processing Toolbox niet bijgewerkt, herstart dan QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_settings_dialog.py" line="1"/>
+        <source>General</source>
+        <translation>Algemeen</translation>
+    </message>
 </context>
 <context>
     <name>brdrQDockWidgetBase</name>

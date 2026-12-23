@@ -45,6 +45,7 @@ from qgis.core import (
 )
 from qgis.core import QgsProject
 
+from .brdrq_config import show_grb_tools
 from .brdrq_algorithm_common import (
     BRDR_MAX_WORKERS,
     SettingSpec,
@@ -181,7 +182,12 @@ class AutoUpdateBordersProcessingAlgorithm(QgsProcessingAlgorithm):
     )
 
     def flags(self):
-        return super().flags() | QgsProcessingAlgorithm.Flag.FlagNoThreading
+        flags = super().flags() | QgsProcessingAlgorithm.Flag.FlagNoThreading
+        if not show_grb_tools():
+            # Settings > "Show Flanders (GRB) tools" off: only hide it from the
+            # Toolbox; it stays usable in models and with processing.run().
+            flags |= QgsProcessingAlgorithm.Flag.FlagHideFromToolbox
+        return flags
 
     @staticmethod
     def tr(string):
