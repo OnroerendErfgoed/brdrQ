@@ -14,7 +14,7 @@ The settings are stored in your QGIS user profile and apply to every project. Th
 
 | Setting | Meaning |
 | :--- | :--- |
-| **UI level** | **Simple** or **Advanced**. A new installation starts with *Simple*. If brdrQ settings from an earlier version are found in your profile, the level starts as *Advanced*, so existing users keep the look they know until they change it. The choice is stored the first time brdrQ starts. Other parts of brdrQ will use this level to show fewer or more options. |
+| **UI level** | **Simple** or **Advanced**. A new installation starts with *Simple*. If brdrQ settings from an earlier version are found in your profile, the level starts as *Advanced*, so existing users keep the look they know until they change it. The choice is stored the first time brdrQ starts. Other parts of brdrQ use this level to show fewer or more options (the FeatureAligner settings). The Processing tools (Autocorrectborders, GRB Updater) keep all parameters at both levels: the basic ones come first and the rest is under *Advanced Parameters*, see the [parameter guide](autocorrectborders.md). |
 | **Show Flanders (GRB) tools** | Shows or hides the Flanders-specific tool, the **GRB Updater**: the submenu **Flanders (GRB)** in the brdrQ menu, its toolbar button and its entry in the Processing Toolbox. On by default. Switch it off when you work outside Flanders. |
 
 The change of **Show Flanders (GRB) tools** applies immediately, without restarting QGIS. If the Processing Toolbox does not update, restart QGIS. The algorithm is only hidden from the Toolbox: models and scripts that use `brdrqprovider:brdrqautoupdateborders` keep working.

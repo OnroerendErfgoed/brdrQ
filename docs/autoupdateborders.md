@@ -38,7 +38,15 @@ Model Designer.
 
 ## Parameter Guide
 
-The parameters below follow the order of the tool window. Most of them are in the **Advanced parameters** part. Several parameters work as in Autocorrectborders; the explanation below focuses on what they mean for an update.
+The tool window shows the **basic parameters** first; all other parameters are in the collapsed **Advanced Parameters** part (click it to expand). Several parameters work as in Autocorrectborders; the explanation below focuses on what they mean for an update.
+
+| Level | Parameters |
+|---|---|
+| **Basic** (always visible) | Thematic layer, Thematic ID (unique), Reference (GRB), Relevant distance (m), Metadata field |
+| **Advanced** | Prediction strategy, Full reference strategy, Processor, Open domain strategy, Snap strategy, Threshold overlap (%), Review percentage (%), Generate CORRECTION layer, Generate NOT_CHANGED layer, Load created layers in QGIS project, Work folder |
+| **Expert** (last; debug) | Write extra brdr log |
+
+The [UI level](settings.md) does not hide parameters in this tool: every parameter stays available in the dialog, in models and in `processing.run`, so a saved model never loses a value. A parameter that you do not pass keeps the value you used last (or the default), and the log of every run lists the values that were used for the advanced and expert parameters (`Advanced parameters used: ...`).
 
 ### Thematic layer
 The layer with features that were aligned to the GRB before. Polygons, lines or points, in a projected CRS in meters (Belgian Lambert 72 or 2008). Tick `Selected features only` to update only the selected features. Your input layer is never changed.
