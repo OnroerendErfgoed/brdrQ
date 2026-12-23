@@ -278,6 +278,66 @@ class TestLoadOutputLayers(unittest.TestCase):
         )
 
 
+class TestReadMetadataValue(unittest.TestCase):
+    """read_metadata_value: brdr_metadata of a layer for brdr, with a status."""
+
+    DATA = {"a": 1, "b": {"c": None, "d": True}, "e": [1, 2]}
+
+    def _read(self, value):
+        from ..brdrq_utils import read_metadata_value
+
+        return read_metadata_value(value)
+
+    def test_valid_forms_are_unchanged(self):
+        import json
+
+        text = json.dumps(self.DATA)
+        self.assertEqual(self._read(text), (text, "ok"))
+        self.assertEqual(self._read(self.DATA), (self.DATA, "ok"))
+        # Surrounding blanks are no problem for brdr either.
+        self.assertEqual(self._read("  " + text + "\n"), ("  " + text + "\n", "ok"))
+
+    def test_encoded_more_than_once(self):
+        import json
+
+        text = json.dumps(self.DATA)
+        for form in (json.dumps(text), json.dumps(json.dumps(text))):
+            self.assertEqual(self._read(form), (self.DATA, "repaired"))
+
+    def test_python_text(self):
+        self.assertEqual(self._read(repr(self.DATA)), (self.DATA, "repaired"))
+        self.assertEqual(self._read(str(self.DATA)), (self.DATA, "repaired"))
+
+    def test_empty(self):
+        from qgis.core import NULL
+
+        self.assertEqual(self._read(None), (None, "empty"))
+        self.assertEqual(self._read(NULL), (None, "empty"))
+        self.assertEqual(self._read(""), ("", "empty"))
+        self.assertEqual(self._read("  "), ("  ", "empty"))
+        self.assertEqual(self._read("{}"), ("{}", "empty"))
+        self.assertEqual(self._read({}), ({}, "empty"))
+        self.assertEqual(self._read('"{}"'), ('"{}"', "empty"))
+
+    def test_invalid_is_returned_unchanged(self):
+        import json
+
+        text = json.dumps(self.DATA)
+        for value in (
+            "not json",
+            text[:-3],  # cut off, e.g. by a Shapefile text field
+            "[1, 2]",
+            "123",
+            '"just text"',
+            "{'a': datetime.date(2024, 1, 1)}",
+            "__import__('os').getcwd()",
+            b"\x00\x01",
+            12,
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(self._read(value), (value, "invalid"))
+
+
 class TestQtValueToPython(unittest.TestCase):
     """qt_value_to_python converts Qt attribute values to plain Python."""
 
@@ -1270,6 +1330,124 @@ class TestMetadataRoundTrip(unittest.TestCase):
         for key in ("2", "3"):
             self.assertEqual(len(evaluations[key]), 1)
             self.assertIn(evaluations[key][0], ("not_evaluated", "no_change"))
+
+    def _metadata_forms(self):
+        """The metadata of feature 1 in the forms a layer can hold: {name: value}."""
+        import json
+
+        from brdr.constants import METADATA_FIELD_NAME
+
+        metadata = next(
+            f["properties"][METADATA_FIELD_NAME]
+            for f in self._update({})["result"]["features"]
+            if f["properties"]["theme_id"] == "1"
+        )
+        # Plain JSON types (brdr < 0.20 can hand over numpy floats, whose
+        # repr is no Python literal).
+        metadata = json.loads(json.dumps(metadata))
+        text = json.dumps(metadata)
+        return metadata, {
+            "dict": metadata,
+            "json_text": text,
+            "double_encoded": json.dumps(text),
+            "triple_encoded": json.dumps(json.dumps(text)),
+            "python_text": repr(metadata),
+        }
+
+    def test_older_metadata_forms_are_used_as_base(self):
+        """brdr_metadata that was written to a file can come back as JSON
+        text encoded twice (brdr's GeoPackage writer before brdrQ 1.2) or as
+        Python text. brdr ignores those; brdrQ converts them, so the earlier
+        alignment is used: the unchanged reference is recognised."""
+        from brdr.constants import METADATA_FIELD_NAME
+
+        from ..brdrq_utils import read_metadata_value
+
+        _, forms = self._metadata_forms()
+
+        def evaluations(value):
+            fcs = self._update({"1": value}, affected=())
+            return [
+                f["properties"]["brdr_evaluation"].value
+                for f in fcs["result"]["features"]
+                if f["properties"]["theme_id"] == "1"
+            ]
+
+        for name, raw in forms.items():
+            value, status = read_metadata_value(raw)
+            with self.subTest(form=name):
+                self.assertIn("equality_by_id", evaluations(value))
+                self.assertEqual(
+                    status, "ok" if name in ("dict", "json_text") else "repaired"
+                )
+        # What brdr does with the unconverted text: no base observation, so
+        # no recognition of the earlier alignment (and no message).
+        for name in ("double_encoded", "triple_encoded", "python_text"):
+            with self.subTest(raw=name):
+                self.assertNotIn("equality_by_id", evaluations(forms[name]))
+
+    def test_metadata_field_messages(self):
+        """The GRB Updater tells what it did with the metadata field."""
+        from brdr.aligner import Aligner
+        from brdr.constants import METADATA_FIELD_NAME
+        from brdr.loader import DictLoader
+        from shapely.geometry import box
+
+        from ..brdrq_algorithm_common import metadata_field_messages
+        from ..brdrq_utils import read_metadata_value
+
+        metadata, forms = self._metadata_forms()
+
+        def messages(values, layer_fields=()):
+            statuses, properties = [], {}
+            for key, raw in values.items():
+                value, status = read_metadata_value(raw)
+                statuses.append(status)
+                properties[key] = {METADATA_FIELD_NAME: value}
+            aligner = Aligner(crs="EPSG:31370")
+            aligner.load_thematic_data(
+                DictLoader(
+                    {key: box(i * 20, 0, i * 20 + 10, 10) for i, key in enumerate(values)},
+                    data_dict_properties=properties,
+                )
+            )
+            return metadata_field_messages(
+                aligner, METADATA_FIELD_NAME, statuses, layer_fields
+            )
+
+        def text(msgs):
+            return " | ".join(f"{level}: {t}" for level, t in msgs)
+
+        # Valid metadata (no date inside): used, the date is reported.
+        out = messages({"a": forms["json_text"], "b": forms["dict"]}, ["brdr_observations"])
+        self.assertEqual([level for level, _ in out], ["info"])
+        self.assertIn("no last_version_date for 2 of 2", out[0][1])
+        self.assertIn("brdr_observations", out[0][1])
+        # Without the observations field there is no hint.
+        out = messages({"a": forms["json_text"]})
+        self.assertNotIn("brdr_observations", out[0][1])
+        # A date in the field: nothing to report.
+        dated = dict(metadata, last_version_date="2024-01-01")
+        self.assertEqual(messages({"a": dated, "b": dated}), [])
+        # Converted text is reported.
+        out = messages({"a": forms["double_encoded"], "b": forms["python_text"]})
+        self.assertIn("2 value(s) were JSON text encoded more than once", text(out))
+        # Text that is no JSON (cut off by a Shapefile field): warning, not used.
+        out = messages({"a": forms["json_text"][:254], "b": forms["json_text"]})
+        self.assertIn(("warning", out[0][1]), out)
+        self.assertIn("1 value(s) are not valid brdr metadata", text(out))
+        self.assertNotIn("no earlier alignment found", text(out))
+        # JSON that is no brdr metadata (e.g. an old brdr version): warning.
+        out = messages({"a": '{"formula": 1}', "b": forms["dict"]})
+        self.assertIn("warning: " + METADATA_FIELD_NAME + ": 1 value(s) cannot be used", text(out))
+        # Nothing usable at all.
+        out = messages({"a": None, "b": ""})
+        self.assertEqual(
+            [level for level, _ in out], ["info"], text(out)
+        )
+        self.assertIn("no earlier alignment found", out[0][1])
+        out = messages({"a": "not json", "b": None})
+        self.assertIn("warning: " + METADATA_FIELD_NAME + ": no earlier alignment found", text(out))
 
     def test_metadata_to_field_value_from_brdr_result(self):
         """FeatureAligner path: the metadata of a real brdr result is written

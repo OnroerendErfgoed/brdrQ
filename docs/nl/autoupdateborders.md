@@ -28,7 +28,7 @@ Model Designer.
 
 ## Hoe werkt het?
 
-1. brdrQ leest de GRB-versiedatum van elk object uit het [brdr_metadata-veld](#brdr_metadata-veld).
+1. brdrQ leest de GRB-versiedatum (`last_version_date`) van elk object uit het [brdr_metadata-veld](#brdr_metadata-veld). De datum staat in `brdr_observations`, niet in `brdr_metadata`.
 2. Het vraagt aan de GRB-dienst welke GRB-objecten van het gekozen type veranderden **sinds de oudste van die datums**, en houdt alleen de objecten over die binnen de relevante afstand van zo'n verandering liggen. Zonder bruikbare datums wordt elk object verwerkt.
 3. Voor die objecten berekent het het resultaat op de relevante afstand. Een object waarvan het resultaat gelijk is aan de huidige geometrie krijgt `brdr_evaluation = no_change`.
 4. Voor de andere objecten berekent en evalueert het predictions voor elke afstand van 0 tot de relevante afstand (stappen van 10 cm), en vergelijkt ze met de vorige uitlijning uit `brdr_metadata`. Een resultaat dat dezelfde GRB-objecten bedekt als vroeger (`equality_...`) is het meest betrouwbaar.
@@ -92,13 +92,16 @@ In deze versie worden deze vier instellingen getoond, maar **niet gebruikt** doo
 :::
 
 ### brdr_metadata-veld {#brdr_metadata-veld}
-- **Wat het is**: het veld met de `brdr_metadata` die brdrQ schreef toen de data eerder uitgelijnd werd: door een eerdere run van AutoUpdateBorders (die het altijd schrijft), of door Autocorrectborders met `Add METADATA to output` aan. Het bevat de datum van de GRB-versie waarop het object uitgelijnd werd, en welke GRB-objecten het bedekte.
-- **Waarom het belangrijk is**: met deze datum lijnt de GRB Updater alleen de objecten opnieuw uit die in de buurt liggen van GRB-wijzigingen **sinds** die datum. Alle andere objecten blijven zoals ze zijn; dat is sneller en vermijdt onnodige wijzigingen. De bewaarde GRB-objecten dienen ook om een update te herkennen die dezelfde percelen bedekt als vroeger (`equality_by_id`), die je met vertrouwen kunt aanvaarden.
+- **Wat het is**: het veld met de vorige uitlijning die brdrQ schreef toen de data eerder uitgelijnd werd: door een eerdere run van AutoUpdateBorders (die altijd `brdr_metadata` en `brdr_observations` schrijft), of door Autocorrectborders met `Add METADATA to output` aan. Beide velden zeggen welke GRB-objecten het object bedekte. Alleen `brdr_observations` heeft ook de **datum** van de GRB-versie waarop het object uitgelijnd werd (`last_version_date`); `brdr_metadata` heeft geen datum.
+- **Waarom het belangrijk is**: met een datum lijnt de GRB Updater alleen de objecten opnieuw uit die in de buurt liggen van GRB-wijzigingen **sinds** die datum. Alle andere objecten blijven zoals ze zijn; dat is sneller en vermijdt onnodige wijzigingen. De bewaarde GRB-objecten dienen ook om een update te herkennen die dezelfde percelen bedekt als vroeger (`equality_by_id`), die je met vertrouwen kunt aanvaarden.
 
 | Keuze | Wat gebeurt er? |
 | :--- | :--- |
-| `brdr_metadata` (standaard) of een ander veld met brdr-metadata | Alleen objecten bij GRB-wijzigingen sinds hun datum worden verwerkt; resultaten worden vergeleken met de vorige uitlijning. |
+| `brdr_observations` | Alleen objecten bij GRB-wijzigingen sinds hun datum worden verwerkt; resultaten worden vergeleken met de vorige uitlijning. |
+| `brdr_metadata` (standaard) | Resultaten worden vergeleken met de vorige uitlijning, maar er is geen datum: **elk** object wordt getoetst aan het actuele GRB. Het log zegt dat, en verwijst naar `brdr_observations` als je laag dat veld heeft. |
 | leeg, een ontbrekend veld, of objecten zonder bruikbare datum | **Elk** object wordt opnieuw op het actuele GRB uitgelijnd, zonder vergelijking. Dat werkt ook, maar duurt langer en kan ook objecten veranderen waar het GRB niet veranderde. |
+
+**Metadata uit eerdere bestanden.** brdrQ leest ook `brdr_metadata` die in een bestand bewaard werd: JSON-tekst die twee keer gecodeerd werd (oudere GeoPackage-exports) en Python-tekst (`{'a': 1}`) worden omgezet. Een waarde die niet bruikbaar is wordt genegeerd, met een waarschuwing in het log: tekst die geen JSON is (bijvoorbeeld afgekapt op 254 tekens door een tekstveld van een Shapefile; een Shapefile kort ook de veldnaam in tot `brdr_metad`), JSON die geen brdr-metadata is, of metadata van een brdr-versie vóór 0.15.4. Het object wordt dan uitgelijnd zonder vorige uitlijning.
 
 ### Work Folder
 Map voor de uitvoerbestanden en het log van elke run: `<werkmap>/brdrqautoupdateborders/<datum-tijd>/`. Standaard `brdrQ`. Een relatief pad komt in de map van je QGIS-project (of je persoonlijke map als het project niet bewaard is). Kan er niet in de map geschreven worden, dan wordt een tijdelijke map gebruikt, met een waarschuwing. Zie [Waar staat mijn uitvoer?](concepts.qmd#output-location).
@@ -142,7 +145,7 @@ De belangrijkste outputlagen zijn:
 * optioneel `CORRECTION_...`: workflowlaag op basis van de thematische laag, met aangepaste geometrieen en `brdrq_state` voor review.
 * optioneel `NOT_CHANGED_...`: de objecten die niet veranderd zijn, zie hieronder.
 
-AutoUpdateBorders voegt **altijd** het veld `brdr_metadata` toe aan de resultaten (er is geen optie om het uit te zetten). Het bevat de datum van de GRB-versie waarop elk object werd uitgelijnd, zodat de volgende run het kan gebruiken als [brdr_metadata-veld](#brdr_metadata-veld) en alleen de objecten bijwerkt waar het GRB sindsdien veranderde. Behoud dit veld wanneer je de resultaten in je eigen data overneemt. Zie [Metadata](concepts.qmd#metadata-brdr_metadata).
+AutoUpdateBorders voegt **altijd** de velden `brdr_metadata` en `brdr_observations` toe aan de resultaten (er is geen optie om ze uit te zetten). `brdr_observations` bevat de datum van de GRB-versie waarop elk object werd uitgelijnd, zodat de volgende run het kan gebruiken als [brdr_metadata-veld](#brdr_metadata-veld) en alleen de objecten bijwerkt waar het GRB sindsdien veranderde. Behoud deze velden wanneer je de resultaten in je eigen data overneemt. Zie [Metadata](concepts.qmd#metadata-brdr_metadata).
 
 De `brdrQ_RESULT_`- en `brdrQ_DIFF_`-lagen zijn de primaire tooloutput. Je kan die rechtstreeks gebruiken zonder iets met de `CORRECTION_`-laag te doen.
 

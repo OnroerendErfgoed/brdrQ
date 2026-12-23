@@ -443,7 +443,7 @@ class TestAutoUpdateBordersMetadata(unittest.TestCase):
         QGISAPP.processingRegistry().removeProvider(self.provider)
         QgsProject.instance().clear()
 
-    def _run(self, layer, id_field, metadata_field):
+    def _run(self, layer, id_field, metadata_field, feedback=None):
         QgsProject.instance().addMapLayer(layer)
         params = dict(
             self.PARAMS,
@@ -454,7 +454,9 @@ class TestAutoUpdateBordersMetadata(unittest.TestCase):
                 name="brdrQ"
             ).generateTemporaryDestination(),
         )
-        return run_processing_or_skip("brdrqprovider:brdrqautoupdateborders", params)
+        return run_processing_or_skip(
+            "brdrqprovider:brdrqautoupdateborders", params, feedback
+        )
 
     @staticmethod
     def _assert_no_blob_text(testcase, layer):
@@ -599,6 +601,90 @@ class TestAutoUpdateBordersMetadata(unittest.TestCase):
         for layer in output.values():
             if isinstance(layer, QgsVectorLayer):
                 self._assert_no_blob_text(self, layer)
+
+    def test_metadata_text_of_older_files_is_read(self):
+        """brdr_metadata text that was encoded twice, Python text and text cut
+        off (Shapefile field): the first two are converted and used as the
+        earlier alignment (same evaluation as plain JSON text), the last is
+        reported and ignored; the user is told in the log."""
+        from qgis.core import QgsFeature, QgsProcessingFeedback
+
+        class Feedback(QgsProcessingFeedback):
+            def __init__(self):
+                super().__init__()
+                self.warnings, self.infos = [], []
+
+            def pushWarning(self, text):
+                self.warnings.append(text)
+                super().pushWarning(text)
+
+            def pushInfo(self, text):
+                self.infos.append(text)
+                super().pushInfo(text)
+
+        path = os.path.join(os.path.dirname(__file__), "themelayer_metadata.geojson")
+        source = QgsVectorLayer(path, "themelayer_meta_source")
+        source_features = list(source.getFeatures())
+        texts = [
+            json.dumps(qt_value_to_python(f[METADATA_FIELD_NAME]))
+            for f in source_features
+        ]
+
+        def forms(kind):
+            # feature 0: JSON text; 1: encoded twice; 2: Python text; 3: cut off
+            def convert(index, text):
+                if kind == "plain" or index == 0:
+                    return text
+                if index == 1:
+                    return json.dumps(text)
+                if index == 2:
+                    return repr(json.loads(text))
+                if index == 3:
+                    return text[:254]
+                return text
+            return [convert(i, t) for i, t in enumerate(texts)]
+
+        def run(kind):
+            layer = QgsVectorLayer(
+                "MultiPolygon?crs=EPSG:31370&field=dossiernummer:string"
+                f"&field={METADATA_FIELD_NAME}:string(0)",
+                f"themelayer_meta_{kind}",
+                "memory",
+            )
+            features = []
+            for source_feature, text in zip(source_features, forms(kind)):
+                feature = QgsFeature(layer.fields())
+                feature.setGeometry(source_feature.geometry())
+                feature.setAttributes([source_feature["dossiernummer"], text])
+                features.append(feature)
+            assert layer.dataProvider().addFeatures(features)
+            feedback = Feedback()
+            output = self._run(layer, "dossiernummer", METADATA_FIELD_NAME, feedback)
+            evaluations = {}
+            for feature in output["OUTPUT_RESULT"].getFeatures():
+                evaluations.setdefault(feature[ID_THEME_FIELD_NAME], []).append(
+                    feature[EVALUATION_FIELD_NAME]
+                )
+            QgsProject.instance().clear()
+            return evaluations, feedback
+
+        plain, plain_feedback = run("plain")
+        mixed, feedback = run("mixed")
+
+        ids = [f["dossiernummer"] for f in source_features]
+        for key in ids[:3]:
+            self.assertEqual(mixed[key], plain[key], key)
+        self.assertFalse(
+            [w for w in plain_feedback.warnings if METADATA_FIELD_NAME in w]
+        )
+        self.assertTrue(
+            any("2 value(s) were JSON text encoded more than once" in t for t in feedback.infos),
+            feedback.infos,
+        )
+        self.assertTrue(
+            any("1 value(s) are not valid brdr metadata" in w for w in feedback.warnings),
+            feedback.warnings,
+        )
 
     def test_result_metadata_without_input_metadata(self):
         path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")

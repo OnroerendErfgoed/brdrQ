@@ -134,7 +134,7 @@ Zie [Uitvoervelden](output-attributes.qmd) voor de betekenis van elk veld in dez
 
 ## Metadata (brdr_metadata) {#metadata-brdr_metadata}
 
-Elk resultaat kan een veld `brdr_metadata` krijgen dat beschrijft hoe het gemaakt werd: welke referentie (en welke versie of datum), welke afstand en welke methode. Zo blijft het resultaat traceerbaar, en de [GRB Updater](autoupdateborders.md) gebruikt het later om alleen de objecten bij te werken waarvan de referentie intussen veranderd is.
+Elk resultaat kan een veld `brdr_metadata` krijgen dat beschrijft hoe het gemaakt werd: welke referentie (en welke versie of datum), welke afstand en welke methode. Zo blijft het resultaat traceerbaar, en de [GRB Updater](autoupdateborders.md) gebruikt het later als vorige uitlijning van een object. De GRB-versiedatum die de update beperkt tot de objecten bij wijzigingen sindsdien staat in het veld `brdr_observations`.
 
 Wanneer het toegevoegd wordt:
 
