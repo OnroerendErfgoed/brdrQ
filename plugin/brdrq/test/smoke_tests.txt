@@ -16,3 +16,4 @@ plugin/brdrq/test/test_parameter_levels.py
 plugin/brdrq/test/test_reference_sources.py
 plugin/brdrq/test/test_reference_widget.py
 plugin/brdrq/test/test_review.py
+plugin/brdrq/test/test_bulk_task_spike.py
