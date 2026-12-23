@@ -117,4 +117,47 @@ p, li { white-space: pre-wrap; }
         <translation type="unfinished"></translation>
     </message>
 </context>
+<context>
+    <name>brdrQReview</name>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>The reference of this run ('{0}') is not available in the FeatureAligner; choose a reference in its settings.</source>
+        <translation>The reference of this run ('{0}') is not available in the FeatureAligner; choose a reference in its settings.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>The local reference layer of this run is not available; choose a reference in the FeatureAligner settings.</source>
+        <translation>The local reference layer of this run is not available; choose a reference in the FeatureAligner settings.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>The thematic layer of this run is no longer in the project.</source>
+        <translation>The thematic layer of this run is no longer in the project.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>There is no RESULT feature to review (layer removed or empty).</source>
+        <translation>There is no RESULT feature to review (layer removed or empty).</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>Feature '{0}' was not found in the thematic layer.</source>
+        <translation>Feature '{0}' was not found in the thematic layer.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>The local reference layer of this run is no longer in the project.</source>
+        <translation>The local reference layer of this run is no longer in the project.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>Review in FeatureAligner</source>
+        <translation>Review in FeatureAligner</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>Bulk run finished.</source>
+        <translation>Bulk run finished.</translation>
+    </message>
+</context>
 </TS>

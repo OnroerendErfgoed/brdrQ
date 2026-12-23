@@ -190,6 +190,13 @@ Standaard aan. Voegt de gemaakte lagen toe aan het lagenpaneel, in een groep.
 * **Aan**: normaal interactief gebruik.
 * **Uit**: de lagen worden gemaakt en aan Processing teruggegeven (bv. aan de volgende stap in een model), maar niet aan het project toegevoegd.
 
+### Review in FeatureAligner
+Met **Load created layers in QGIS project** aan toont de berichtenbalk na de run een knop **Nakijken in FeatureAligner** (alleen in QGIS met de brdrQ-plugin geladen; niet in modellen of `processing.run`). Die opent de FeatureAligner op één object van je thematische laag, met de referentie van deze run:
+
+* Welk object: het object dat je selecteerde in de `RESULT_`-laag, anders het eerste object met `brdrq_state = to_review`, dan `to_update`, anders het eerste object.
+* Welke referentie: dezelfde bron als in de run (bij `LOCREF` ook de lokale laag en ID). Heeft de FeatureAligner geen equivalent (de bron is niet meer beschikbaar of de lokale referentielaag is verdwenen), dan zegt de melding dat, en behoudt de FeatureAligner zijn eigen referentie.
+* De FeatureAligner werkt op de thematische laag, die dus in het project moet zitten (niet in bewerkmodus, geprojecteerd CRS).
+
 ### Add metadata to output
 Standaard uit. Voegt `brdr_metadata` (en `brdr_observations`) toe aan `RESULT_`, `DIFF_` en de `CORRECTION_`-laag. Zie [Traceerbaarheid](output-attributes.qmd#traceability).
 

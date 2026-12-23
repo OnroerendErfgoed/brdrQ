@@ -115,6 +115,9 @@ Standaard aan. Maakt de `CORRECTION_`-laag: een kopie van je laag met de update 
 ### Load created layers in QGIS project
 Standaard aan. Zet het uit in Model Designer als de uitvoer naar een volgende stap gaat en niet in het lagenpaneel moet verschijnen.
 
+### Review in FeatureAligner
+Met **Load created layers in QGIS project** aan biedt de berichtenbalk na de run een knop **Nakijken in FeatureAligner** aan, met de GRB-laag van de run als referentie. Werking zoals bij [Autocorrectborders](autocorrectborders.md#review-in-featurealigner).
+
 ### Write extra brdr log
 Standaard uit. Schrijft het gedetailleerde brdr-log naar een bestand in de werkmap, om uit te zoeken waarom een object (niet) bijgewerkt werd. Ook als deze instelling uit staat, toont het logtabblad waarschuwingen van brdr (bijvoorbeeld weggelaten Z/M-waarden), samengevat in één waarschuwing per soort.
 

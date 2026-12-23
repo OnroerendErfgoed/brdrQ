@@ -1979,6 +1979,20 @@ class brdrQDockWidgetFeatureAligner(
             self._suppress_feature_activation = False
         return
 
+    def review_feature(self, layer, feature_id):
+        """Show the dock with `layer` as thematic layer and feature `feature_id`
+        listed and activated (entry point of 'Review in FeatureAligner').
+        Returns '' or a text for the user when the layer cannot be used."""
+        self.mMapLayerComboBox.setLayer(layer)
+        self.startDock()
+        if self.layer is None or self.layer.id() != layer.id():
+            return "The thematic layer cannot be used in the FeatureAligner (see its message)."
+        feature = layer.getFeature(int(feature_id))
+        if not feature.isValid():
+            return "The feature was not found in the thematic layer."
+        self.listFeatures(features=[feature], auto_activate_single=True)
+        return ""
+
     def _get_user_wfs_layer(self, entry):
         """The QGIS layer of a saved WFS reference, created once per source and
         reused (creating it asks the service for its capabilities)."""

@@ -74,6 +74,9 @@ While a partial area is active, the button reads **`Reset partial area`**. Click
 
 -->
 
+## Open a feature from a bulk run {#review-from-bulk}
+After [Autocorrectborders](autocorrectborders.md#review-in-featurealigner) or the [GRB Updater](autoupdateborders.md#review-in-featurealigner), the **Review in FeatureAligner** button in the message bar opens the dock on the feature to check, with the reference of that run.
+
 ## Settings {#settings}
 
 <img src="./figures/featurealigner_settings.png" width="50%" />

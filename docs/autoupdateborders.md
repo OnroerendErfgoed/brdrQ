@@ -118,6 +118,9 @@ Default on. Creates the `CORRECTION_` layer: a copy of your layer with the updat
 ### Load created layers in QGIS project
 Default on. Switch it off in Model Designer when the outputs go to a next step and should not appear in the layer panel.
 
+### Review in FeatureAligner
+With **Load created layers in QGIS project** on, the message bar offers a **Review in FeatureAligner** button after the run, with the GRB layer of the run as reference. It works as described for [Autocorrectborders](autocorrectborders.md#review-in-featurealigner).
+
 ### Write extra brdr log
 Default off. Writes the detailed brdr log to a file in the work folder, to find out why a feature was (not) updated. With this setting off, warnings of brdr (for example Z/M values that were dropped) are still shown in the log tab, summarised as one warning per kind.
 
