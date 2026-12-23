@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="a" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <style>
+      .b {
+        fill: #4ea000;
+      }
+
+      .c {
+        fill: #c90606;
+      }
+    </style>
+  </defs>
+  <path class="c" d="M1,1h13v4H5v9H1V1Z"/>
+  <path class="b" d="M9,9h14v14H9V9Z"/>
+  <path d="M12,12h8v8h-8v-8Z" fill="#ffffff" fill-opacity="0.45"/>
+</svg>
