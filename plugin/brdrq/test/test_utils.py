@@ -1096,6 +1096,122 @@ class TestUserWfsReferences(unittest.TestCase):
         self.assertIn("has no field 'nope'", str(ctx.exception))
 
 
+class TestFiscalParcelYears(unittest.TestCase):
+    """The ADPF reference options are built from the available fiscal parcel
+    years (brdr's get_available_fiscal_parcel_years), without network access
+    in these tests."""
+
+    def setUp(self):
+        from .. import brdrq_utils as u
+
+        self.u = u
+        _FakeSettings.store = {}
+        patcher = mock.patch.object(u, "QgsSettings", _FakeSettings)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        known = mock.patch.object(u, "_ADPF_KNOWN_YEARS", [])
+        known.start()
+        self.addCleanup(known.stop)
+        # Put the module-level options back as they were after the test.
+        self.addCleanup(lambda: u.set_available_adpf_years(u.get_available_adpf_years()))
+
+    def _label(self, year):
+        return self.u.ADPF_LABEL + str(year)
+
+    def test_fallback_without_cache_or_network(self):
+        u = self.u
+        with mock.patch.object(u, "fetch_available_adpf_years") as fetch:
+            u.refresh_reference_options(use_remote=False)
+            fetch.assert_not_called()
+        year = u.datetime.datetime.today().year
+        self.assertEqual(
+            u.ADPF_VERSIONS, [self._label(year - i) for i in range(u.ADPF_YEAR_COUNT)]
+        )
+        # no extra entries after the last built-in option
+        self.assertFalse(u.ENUM_REFERENCE_OPTIONS[-1] in u.ADPF_VERSIONS)
+
+    def test_older_years_are_appended_after_the_builtin_options(self):
+        u = self.u
+        u.set_available_adpf_years(range(2017, 2027))
+        main = [self._label(y) for y in range(2026, 2021, -1)]
+        extra = [self._label(y) for y in range(2017, 2022)]  # oldest first
+        options = u.ENUM_REFERENCE_OPTIONS
+        self.assertEqual(options[-len(extra):], extra)
+        self.assertEqual(options[-len(extra) - 1], list(u.DICT_NL_TYPES)[-1])
+        start = options.index(main[0])
+        self.assertEqual(options[start:start + 5], main)
+        self.assertEqual(options[0][:6], u.PREFIX_LOCAL_LAYER)
+        self.assertEqual(sorted(u.ADPF_VERSIONS), sorted(main + extra))
+        self.assertEqual(u.DICT_REFERENCE_OPTIONS[self._label(2017)], 2017)
+        self.assertEqual(len(options), len(set(options)))
+
+    def test_new_year_only_appends_at_the_end(self):
+        u = self.u
+        u.set_available_adpf_years(range(2017, 2027))
+        before = list(u.ENUM_REFERENCE_OPTIONS)
+        u.set_available_adpf_years(range(2017, 2028))
+        after = list(u.ENUM_REFERENCE_OPTIONS)
+        # everything outside the main year block keeps its index ...
+        first_adpf = before.index(self._label(2026))
+        self.assertEqual(before[:first_adpf], after[:first_adpf])
+        self.assertEqual(before[first_adpf + 5:-5], after[first_adpf + 5:-6])
+        # ... and the old extras keep theirs; the pushed-out year is added last
+        self.assertEqual(after[-6:-1], before[-5:])
+        self.assertEqual(after[-1], self._label(2022))
+
+    def test_lookup_result_is_applied_and_cached(self):
+        u = self.u
+        u._on_adpf_years_finished(None, [2026, 2025, 2024, 2023, 2022, 2021, 2020])
+        self.assertIn(self._label(2020), u.ENUM_REFERENCE_OPTIONS)
+        self.assertEqual(_FakeSettings.store[u.ADPF_YEARS_SETTINGS_KEY],
+                         "2020,2021,2022,2023,2024,2025,2026")
+        # a next session starts from the cache, offline
+        u._ADPF_KNOWN_YEARS.clear()
+        u.refresh_reference_options(use_remote=False)
+        self.assertIn(self._label(2020), u.ENUM_REFERENCE_OPTIONS)
+
+    def test_failed_lookup_keeps_current_options(self):
+        u = self.u
+        u.refresh_reference_options(use_remote=False)
+        before = list(u.ENUM_REFERENCE_OPTIONS)
+        u._on_adpf_years_finished(RuntimeError("offline"))
+        u._on_adpf_years_finished(None, [])
+        self.assertEqual(u.ENUM_REFERENCE_OPTIONS, before)
+        self.assertNotIn(u.ADPF_YEARS_SETTINGS_KEY, _FakeSettings.store)
+
+    def test_few_years_are_padded_to_the_main_block(self):
+        u = self.u
+        u._on_adpf_years_finished(None, [2026, 2025])
+        self.assertEqual(len(u.ADPF_VERSIONS), u.ADPF_YEAR_COUNT)
+
+    def test_fetch_uses_brdr_function(self):
+        import brdr.be.grb.utils as grb_utils
+
+        with mock.patch.object(
+            grb_utils, "get_available_fiscal_parcel_years",
+            return_value=[2018, 2017, 2019], create=True,
+        ) as func:
+            self.assertEqual(self.u.fetch_available_adpf_years(3), [2019, 2018, 2017])
+        func.assert_called_once_with(request_timeout=3)
+
+    def test_request_is_asynchronous_and_done_once(self):
+        u = self.u
+        with mock.patch.object(u, "_ADPF_REMOTE_LOOKUP_DONE", False), mock.patch(
+            "qgis.core.QgsApplication.taskManager"
+        ) as manager, mock.patch.object(u, "fetch_available_adpf_years") as fetch:
+            u.request_adpf_years_async()
+            u.request_adpf_years_async()
+            self.assertEqual(manager.return_value.addTask.call_count, 1)
+            fetch.assert_not_called()  # runs later, in the task
+        u._ADPF_PENDING_TASK = None
+
+    def test_reference_params_for_an_older_year(self):
+        u = self.u
+        u.set_available_adpf_years(range(2017, 2027))
+        params = u.get_reference_params(self._label(2018), None, None, None)
+        self.assertEqual(params[2], "2018")
+
+
 class TestMetadataRoundTrip(unittest.TestCase):
     """brdr_metadata end to end without network [#334]: brdr's GRB update
     (offline reference), the write to a layer and reading it back."""

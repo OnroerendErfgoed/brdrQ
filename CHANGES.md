@@ -1,5 +1,6 @@
 # v1.2.0
 
+- Reference options: the fiscal parcels (ADPF) list now offers all available years, taken from brdr (`get_available_fiscal_parcel_years`) in a background task and remembered for offline use; the five most recent years keep their place in the list, older years are appended at the end so the indexes of all other options (stored in models and settings) do not change [#363]
 - Upgrade to brdr release version 0.20.0 (the `result_time` in `brdr_metadata` now carries the UTC offset; see the brdr release notes for the other changes) [#334]
 - Fixed: AutoUpdateBorders: when the `brdr_metadata` field of the thematic layer is a text field, the RESULT layer no longer gets a double-encoded JSON text (`"{\"a\": 1}"`) for the features that are not updated, which AutoUpdateBorders could not read back as metadata [#334]
 - Fixed: AutoUpdateBorders: the CORRECTION layer lost `brdr_metadata` (NULL for every feature) when the thematic layer has a JSON-typed `brdr_metadata` field (GeoJSON/GeoPackage JSON column); the same for `Save Geometry` of the FeatureAligner [#334]
