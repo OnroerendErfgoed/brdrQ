@@ -133,6 +133,14 @@
     </message>
 </context>
 <context>
+    <name>brdrQSettings</name>
+    <message>
+        <location filename="../brdrq_settings.py" line="1"/>
+        <source>Showing basic settings. Change in brdrQ Settings.</source>
+        <translation>Basisinstellingen worden getoond. Wijzig dit in de brdrQ-instellingen.</translation>
+    </message>
+</context>
+<context>
     <name>brdrQDockWidgetBase</name>
     <message>
         <location filename="../brdrq_dockwidget_featurealigner.ui" line="17"/>

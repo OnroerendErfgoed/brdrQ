@@ -80,6 +80,17 @@ While a partial area is active, the button reads **`Reset partial area`**. Click
 
 Click **Settings** in the panel. The settings are remembered in your QGIS project and in your QGIS user profile. A change applies to the next calculation: click the feature again to recalculate.
 
+#### Simple and Advanced {#settings-levels}
+What the window shows depends on the **UI level** of the [brdrQ Settings](settings.md):
+
+| Setting | Simple | Advanced |
+| :--- | :---: | :---: |
+| Reference layer, Local reference layer and its ID | shown | shown |
+| Maximal relevant distance (m) | shown | shown |
+| OpenDomain Strategy, FullReference Strategy, Processing - algorithm, Snap Strategy, Threshold value (%), Add brdr_metadata | hidden | shown |
+
+In *Simple* the window ends with the line "Showing basic settings. Change in brdrQ Settings." A hidden setting keeps its stored value (or its default when you never set it), so changing the level never changes your results. If you change the level while the panel is open, the settings window follows at once. The panel itself (slider, predictions, Save and Reset) is the same at both levels.
+
 ### Reference layer, Local reference layer and its ID
 What the features are aligned to. See [Reference sources](concepts.qmd#reference-sources) and the [Reference choices of Autocorrectborders](autocorrectborders.md#reference).
 

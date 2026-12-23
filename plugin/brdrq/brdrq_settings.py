@@ -29,7 +29,7 @@ from brdr.enums import OpenDomainStrategy, SnapStrategy, FullReferenceStrategy
 from qgis.core import Qgis, QgsProject, QgsVectorLayer
 from qgis.gui import QgsFieldComboBox, QgsMapLayerComboBox
 from qgis.PyQt import QtWidgets, uic
-from qgis.PyQt.QtCore import pyqtSignal
+from qgis.PyQt.QtCore import QCoreApplication, pyqtSignal
 
 from .brdrq_utils import (
     ENUM_OD_STRATEGY_OPTIONS,
@@ -49,6 +49,7 @@ from .brdrq_utils import (
     remove_user_wfs_reference,
     user_wfs_option_label,
 )
+from . import brdrq_config
 from .brdrq_help import SETTINGS_DIALOG_CONCEPTS, apply_tooltips, tooltip_html
 from .qt_compat import qt_widget_attribute
 
@@ -56,14 +57,30 @@ FORM_CLASS, _ = uic.loadUiType(
     os.path.join(os.path.dirname(__file__), "brdrq_settings.ui")
 )
 
+# Rows that only show at UI level "advanced": (label, input widget) attribute names.
+# Hidden rows keep their value, so the stored settings are not changed by the level.
+ADVANCED_ONLY_ROWS = (
+    ("label_4", "comboBox_odstrategy"),
+    ("label_10", "comboBox_fullstrategy"),
+    ("label_14", "comboBox_processor"),
+    ("label_13", "comboBox_snapstrategy"),
+    ("label_5", "spinBox_threshold"),
+    ("label_11", "checkBox_metadata"),
+)
+
 
 class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
     closingPlugin = pyqtSignal()
     confirmed = pyqtSignal()
 
-    def __init__(self, parent=None):
-        """Constructor."""
+    def __init__(self, parent=None, config_settings=None):
+        """Constructor.
+
+        ``config_settings``: settings object for the UI level (see
+        ``brdrq_config``); None means the QGIS profile. Used by tests.
+        """
         super(brdrQSettings, self).__init__(parent)
+        self._config_settings = config_settings
         # Set up the user interface from Designer.
         # After setupUI you can access any designer object by doing
         # self.<objectname>, and you can use autoconnect slots - see
@@ -99,6 +116,7 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
         self.DECIMAL = 1
         self.load_settings()
         self._setup_tooltips()
+        self._setup_ui_level()
 
     def _setup_tooltips(self):
         """Tooltips from the glossary for every input widget and the dialog buttons."""
@@ -111,6 +129,45 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
             button = buttons.button(button_type)
             if button is not None:
                 button.setToolTip(tooltip_html(key))
+
+    # --- Simple / advanced ----------------------------------------------------
+    def _setup_ui_level(self):
+        """Show only the basic rows at UI level "simple" (see brdrq_config)."""
+        self.label_ui_level_hint = QtWidgets.QLabel(
+            QCoreApplication.translate(
+                "brdrQSettings", "Showing basic settings. Change in brdrQ Settings."
+            )
+        )
+        self.label_ui_level_hint.setWordWrap(True)
+        self.label_ui_level_hint.setStyleSheet("color: gray;")
+        self.gridLayout.addWidget(self.label_ui_level_hint, 1, 0)
+        brdrq_config.config_signals().changed.connect(self._on_config_changed)
+        self.apply_ui_level()
+
+    def _on_config_changed(self, key):
+        if key == brdrq_config.UI_LEVEL_KEY:
+            self.apply_ui_level()
+
+    def apply_ui_level(self):
+        """Hide or show the advanced rows; the values of hidden widgets are kept."""
+        advanced = brdrq_config.is_advanced(self._config_settings)
+        for label_name, widget_name in ADVANCED_ONLY_ROWS:
+            getattr(self, label_name).setVisible(advanced)
+            getattr(self, widget_name).setVisible(advanced)
+        self.label_ui_level_hint.setVisible(not advanced)
+        self._fit_to_content()
+
+    def _fit_to_content(self):
+        """The form sits in a fixed-geometry container: resize it with the visible rows."""
+        container = self.gridLayoutWidget
+        layout = container.layout()
+        layout.invalidate()
+        layout.activate()
+        height = max(layout.sizeHint().height(), 0)
+        extra = self.height() - container.geometry().height()
+        geometry = container.geometry()
+        container.setGeometry(geometry.x(), geometry.y(), geometry.width(), height)
+        self.resize(self.width(), height + extra)
 
     def closeEvent(self, event):
         self.closingPlugin.emit()
