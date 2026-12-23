@@ -74,6 +74,9 @@ Zolang er een deelgebied actief is, heet de knop **`Reset partial area`**. Klik 
 
 -->
 
+## Een object uit een bulkrun openen {#review-from-bulk}
+Na [Autocorrectborders](autocorrectborders.md#review-in-featurealigner) of de [GRB Updater](autoupdateborders.md#review-in-featurealigner) opent de knop **Nakijken in FeatureAligner** in de berichtenbalk het paneel op het object dat je moet nakijken, met de referentie van die run.
+
 ## Instellingen {#instellingen}
 
 <img src="../figures/featurealigner_settings.png" width="50%" />

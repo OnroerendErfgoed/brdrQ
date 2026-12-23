@@ -739,4 +739,47 @@ p, li { white-space: pre-wrap; }
         <translation>NOT_CHANGED-laag maken</translation>
     </message>
 </context>
+<context>
+    <name>brdrQReview</name>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>The reference of this run ('{0}') is not available in the FeatureAligner; choose a reference in its settings.</source>
+        <translation>De referentie van deze run ('{0}') is niet beschikbaar in de FeatureAligner; kies een referentie in de instellingen.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>The local reference layer of this run is not available; choose a reference in the FeatureAligner settings.</source>
+        <translation>De lokale referentielaag van deze run is niet beschikbaar; kies een referentie in de instellingen van de FeatureAligner.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>The thematic layer of this run is no longer in the project.</source>
+        <translation>De thematische laag van deze run zit niet meer in het project.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>There is no RESULT feature to review (layer removed or empty).</source>
+        <translation>Er is geen RESULT-object om na te kijken (laag verwijderd of leeg).</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>Feature '{0}' was not found in the thematic layer.</source>
+        <translation>Object '{0}' is niet gevonden in de thematische laag.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>The local reference layer of this run is no longer in the project.</source>
+        <translation>De lokale referentielaag van deze run zit niet meer in het project.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>Review in FeatureAligner</source>
+        <translation>Nakijken in FeatureAligner</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_review.py" line="1"/>
+        <source>Bulk run finished.</source>
+        <translation>Bulkberekening klaar.</translation>
+    </message>
+</context>
 </TS>

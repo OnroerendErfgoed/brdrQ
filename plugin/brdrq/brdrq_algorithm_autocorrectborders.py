@@ -58,6 +58,7 @@ from qgis.core import QgsProject
 from qgis.core import QgsStyle
 
 from .brdrq_help import apply_parameter_help, concept_links_html
+from .brdrq_review import offer_review_after_run
 from .brdrq_algorithm_common import (
     BATCH_SIZE_PREDICTIONS,
     BATCH_SIZE_SINGLE,
@@ -87,6 +88,7 @@ from .brdrq_algorithm_common import (
     sanitize_enum_defaults,
 )
 from .brdrq_utils import (
+    reference_key_for_label,
     attributes_to_python,
     ENUM_REFERENCE_OPTIONS,
     reference_label_for_index,
@@ -148,6 +150,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
     # REFERENCE PARAMETERS
     INPUT_REFERENCE = "INPUT_REFERENCE"  # reference to the combobox for choosing the reference input layer
     LAYER_REFERENCE = None  # reference to the local reference QgisVectorLayer
+    REFERENCE_KEY = None  # registry key of the chosen reference (for 'Review in FeatureAligner')
     LAYER_REFERENCE_NAME = (
         "LAYER_REFERENCE_NAME"  # Name of the local referencelayer in the TOC
     )
@@ -989,6 +992,17 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         if feedback.isCanceled():
             return {}
         feedback.pushInfo("END: RESULTS CALCULATED")
+        if self.LOAD_OUTPUT_LAYERS:
+            # Message-bar button 'Review in FeatureAligner' (only with an iface)
+            offer_review_after_run(
+                self.LAYER_THEMATIC,
+                self.ID_THEME_BRDRQ_FIELDNAME,
+                result,
+                self.REFERENCE_KEY,
+                self.LAYER_REFERENCE,
+                self.ID_REFERENCE_BRDRQ_FIELDNAME,
+                feedback,
+            )
         # feedback.setCurrentStep(6) #removed so the script will end before 100%-progressbar is reached
         return {
             "OUTPUT_RESULT": processing_output_value(
@@ -1218,6 +1232,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
                 ref, self.LAYER_REFERENCE, self.ID_REFERENCE_BRDRQ_FIELDNAME, self.CRS
             )
         )
+        self.REFERENCE_KEY = reference_key_for_label(ref, warn=False)
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
         self.SUFFIX = (
             "_DIST_" + str(self.RELEVANT_DISTANCE) + "_" + ref_suffix + "_" + timestamp

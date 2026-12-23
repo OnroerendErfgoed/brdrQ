@@ -194,6 +194,13 @@ Default on. Adds the created layers to the layer panel, in a group.
 * **On**: normal interactive use.
 * **Off**: the layers are made and returned to Processing (e.g. to the next step in a model), but not added to the project.
 
+### Review in FeatureAligner
+With **Load created layers in QGIS project** on, the message bar shows a **Review in FeatureAligner** button after the run (only in QGIS with the brdrQ plugin loaded; not in models or `processing.run`). It opens the FeatureAligner on one feature of your thematic layer with the reference of this run:
+
+* Which feature: the feature you selected in the `RESULT_` layer, else the first feature with `brdrq_state = to_review`, then `to_update`, else the first feature.
+* Which reference: the same source as in the run (for `LOCREF` also the local layer and ID). If the FeatureAligner has no equivalent (the source is not available any more, or the local reference layer is gone), the message says so and the FeatureAligner keeps its own reference.
+* The FeatureAligner works on the thematic layer, so that layer must be in the project (not in an edit session, projected CRS).
+
 ### Add metadata to output
 Default off. Adds `brdr_metadata` (and `brdr_observations`) to `RESULT_`, `DIFF_` and the `CORRECTION_` layer. See [Traceability](output-attributes.qmd#traceability).
 

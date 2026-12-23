@@ -332,6 +332,21 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
         layer = self.mMapLayerComboBox_reference.currentLayer()
         self.mFieldComboBox_reference.setLayer(layer)
 
+    def set_reference(self, label, layer=None, id_field=None):
+        """Select a reference option (and, for LOCREF, the local layer and id
+        field) programmatically, e.g. for 'Review in FeatureAligner'. The
+        choice is stored by the next `update_settings`."""
+        index = self.comboBox_referencelayer.findText(label)
+        if index < 0:
+            return False
+        self.comboBox_referencelayer.setCurrentIndex(index)
+        if layer is not None:
+            self.mMapLayerComboBox_reference.setLayer(layer)
+            self.mFieldComboBox_reference.setLayer(layer)
+            if id_field:
+                self.mFieldComboBox_reference.setField(id_field)
+        return True
+
     def push_settings_ok(self):
         self.update_settings(initial=False)
         self.confirmed.emit()
