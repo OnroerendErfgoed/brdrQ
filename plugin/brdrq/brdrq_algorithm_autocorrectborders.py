@@ -57,6 +57,7 @@ from qgis.core import QgsProcessingParameterNumber
 from qgis.core import QgsProject
 from qgis.core import QgsStyle
 
+from .brdrq_help import apply_parameter_help, concept_links_html
 from .brdrq_algorithm_common import (
     BATCH_SIZE_PREDICTIONS,
     BATCH_SIZE_SINGLE,
@@ -285,23 +286,52 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         return "brdrq_generic"
 
     def helpString(self):
-        """
-        Returns a localised short helper string for the algorithm. This string
-        should provide a basic description about what the algorithm does and the
-        parameters and outputs associated with it.
-        """
-        return self.tr(
-            "This process aligns your thematic data to reference data, based on the chosen parameters. <br> See <a href='https://onroerenderfgoed.github.io/brdrQ/autocorrectborders.html'>https://onroerenderfgoed.github.io/brdrQ/</a> for documentation of the brdrQ-plugin"
-        )
+        """Same text as the short help."""
+        return self.shortHelpString()
 
     def shortHelpString(self):
         """
-        Returns a localised short helper string for the algorithm. This string
-        should provide a basic description about what the algorithm does and the
-        parameters and outputs associated with it.
+        Returns a localised short helper string for the algorithm: what it does, what
+        the outputs are and when to use predictions.
         """
-        return self.tr(
-            "This process aligns your thematic data to reference data, based on the chosen parameters. <br> See <a href='https://onroerenderfgoed.github.io/brdrQ/autocorrectborders.html'>https://onroerenderfgoed.github.io/brdrQ/</a> for documentation of the brdrQ-plugin"
+        return (
+            "<p>"
+            + self.tr(
+                "Aligns the borders of the features of a thematic layer to a reference: "
+                "a reference source that is downloaded on the fly (GRB, OSM, ...) or a "
+                "layer of your own project (LOCREF). Differences within the relevant "
+                "distance are seen as drawing inaccuracy and are moved onto the "
+                "reference; larger differences are kept."
+            )
+            + "</p><p><b>"
+            + self.tr("Outputs")
+            + "</b><br>"
+            + self.tr(
+                "RESULT: the aligned layer. DIFF: what changed (DIFF_PLUS added, DIFF_MIN "
+                "removed). CORRECTION: a copy of your layer with the workflow state "
+                "(brdrq_state) to review and copy back."
+            )
+            + " "
+            + self.tr("The fields of the outputs are explained in")
+            + " <a href='https://onroerenderfgoed.github.io/brdrQ/output-attributes.html'>"
+            + self.tr("Output layers and fields")
+            + "</a>.</p><p><b>"
+            + self.tr("Predictions")
+            + "</b><br>"
+            + self.tr(
+                "Use predictions for difficult features or when the quality matters more "
+                "than the time: the result is calculated for a range of distances and "
+                "only stable results are kept. Without predictions one result is "
+                "calculated at the relevant distance (fast)."
+            )
+            + "</p><p><b>"
+            + self.tr("More information")
+            + "</b></p>"
+            + concept_links_html(
+                ["relevant_distance", "reference", "predictions", "output_layers"]
+            )
+            + "<p><a href='https://onroerenderfgoed.github.io/brdrQ/autocorrectborders.html'>"
+            + "https://onroerenderfgoed.github.io/brdrQ/autocorrectborders.html</a></p>"
         )
 
     def helpUrl(self):
@@ -554,6 +584,8 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
             default_value=self.default_generate_not_changed_layer,
             advanced=True,
         )
+
+        apply_parameter_help(self)
 
     def processAlgorithm(self, parameters, context, feedback):
         """
