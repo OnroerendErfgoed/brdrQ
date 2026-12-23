@@ -229,6 +229,11 @@ GLOSSARY = {
         "Move it to see how the result changes.",
         "concepts.html#relevant-distance",
     ),
+    "dock_reference": (
+        "The reference source the features are aligned to. Click to change it in the "
+        "settings; the maximal relevant distance limits how far borders may move.",
+        "concepts.html#reference-sources",
+    ),
     "dock_settings": (
         "Choose the reference source and the alignment settings (relevant distance, "
         "strategies, processor).",
@@ -306,6 +311,7 @@ DOCK_CONCEPTS = {
     "horizontalSlider": "dock_slider",
     "doubleSpinBox": "dock_slider",
     "pushButton_settings": "dock_settings",
+    "label_referencelayer": "dock_reference",
     "pushButton_save": "dock_save",
     "pushButton_reset": "dock_reset",
     "comboBox_selectfeatures": "dock_state_filter",

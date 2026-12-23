@@ -493,6 +493,61 @@ p, li { white-space: pre-wrap; }
         <source> SAVE GEOM - (!) Wijzigt uw dataset(!)</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>1. Layer</source>
+        <translation>1. Laag</translation>
+    </message>
+    <message>
+        <source>2. Feature(s)</source>
+        <translation>2. Object(en)</translation>
+    </message>
+    <message>
+        <source>3. Reference &amp; distance</source>
+        <translation>3. Referentie &amp; afstand</translation>
+    </message>
+    <message>
+        <source>4. Predictions</source>
+        <translation>4. Predictions</translation>
+    </message>
+    <message>
+        <source>5. Save</source>
+        <translation>5. Opslaan</translation>
+    </message>
+    <message>
+        <source>Relevant distance (m):</source>
+        <translation>Relevante afstand (m):</translation>
+    </message>
+    <message>
+        <source>Change...</source>
+        <translation>Wijzigen...</translation>
+    </message>
+    <message>
+        <source>Max. relevant distance: -</source>
+        <translation>Max. relevante afstand: -</translation>
+    </message>
+</context>
+<context>
+    <name>brdrQDockWidget</name>
+    <message>
+        <source>Change...</source>
+        <translation>Wijzigen...</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Wijzigen</translation>
+    </message>
+    <message>
+        <source>Reference:</source>
+        <translation>Referentie:</translation>
+    </message>
+    <message>
+        <source>(switched off in brdrQ Settings &gt; Reference sources)</source>
+        <translation>(uitgeschakeld in brdrQ Settings &gt; Reference sources)</translation>
+    </message>
+    <message>
+        <source>Max. relevant distance:</source>
+        <translation>Max. relevante afstand:</translation>
+    </message>
 </context>
 <context>
     <name>BrdrqHelp</name>
@@ -719,6 +774,10 @@ p, li { white-space: pre-wrap; }
     <message>
         <source>Metadata (brdr_metadata)</source>
         <translation>Metadata (brdr_metadata)</translation>
+    </message>
+    <message>
+        <source>The reference source the features are aligned to. Click to change it in the settings; the maximal relevant distance limits how far borders may move.</source>
+        <translation>De referentiebron waarop de objecten worden uitgelijnd. Klik om ze te wijzigen in de instellingen; de maximale relevante afstand beperkt hoe ver grenzen mogen verschuiven.</translation>
     </message>
 </context>
 <context>

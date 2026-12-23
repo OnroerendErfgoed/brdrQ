@@ -23,6 +23,7 @@
 """
 
 import contextlib
+import html
 import os
 import time
 
@@ -38,7 +39,7 @@ from brdr.nl.enums import BRKType
 from brdr.nl.loader import BRKLoader
 from brdr.osm.loader import OSMLoader
 from qgis.PyQt import QtWidgets, uic
-from qgis.PyQt.QtCore import pyqtSignal, QTimer, QSignalBlocker, QEvent
+from qgis.PyQt.QtCore import pyqtSignal, QTimer, QSignalBlocker, QEvent, QCoreApplication
 from qgis.PyQt.QtGui import QColor
 from qgis.core import Qgis
 from qgis.core import QgsFeature, QgsWkbTypes, QgsProject
@@ -50,7 +51,7 @@ from qgis.utils import OverrideCursor, iface
 
 from .brdrq_dockwidget_aligner import brdrQDockWidgetAligner
 from . import brdrq_config
-from .brdrq_help import DOCK_CONCEPTS, apply_tooltips
+from .brdrq_help import DOCK_CONCEPTS, apply_tooltips, tooltip_html
 from .brdrq_utils import (
     SelectTool,
     featurecollection_to_layer,
@@ -111,6 +112,14 @@ from .qt_compat import (
 )
 
 from .brdrq_algorithm_common import BRDR_MAX_WORKERS, results_to_geojson
+
+TRANSLATION_CONTEXT = "brdrQDockWidget"
+
+
+def _tr(text):
+    """Translate a string of the dock that is not in the .ui file."""
+    return QCoreApplication.translate(TRANSLATION_CONTEXT, text)
+
 
 FORM_CLASS, _ = uic.loadUiType(
     os.path.join(os.path.dirname(__file__), "brdrq_dockwidget_featurealigner.ui")
@@ -254,6 +263,7 @@ class brdrQDockWidgetFeatureAligner(
         self._install_scrollable_contents()
         self._configure_stable_layout()
         self._initialize()
+        self.add_reference_label()
         app = QtWidgets.QApplication.instance()
         self._qt_app = app
         if app is not None:
@@ -366,7 +376,7 @@ class brdrQDockWidgetFeatureAligner(
                 qt_size_policy_preferred(), qt_size_policy_fixed()
             )
         self._button_texts_full = {
-            self.pushButton_settings: "Choose settings",
+            self.pushButton_settings: _tr("Change..."),
             self.pushButton_help: "Docs",
             self.pushButton_select: "Select feature(s) on map",
             self.pushButton_select_partial: "Select partial area on map",
@@ -376,7 +386,7 @@ class brdrQDockWidgetFeatureAligner(
             self.pushButton_reset: "Reset Geometry*",
         }
         self._button_texts_compact = {
-            self.pushButton_settings: "Settings",
+            self.pushButton_settings: _tr("Change"),
             self.pushButton_help: "Docs",
             self.pushButton_select: "Select on map",
             self.pushButton_select_partial: "Partial area",
@@ -386,16 +396,24 @@ class brdrQDockWidgetFeatureAligner(
             self.pushButton_reset: "Reset*",
         }
 
-        # Keep data tables flexible, keep action rows stable.
-        if hasattr(self, "gridLayout"):
-            self.gridLayout.setRowStretch(19, 4)  # features table
-            self.gridLayout.setRowStretch(23, 3)  # predictions table
-            self.gridLayout.setRowStretch(43, 0)  # log text (fixed height)
-            self.label_4.hide()
-            # Keep log always visible as a compact status indicator (max ~2 lines).
-            self.textEdit_output.setVisible(True)
-            self.textEdit_output.setMinimumHeight(36)
-            self.textEdit_output.setMaximumHeight(44)
+        # Keep data tables flexible (the boxes of step 2 and 4 take the spare height),
+        # keep the other steps and the action rows at their natural height.
+        for box in (
+            self.groupBox_step1_layer,
+            self.groupBox_step2_features,
+            self.groupBox_step3_reference,
+            self.groupBox_step4_predictions,
+            self.groupBox_step5_save,
+        ):
+            stretch = {
+                self.groupBox_step2_features: 4,
+                self.groupBox_step4_predictions: 3,
+            }.get(box, 0)
+            self.verticalLayout.setStretchFactor(box, stretch)
+        # Keep log always visible as a compact status indicator (max ~2 lines).
+        self.textEdit_output.setVisible(True)
+        self.textEdit_output.setMinimumHeight(36)
+        self.textEdit_output.setMaximumHeight(44)
 
         # Place WKT action in the same action row as Plot/Visualize.
         self.wktButton = QtWidgets.QPushButton(self)
@@ -408,8 +426,7 @@ class brdrQDockWidgetFeatureAligner(
             if icon.isNull():
                 icon = QgsApplication.getThemeIcon("/mActionCalculateField.svg")
             self.wktButton.setIcon(icon)
-        if hasattr(self, "horizontalLayout"):
-            self.horizontalLayout.addWidget(self.wktButton)
+        self.horizontalLayout.addWidget(self.wktButton)
         self._setup_feature_table()
         self._setup_predictions_table()
 
@@ -781,7 +798,12 @@ class brdrQDockWidgetFeatureAligner(
         self.closingPlugin.connect(self.onClosePlugin)
         self.pushButton_help.clicked.connect(self.show_help_dialog)
         brdrq_config.config_signals().changed.connect(self._on_config_changed)
-        self.pushButton_settings.clicked.connect(self.show_settings_dialog)
+        self.pushButton_settings.clicked.connect(
+            lambda _checked=False: self.show_settings_dialog()
+        )
+        self.label_referencelayer.linkActivated.connect(
+            lambda _link: self.show_settings_dialog()
+        )
         self.pushButton_grafiek.clicked.connect(self.get_graphic)
         self.pushButton_visualisatie.clicked.connect(self.get_visualisation)
         self.pushButton_save.clicked.connect(self.change_geometry)
@@ -2005,24 +2027,38 @@ class brdrQDockWidgetFeatureAligner(
         return layer
 
     def add_reference_label(self):
-        # label for referencelayer
-        if self.reference_choice != ENUM_REFERENCE_OPTIONS[0]:
+        """Step 3: the reference in use (a link to the settings) and the maximal
+        relevant distance."""
+        if self.reference_choice and self.reference_choice != ENUM_REFERENCE_OPTIONS[0]:
             reflabel = self.reference_choice
         elif self.reference_layer is not None:
             reflabel = f"{PREFIX_LOCAL_LAYER}: {self.reference_layer.name()}"
         else:
             reflabel = f"{PREFIX_LOCAL_LAYER}: no reference layer chosen (see settings)"
+        prefix = _tr("Reference:")
         if self.reference_choice and not is_reference_label_enabled(
             self.reference_choice
         ):
             # The saved choice is switched off in the brdrQ Settings: say so.
-            self.label_referencelayer.setText(
-                f"<@ \u26a0 {reflabel}  (switched off in brdrQ Settings > Reference sources)>"
-            )
-            self.label_referencelayer.setToolTip(NOT_ENABLED_REFERENCE_WARNING)
-            return
-        self.label_referencelayer.setToolTip("")
-        self.label_referencelayer.setText(f"<@ {reflabel}>")
+            warning = _tr("(switched off in brdrQ Settings > Reference sources)")
+            body = f"\u26a0 {html.escape(reflabel)}  {html.escape(warning)}"
+            tooltip = NOT_ENABLED_REFERENCE_WARNING
+        else:
+            body = html.escape(reflabel)
+            tooltip = tooltip_html("dock_reference")
+        self.label_referencelayer.setText(
+            f'<a href="#settings">{html.escape(prefix)} <b>{body}</b></a>'
+        )
+        self.label_referencelayer.setToolTip(tooltip)
+        self._update_max_distance_label()
+
+    def _update_max_distance_label(self):
+        max_rel_dist = getattr(self.settingsDialog, "max_rel_dist", None)
+        if max_rel_dist is None:
+            value = "-"
+        else:
+            value = f"{max_rel_dist} m"
+        self.label_max_distance.setText(f"{_tr('Max. relevant distance:')} {value}")
 
 
 def __init__():

@@ -116,6 +116,61 @@ p, li { white-space: pre-wrap; }
         <source> SAVE GEOM - (!) Wijzigt uw dataset(!)</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>1. Layer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>2. Feature(s)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>3. Reference &amp; distance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>4. Predictions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>5. Save</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Relevant distance (m):</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Max. relevant distance: -</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>brdrQDockWidget</name>
+    <message>
+        <source>Change...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reference:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>(switched off in brdrQ Settings &gt; Reference sources)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Max. relevant distance:</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>brdrQReview</name>
