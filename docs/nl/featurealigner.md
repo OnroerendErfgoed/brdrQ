@@ -24,18 +24,19 @@ Nieuw met brdrQ? Lees eerst [Begrippen](concepts.qmd), vooral [relevante afstand
 
 <img src="../figures/featurealigner.png" width="50%" />
 
-1. Klik op **FeatureAligner** in de brdrQ-werkbalk (of `Vector` → `brdrQ`). Het paneel opent rechts.
-2. Klik op **Settings** en kies de referentie en de [instellingen](#instellingen). Sluit het instellingenvenster.
-3. Kies je **laag** in de bovenste lijst. Ze moet een geprojecteerd CRS in meter hebben en mag **niet** in bewerkingsmodus staan.
-4. Kies de **object(en)** waarmee je wil werken, op een van deze manieren:
+1. Klik op **FeatureAligner** in de brdrQ-werkbalk (of `Vector` → `brdrQ`). Het paneel opent rechts. Het is ingedeeld in vijf genummerde stappen, van boven naar onder (de knop **Docs** rechtsboven opent deze pagina):
+2. **1. Layer**: kies je **laag**. Ze moet een geprojecteerd CRS in meter hebben en mag **niet** in bewerkingsmodus staan.
+3. **2. Feature(s)**: kies de object(en) waarmee je wil werken, op een van deze manieren:
    * kies een object uit de lijst **Features** (gebruik het filtervak om te zoeken);
-   * klik op `Select feature(s) on map` en klik een of meer objecten aan op de kaart;
-5. Klik op een object in de lijst. brdrQ zoomt ernaartoe, laadt de referentie errond en berekent de predictions. Ze verschijnen in de lijst **Prediction(s)**, met de relevante afstand van elke prediction.
-6. Bekijk de predictions op de kaart: klik ze aan in de lijst, of verschuif de schuifbalk of het afstandsvak om het resultaat voor eender welke afstand te zien.
+   * klik op `Select feature(s) on map` en klik een of meer objecten aan op de kaart.
+
+   Klik daarna op een object in de lijst. brdrQ zoomt ernaartoe, laadt de referentie errond en berekent de predictions (de voortgangsbalk staat in stap 4).
+4. **3. Reference & distance**: toont de **referentie** waarop de objecten worden uitgelijnd en de **maximale relevante afstand**. Klik op de referentie (of op **Change...**) om de [instellingen](#instellingen) te openen en een andere referentie of andere uitlijningsinstellingen te kiezen. Sluit het instellingenvenster om ze te gebruiken.
+5. **4. Predictions**: de predictions van het gekozen object verschijnen in de lijst, met de relevante afstand van elke prediction. Bekijk ze op de kaart: klik ze aan in de lijst, of verschuif de schuifbalk of het afstandsvak (**Relevant distance**) om het resultaat voor eender welke afstand te zien.
    * `Visualize` toont de predictions naast elkaar;
    * `Plot` toont een grafiek van de wijziging (m²) tegenover de relevante afstand. De vlakke delen van de grafiek zijn de stabiele resultaten, de predictions.
-7. Zie je het resultaat dat je wil, klik dan op **`Save Geometry`**. De geometrie wordt in je laag geschreven. Heeft de laag een veld `brdrq_state`, dan wordt dat `manual_updated`.
-8. Van gedachten veranderd? Klik op **`Reset Geometry`** om de originele geometrie terug te zetten. Heeft de laag een veld `brdrq_state`, dan wordt dat `to_update`.
+6. **5. Save**: zie je het resultaat dat je wil, klik dan op **`Save Geometry`**. De geometrie wordt in je laag geschreven. Heeft de laag een veld `brdrq_state`, dan wordt dat `manual_updated`.
+7. Van gedachten veranderd? Klik op **`Reset Geometry`** (ook in stap 5) om de originele geometrie terug te zetten. Heeft de laag een veld `brdrq_state`, dan wordt dat `to_update`.
 
 Het vak **Log** onderaan toont wat brdrQ doet en waarom iets niet lukte.
 

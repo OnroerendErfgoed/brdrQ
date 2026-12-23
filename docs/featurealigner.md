@@ -24,18 +24,19 @@ New to brdrQ? Read [Concepts](concepts.qmd) first, especially [relevant distance
 
 <img src="./figures/featurealigner.png" width="50%" />
 
-1. Click **FeatureAligner** on the brdrQ toolbar (or `Vector` → `brdrQ`). The panel opens on the right.
-2. Click **Settings** and choose the reference and the [alignment settings](#settings). Close the settings window.
-3. Choose your **layer** in the upper list. It must have a projected CRS in meters and must **not** be in edit mode.
-4. Choose the **feature(s)** to work on, in one of these ways:
+1. Click **FeatureAligner** on the brdrQ toolbar (or `Vector` → `brdrQ`). The panel opens on the right. It is organised in five numbered steps, from top to bottom (the **Docs** button in the top right opens this page):
+2. **1. Layer**: choose your **layer**. It must have a projected CRS in meters and must **not** be in edit mode.
+3. **2. Feature(s)**: choose the feature(s) to work on, in one of these ways:
    * pick a feature from the **Features** list (use the filter box to search);
-   * click `Select feature(s) on map` and click one or more features on the map;
-5. Click a feature in the list. brdrQ zooms to it, loads the reference around it and calculates the predictions. They appear in the **Prediction(s)** list, with the relevant distance of each prediction.
-6. Look at the predictions on the map: click them in the list, or move the slider or the distance box to see the result for any distance.
+   * click `Select feature(s) on map` and click one or more features on the map.
+
+   Then click a feature in the list. brdrQ zooms to it, loads the reference around it and calculates the predictions (the progress bar is in step 4).
+4. **3. Reference & distance**: shows the **reference** the features are aligned to and the **maximal relevant distance**. Click the reference (or **Change...**) to open the [settings](#settings) and choose another reference or other alignment settings. Close the settings window to use them.
+5. **4. Predictions**: the predictions of the selected feature appear in the list, with the relevant distance of each prediction. Look at them on the map: click them in the list, or move the slider or the distance box (**Relevant distance**) to see the result for any distance.
    * `Visualize` shows the predictions side by side;
    * `Plot` shows a graph of the change (m²) against the relevant distance. Flat parts of the graph are the stable results, the predictions.
-7. When you see the result you want, click **`Save Geometry`**. The geometry is written to your layer. If the layer has a `brdrq_state` field, it becomes `manual_updated`.
-8. Changed your mind? Click **`Reset Geometry`** to put the original geometry back. If the layer has a `brdrq_state` field, it becomes `to_update`.
+6. **5. Save**: when you see the result you want, click **`Save Geometry`**. The geometry is written to your layer. If the layer has a `brdrq_state` field, it becomes `manual_updated`.
+7. Changed your mind? Click **`Reset Geometry`** (also in step 5) to put the original geometry back. If the layer has a `brdrq_state` field, it becomes `to_update`.
 
 The **Log** box at the bottom shows what brdrQ is doing and why something did not work.
 
