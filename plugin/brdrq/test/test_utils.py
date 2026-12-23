@@ -1094,3 +1094,258 @@ class TestUserWfsReferences(unittest.TestCase):
             with self.assertRaises(QgsProcessingException) as ctx:
                 u.create_user_wfs_layer(entry)
         self.assertIn("has no field 'nope'", str(ctx.exception))
+
+
+class TestMetadataRoundTrip(unittest.TestCase):
+    """brdr_metadata end to end without network [#334]: brdr's GRB update
+    (offline reference), the write to a layer and reading it back."""
+
+    THEMATIC = {"1": (0, 0, 10, 10), "2": (20, 0, 30, 10), "3": (50, 0, 60, 10)}
+    # Reference of "1" is shifted: only that feature is updated.
+    REFERENCE = {"r1": (0.5, 0, 10.5, 10), "r2": (20, 0, 30, 10), "r3": (50, 0, 60, 10)}
+    BASE = {"last_version_date": "2024-01-01"}
+
+    def _update(self, metadata_by_id, order=("1", "2", "3"), affected=("1", "2")):
+        from brdr.be.grb import grb
+        from brdr.constants import METADATA_FIELD_NAME
+        from brdr.loader import DictLoader
+        from shapely.geometry import box, mapping
+
+        fc = {
+            "type": "FeatureCollection",
+            "crs": {"type": "name", "properties": {"name": "EPSG:31370"}},
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": mapping(box(*self.THEMATIC[key])),
+                    "properties": {
+                        "theme_id": key,
+                        METADATA_FIELD_NAME: metadata_by_id.get(key),
+                    },
+                }
+                for key in order
+            ],
+        }
+        reference = {k: box(*v) for k, v in self.REFERENCE.items()}
+        with mock.patch.object(
+            grb, "GRBActualLoader", lambda **kwargs: DictLoader(reference)
+        ), mock.patch.object(
+            grb, "get_affected_ids_by_grb_change", lambda **kwargs: list(affected)
+        ):
+            return grb.update_featurecollection_to_actual_grb(
+                fc,
+                id_theme_fieldname="theme_id",
+                base_metadata_field=METADATA_FIELD_NAME,
+                max_distance_for_actualisation=2,
+                crs="EPSG:31370",
+                max_workers=-1,
+            )
+
+    @staticmethod
+    def _to_layer(name, featurecollection):
+        import tempfile
+
+        from qgis.core import QgsVectorLayer
+
+        from ..brdrq_utils import featurecollection_to_layer
+
+        folder = tempfile.mkdtemp(prefix="brdrq_meta_")
+        layer = featurecollection_to_layer(
+            name, featurecollection, None, True, "group", folder, add_to_project=False
+        )
+        assert isinstance(layer, QgsVectorLayer) and layer.isValid()
+        return layer
+
+    def test_updated_features_have_metadata_content(self):
+        import datetime
+
+        from brdr.constants import METADATA_FIELD_NAME
+
+        fcs = self._update({})
+        rows = fcs["result"]["features"]
+        updated = [
+            r["properties"] for r in rows if r["properties"]["theme_id"] == "1"
+        ]
+        self.assertTrue(updated)
+        for properties in updated:
+            metadata = properties[METADATA_FIELD_NAME]
+            self.assertIsInstance(metadata, dict)
+            self.assertIn("actuation", metadata)
+            self.assertTrue(metadata["actuation"]["reference_geometries"])
+            self.assertTrue(metadata["observations"])
+            # brdr 0.20: timestamps carry the UTC offset.
+            stamp = datetime.datetime.fromisoformat(metadata["actuation"]["result_time"])
+            self.assertIsNotNone(stamp.tzinfo)
+
+    def test_metadata_survives_layer_roundtrip(self):
+        """Dicts (updated) and JSON text (kept from the thematic field) in one
+        column: after writing and reading back every value is single-encoded
+        JSON text that parses to a dict, with the original base metadata
+        unchanged. The unchanged feature comes first: brdr's GeoPackage
+        writer then used to encode the whole column twice."""
+        import json
+
+        from brdr.constants import METADATA_FIELD_NAME
+
+        base_text = json.dumps(self.BASE)
+        fcs = self._update(
+            {"1": base_text, "2": base_text, "3": base_text},
+            order=("2", "1", "3"),
+        )
+        # brdr hands back dicts for updated rows and text for the rest.
+        kinds = {
+            type(f["properties"][METADATA_FIELD_NAME]).__name__
+            for f in fcs["result"]["features"]
+        }
+        self.assertEqual(kinds, {"dict", "str"})
+
+        layer = self._to_layer("RESULT_roundtrip", fcs["result"])
+        values = {}
+        for feature in layer.getFeatures():
+            value = feature[METADATA_FIELD_NAME]
+            self.assertIsInstance(value, str)
+            parsed = json.loads(value)
+            self.assertIsInstance(parsed, dict, value)
+            values.setdefault(feature["theme_id"], []).append(parsed)
+        self.assertEqual(values["2"], [self.BASE])
+        self.assertEqual(values["3"], [self.BASE])
+        for parsed in values["1"]:
+            self.assertIn("actuation", parsed)
+
+    def test_no_blob_text_in_output_fields(self):
+        """No field of the written layer holds the repr of a bytes value."""
+        import re
+
+        fcs = self._update({"1": self.BASE})
+        layer = self._to_layer("RESULT_blobs", fcs["result"])
+        bad = re.compile(r"^(b['\"]|bytearray\(|QByteArray)")
+        for feature in layer.getFeatures():
+            for field in layer.fields():
+                value = feature[field.name()]
+                if isinstance(value, str):
+                    self.assertIsNone(
+                        bad.match(value), f"{field.name()}: {value[:60]}"
+                    )
+
+    def test_rerun_on_written_result(self):
+        """The metadata read back from a written layer is accepted by brdr
+        as base metadata: a second update keeps it and updates nothing."""
+        import json
+
+        from brdr.constants import METADATA_FIELD_NAME
+
+        from ..brdrq_utils import attributes_to_python
+
+        fcs = self._update({})
+        layer = self._to_layer("RESULT_rerun", fcs["result"])
+        first_by_id = {}
+        for feature in layer.getFeatures():
+            first_by_id.setdefault(feature["theme_id"], attributes_to_python(feature))
+        metadata_by_id = {
+            key: attrs[METADATA_FIELD_NAME] for key, attrs in first_by_id.items()
+        }
+        # Features without metadata (unchanged, no base metadata) stay NULL.
+        self.assertIsNone(metadata_by_id["3"])
+        self.assertIsInstance(json.loads(metadata_by_id["1"]), dict)
+
+        second = self._update(metadata_by_id, affected=())
+        evaluations = {}
+        for row in second["result"]["features"]:
+            properties = row["properties"]
+            key = properties["theme_id"]
+            evaluations.setdefault(key, []).append(
+                properties["brdr_evaluation"].value
+            )
+            value = properties[METADATA_FIELD_NAME]
+            if key == "1":
+                self.assertIn(
+                    "actuation", json.loads(value) if isinstance(value, str) else value
+                )
+            else:
+                self.assertIsNone(value)
+        # brdr uses the base metadata: the reference of feature 1 did not
+        # change since it was recorded, so (at least) one prediction is
+        # recognised as equal. Features 2 and 3 are untouched.
+        self.assertIn("equality_by_id", evaluations["1"])
+        for key in ("2", "3"):
+            self.assertEqual(len(evaluations[key]), 1)
+            self.assertIn(evaluations[key][0], ("not_evaluated", "no_change"))
+
+    def test_metadata_to_field_value_from_brdr_result(self):
+        """FeatureAligner path: the metadata of a real brdr result is written
+        as JSON that parses back to the same data (no repr, no blobs)."""
+        import json
+
+        from brdr.aligner import Aligner
+        from brdr.configs import AlignerConfig
+        from brdr.loader import DictLoader
+        from shapely.geometry import box
+
+        from ..brdrq_utils import metadata_to_field_value
+
+        config = AlignerConfig()
+        config.log_metadata = True
+        config.add_observations = True
+        config.max_workers = -1
+        aligner = Aligner(crs="EPSG:31370", config=config)
+        aligner.load_thematic_data(DictLoader({"1": box(0, 0, 10, 10)}))
+        aligner.load_reference_data(DictLoader({"r1": box(0.5, 0, 10.5, 10)}))
+        aligner_result = aligner.evaluate(relevant_distances=[0.0, 1.0], max_predictions=1)
+        results = aligner_result.get_results(aligner=aligner)
+        metadata = results["1"][1.0]["metadata"]
+        self.assertIn("actuation", metadata)
+        text = metadata_to_field_value(metadata)
+        self.assertIsInstance(text, str)
+        self.assertEqual(json.loads(text), json.loads(json.dumps(metadata)))
+
+    def test_json_typed_field_gets_a_dict(self):
+        """A thematic layer with a JSON brdr_metadata field (GeoJSON/GeoPackage
+        JSON column): QGIS turns a JSON text written into it into NULL, so
+        the metadata is lost (CORRECTION layer, FeatureAligner Save)."""
+        import json
+        import tempfile
+
+        from brdr.constants import METADATA_FIELD_NAME
+        from qgis.core import QgsVectorLayer
+
+        from ..brdrq_utils import (
+            metadata_to_field_value,
+            qt_value_to_python,
+            save_layer_to_gpkg,
+        )
+
+        source = QgsVectorLayer(
+            os.path.join(os.path.dirname(__file__), "themelayer_metadata.geojson"),
+            "source",
+        )
+        self.assertTrue(source.isValid())
+        res = save_layer_to_gpkg(
+            source, os.path.join(tempfile.mkdtemp(), "x.gpkg"), "CORR"
+        )
+        layer = QgsVectorLayer(res[2] + "|layername=" + res[3], "corr", "ogr")
+        ix = layer.fields().indexOf(METADATA_FIELD_NAME)
+        field = layer.fields().field(ix)
+        self.assertEqual(field.typeName().lower(), "json")
+        feature = next(layer.getFeatures())
+        data = {"actuation": {"result_time": "2026-12-22T23:00:47+01:00"}, "n": [1, 2]}
+
+        # The problem: the text is dropped by QGIS.
+        layer.dataProvider().changeAttributeValues(
+            {feature.id(): {ix: json.dumps(data)}}
+        )
+        self.assertIsNone(
+            qt_value_to_python(next(layer.getFeatures())[METADATA_FIELD_NAME])
+        )
+        # The fix: the value for the field is a dict (text or dict in).
+        for value in (json.dumps(data), data):
+            layer.dataProvider().changeAttributeValues(
+                {feature.id(): {ix: metadata_to_field_value(value, field)}}
+            )
+            self.assertEqual(next(layer.getFeatures())[METADATA_FIELD_NAME], data)
+        # Empty or invalid text: NULL, never an error.
+        for value in (None, {}, "", "  ", "not json"):
+            self.assertFalse(metadata_to_field_value(value, field))
+        # Without a field (or with a text field) the value is text, as before.
+        self.assertEqual(json.loads(metadata_to_field_value(data)), data)
+        self.assertEqual(metadata_to_field_value('{"a": 1}'), '{"a": 1}')
+

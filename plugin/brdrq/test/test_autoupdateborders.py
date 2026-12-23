@@ -1,8 +1,15 @@
+import datetime
+import json
 import os
+import re
 import unittest
 
 import processing
-from brdr.constants import EVALUATION_FIELD_NAME, METADATA_FIELD_NAME
+from brdr.constants import (
+    EVALUATION_FIELD_NAME,
+    ID_THEME_FIELD_NAME,
+    METADATA_FIELD_NAME,
+)
 from processing.core.Processing import Processing
 from qgis.core import QgsMapLayer
 from qgis.core import QgsProcessingFeatureSourceDefinition
@@ -15,6 +22,7 @@ from qgis.gui import QgsMapCanvas
 
 from .utilities import clear_settings_prefix, get_qgis_app, run_processing_or_skip
 from ..brdrq_provider import BrdrQProvider
+from ..brdrq_utils import qt_value_to_python
 
 CANVAS: QgsMapCanvas
 QGISAPP, CANVAS, IFACE, PARENT = get_qgis_app()
@@ -408,3 +416,202 @@ class TestAutoUpdateBordersReferenceLayer(unittest.TestCase):
         self.assertFalse([n for n in names if n.startswith(("ADP_", "brdrQ_"))])
         groups = QgsProject.instance().layerTreeRoot().findGroups()
         self.assertFalse([g for g in groups if g.name().startswith("brdrQ")])
+
+
+class TestAutoUpdateBordersMetadata(unittest.TestCase):
+    """The brdr_metadata round trip of the GRB Updater with live GRB data [#334]."""
+
+    PARAMS = {
+        "ENUM_REFERENCE": 0,
+        "RELEVANT_DISTANCE": 5,
+        "THRESHOLD_OVERLAP_PERCENTAGE": 50,
+        "ENUM_OD_STRATEGY": 2,
+        "ENUM_SNAP_STRATEGY": 1,
+        "ENUM_PROCESSOR": 0,
+        "REVIEW_PERCENTAGE": 10,
+        "PREDICTION_STRATEGY": 1,
+        "FULL_REFERENCE_STRATEGY": 2,
+        "LOG_INFO": False,
+    }
+
+    def setUp(self):
+        clear_settings_prefix("brdrqautoupdateborders")
+        self.provider = BrdrQProvider()
+        QGISAPP.processingRegistry().addProvider(self.provider)
+
+    def tearDown(self):
+        QGISAPP.processingRegistry().removeProvider(self.provider)
+        QgsProject.instance().clear()
+
+    def _run(self, layer, id_field, metadata_field):
+        QgsProject.instance().addMapLayer(layer)
+        params = dict(
+            self.PARAMS,
+            INPUT_THEMATIC=layer.name(),
+            COMBOBOX_ID_THEME=id_field,
+            METADATA_FIELD=metadata_field,
+            WORK_FOLDER=QgsProcessingParameterFolderDestination(
+                name="brdrQ"
+            ).generateTemporaryDestination(),
+        )
+        return run_processing_or_skip("brdrqprovider:brdrqautoupdateborders", params)
+
+    @staticmethod
+    def _assert_no_blob_text(testcase, layer):
+        """No field holds the repr of a bytes/QByteArray value (b'...')."""
+        bad = re.compile(r"^(b['\"]|bytearray\(|QByteArray|<PyQt)")
+        for feature in layer.getFeatures():
+            for field in layer.fields():
+                value = feature[field.name()]
+                if isinstance(value, str):
+                    testcase.assertIsNone(
+                        bad.match(value),
+                        f"{layer.name()}.{field.name()}: {value[:80]}",
+                    )
+
+    @staticmethod
+    def _metadata_values(layer):
+        """[(theme id, evaluation, parsed brdr_metadata or None)] of a layer."""
+        rows = []
+        for feature in layer.getFeatures():
+            value = qt_value_to_python(feature[METADATA_FIELD_NAME])
+            parsed = json.loads(value) if value not in (None, "") else None
+            rows.append((feature[ID_THEME_FIELD_NAME], feature[EVALUATION_FIELD_NAME], parsed))
+        return rows
+
+    @staticmethod
+    def _is_updated(evaluation):
+        return not (
+            evaluation.startswith("equality")
+            or evaluation in ("no_change", "not_evaluated")
+        )
+
+    def _assert_actuation(self, metadata, new=False):
+        """Provenance metadata: actuation with reference geometries and
+        observations. New metadata (brdr 0.20) has a timezone-aware
+        result_time; metadata that was only read back may be older."""
+        self.assertIsInstance(metadata, dict)
+        self.assertIn("actuation", metadata)
+        self.assertTrue(metadata["actuation"]["reference_geometries"])
+        self.assertTrue(metadata["observations"])
+        if new:
+            stamp = datetime.datetime.fromisoformat(
+                metadata["actuation"]["result_time"]
+            )
+            self.assertIsNotNone(stamp.tzinfo)
+
+    def test_result_has_metadata_content_and_survives_rerun(self):
+        # Thematic layer with a JSON-typed brdr_metadata field (GeoJSON).
+        path = os.path.join(os.path.dirname(__file__), "themelayer_metadata.geojson")
+        layer_theme = QgsVectorLayer(path, "themelayer_meta_roundtrip")
+        input_metadata = {
+            f["dossiernummer"]: qt_value_to_python(f[METADATA_FIELD_NAME])
+            for f in layer_theme.getFeatures()
+        }
+        output = self._run(layer_theme, "dossiernummer", METADATA_FIELD_NAME)
+
+        # (a) the RESULT layer holds real metadata, not only the field.
+        result = output["OUTPUT_RESULT"]
+        self.assertGreaterEqual(result.fields().indexFromName(METADATA_FIELD_NAME), 0)
+        rows = self._metadata_values(result)
+        updated = [r for r in rows if self._is_updated(r[1])]
+        self.assertTrue(updated, "no feature updated by the live GRB data")
+        for key, evaluation, metadata in rows:
+            self.assertIsNotNone(metadata, f"{key} ({evaluation}) has no metadata")
+            self._assert_actuation(metadata)
+        for key, evaluation, metadata in updated:
+            self._assert_actuation(metadata, new=True)
+            # New provenance: another actuation than the one that was read.
+            self.assertNotEqual(
+                metadata["actuation"]["id"], input_metadata[key]["actuation"]["id"]
+            )
+
+        # (b) the CORRECTION layer keeps the metadata of the RESULT. A JSON
+        # field of the thematic layer took no text and lost it (NULL).
+        correction = output["OUTPUT_CORRECTION"]
+        metadata_by_id = {key: metadata for key, _, metadata in rows}
+        corrections = {
+            f["dossiernummer"]: qt_value_to_python(f[METADATA_FIELD_NAME])
+            for f in correction.getFeatures()
+        }
+        self.assertEqual(set(corrections), set(metadata_by_id))
+        for key, value in corrections.items():
+            if isinstance(value, str):
+                value = json.loads(value)
+            self.assertEqual(value, metadata_by_id[key], key)
+
+        # (c) no bytes text (b'...') in any output field.
+        for layer in output.values():
+            if isinstance(layer, QgsVectorLayer):
+                self._assert_no_blob_text(self, layer)
+
+        # (b) a second run on the RESULT layer reads the metadata back: the
+        # updated features are now recognised as equal to the actual GRB.
+        second = self._run(result, "dossiernummer", METADATA_FIELD_NAME)
+        rows2 = {
+            key: (evaluation, metadata)
+            for key, evaluation, metadata in self._metadata_values(
+                second["OUTPUT_RESULT"]
+            )
+        }
+        self.assertEqual(set(rows2), set(metadata_by_id))
+        for key, (evaluation, metadata) in rows2.items():
+            self._assert_actuation(metadata)
+        for key, evaluation, _ in updated:
+            self.assertEqual(rows2[key][0], "equality_by_id", key)
+
+    def test_result_metadata_from_text_field(self):
+        """brdr_metadata in a text field (QGIS: always text): features that
+        keep their metadata come back as text, updated ones as a new dict.
+        Both end up as single-encoded JSON in the RESULT layer, also when the
+        first row is plain text and when a feature has no metadata at all."""
+        from qgis.core import QgsFeature
+
+        path = os.path.join(os.path.dirname(__file__), "themelayer_metadata.geojson")
+        source = QgsVectorLayer(path, "themelayer_meta_source")
+        layer_theme = QgsVectorLayer(
+            "MultiPolygon?crs=EPSG:31370&field=dossiernummer:string"
+            f"&field={METADATA_FIELD_NAME}:string(0)",
+            "themelayer_meta_text",
+            "memory",
+        )
+        features = []
+        for index, source_feature in enumerate(source.getFeatures()):
+            feature = QgsFeature(layer_theme.fields())
+            feature.setGeometry(source_feature.geometry())
+            metadata = qt_value_to_python(source_feature[METADATA_FIELD_NAME])
+            # The last feature has no metadata.
+            text = None if index == source.featureCount() - 1 else json.dumps(metadata)
+            feature.setAttributes([source_feature["dossiernummer"], text])
+            features.append(feature)
+        assert layer_theme.dataProvider().addFeatures(features)
+
+        output = self._run(layer_theme, "dossiernummer", METADATA_FIELD_NAME)
+        result = output["OUTPUT_RESULT"]
+        for feature in result.getFeatures():
+            value = qt_value_to_python(feature[METADATA_FIELD_NAME])
+            if value is None:
+                continue
+            self.assertIsInstance(value, str)
+            self.assertIsInstance(json.loads(value), dict, value[:80])
+        with_metadata = [r for r in self._metadata_values(result) if r[2] is not None]
+        self.assertGreaterEqual(len(with_metadata), source.featureCount() - 1)
+        for layer in output.values():
+            if isinstance(layer, QgsVectorLayer):
+                self._assert_no_blob_text(self, layer)
+
+    def test_result_metadata_without_input_metadata(self):
+        path = os.path.join(os.path.dirname(__file__), "themelayer_test.geojson")
+        layer_theme = QgsVectorLayer(path, "themelayer_meta_none")
+        output = self._run(layer_theme, "theme_identifier", "")
+        result = output["OUTPUT_RESULT"]
+        self.assertGreaterEqual(result.fields().indexFromName(METADATA_FIELD_NAME), 0)
+        rows = self._metadata_values(result)
+        updated = [r for r in rows if self._is_updated(r[1])]
+        if not updated:
+            self.skipTest("no feature updated by the live GRB data")
+        for key, evaluation, metadata in updated:
+            self._assert_actuation(metadata, new=True)
+        for layer in output.values():
+            if isinstance(layer, QgsVectorLayer):
+                self._assert_no_blob_text(self, layer)

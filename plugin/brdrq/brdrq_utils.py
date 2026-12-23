@@ -656,7 +656,17 @@ def _metadata_json_default(obj):
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
 
 
-def metadata_to_field_value(metadata):
+def _is_json_field(field):
+    """True for a JSON (map) field, e.g. a JSON column of a GeoPackage/GeoJSON
+    layer: QGIS keeps its values as dict and refuses (NULL) a JSON text."""
+    return field is not None and str(field.typeName()).lower() in (
+        "json",
+        "jsonb",
+        "map",
+    )
+
+
+def metadata_to_field_value(metadata, field=None):
     """
     Value to write in a brdr_metadata field for brdr's metadata of a result
     (process_result["metadata"], a dict) [#329].
@@ -667,12 +677,30 @@ def metadata_to_field_value(metadata):
     metadata (None, {} or an empty string) the field is emptied: NULL, which
     AutoUpdateBorders reads as "no metadata". A string is assumed to be JSON
     already and is kept.
+
+    ``field`` (QgsField, optional) is the field the value is written to. A
+    JSON-typed field (``field.typeName()`` is JSON) takes a dict: QGIS turns
+    a text value into NULL there, so the metadata would be lost [#334]. A
+    text that is not valid JSON is emptied for such a field.
     """
     metadata = qt_value_to_python(metadata)
     if metadata is None or metadata == {}:
         return NULL
     if isinstance(metadata, str):
-        return metadata if metadata.strip() else NULL
+        if not metadata.strip():
+            return NULL
+        if _is_json_field(field):
+            try:
+                parsed = json.loads(metadata)
+            except ValueError:
+                return NULL
+            return parsed if parsed not in ({}, None, "") else NULL
+        return metadata
+    if _is_json_field(field):
+        # A plain copy with JSON-compatible values (dates as ISO text, ...).
+        return json.loads(
+            json.dumps(metadata, ensure_ascii=False, default=_metadata_json_default)
+        )
     return json.dumps(metadata, ensure_ascii=False, default=_metadata_json_default)
 
 
@@ -1155,6 +1183,40 @@ _GEOJSON_TYPE_DIMENSION = {
 }
 
 
+def _json_encode_structured_properties(featurecollection):
+    """
+    Return the featurecollection with dict/list property values written as JSON
+    text (a copy: the input is not changed) [#334].
+
+    brdr's GeoPackage writer decides per column, on the first non-null value,
+    whether to JSON-encode it. A brdr_metadata column that mixes dicts (updated
+    features) and strings (features that keep the JSON text of the thematic
+    field) is then encoded in full: the strings end up double-encoded
+    (``"{\\"a\\": 1}"``, a JSON string inside JSON) and cannot be read back as
+    metadata. Encoding the dicts here makes such a column plain text.
+    """
+    features = featurecollection.get("features") or []
+    changed = False
+    new_features = []
+    for feature in features:
+        properties = feature.get("properties") or {}
+        if any(isinstance(v, (dict, list)) for v in properties.values()):
+            properties = {
+                key: (
+                    json.dumps(value, ensure_ascii=False, default=_metadata_json_default)
+                    if isinstance(value, (dict, list))
+                    else value
+                )
+                for key, value in properties.items()
+            }
+            feature = dict(feature, properties=properties)
+            changed = True
+        new_features.append(feature)
+    if not changed:
+        return featurecollection
+    return dict(featurecollection, features=new_features)
+
+
 def featurecollection_to_layer(
     name, featurecollection, symbol, visible, group, tempfolder, add_to_project=True
 ):
@@ -1171,6 +1233,7 @@ def featurecollection_to_layer(
     """
     featurecollection = _expand_geometry_collections(featurecollection)
     featurecollection = featurecollection_to_multi(featurecollection)
+    featurecollection = _json_encode_structured_properties(featurecollection)
     feature_types = get_geojson_type(featurecollection)
     if len(feature_types) > 1:
         primary_layer = None
@@ -1948,7 +2011,11 @@ def generate_correction_layer(
             field_idx[BRDRQ_STATE_FIELDNAME]: state,
         }
         if add_metadata:
-            attrs[field_idx[METADATA_FIELD_NAME]] = id_metadata_map[theme_id]
+            # Text, or a dict for an existing JSON field of the thematic layer.
+            attrs[field_idx[METADATA_FIELD_NAME]] = metadata_to_field_value(
+                id_metadata_map[theme_id],
+                correction_layer.fields().field(METADATA_FIELD_NAME),
+            )
         attr_changes[provider_fid] = attrs
 
     provider = correction_layer.dataProvider()

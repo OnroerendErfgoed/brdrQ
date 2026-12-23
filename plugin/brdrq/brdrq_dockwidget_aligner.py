@@ -194,7 +194,10 @@ class brdrQDockWidgetAligner(object):
                     layer.changeAttributeValue(
                         feat.id(),
                         ix_brdr_metadata_fieldname,
-                        metadata_to_field_value(result.get("metadata")),
+                        metadata_to_field_value(
+                            result.get("metadata"),
+                            layer.fields().field(ix_brdr_metadata_fieldname),
+                        ),
                     )
         except Exception as e:
             self.iface.messageBar().pushMessage(

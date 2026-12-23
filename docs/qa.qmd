@@ -90,12 +90,12 @@ At its first start (and after an update that needs a newer `brdr`), brdrQ instal
 * Try again on another network (for example at home or via a mobile hotspot), or ask your IT department to let `https://pypi.org` and `https://files.pythonhosted.org` through without inspection.
 * Install `brdr` manually as described below, on a network where the download is not changed.
 
-**Manual installation.** When the automatic installation keeps failing, install `brdr` yourself with the Python of QGIS. Use the exact version your brdrQ needs: it is shown in the error message and in `About brdrQ` (brdrQ 1.1.0 uses brdr 0.19.0).
+**Manual installation.** When the automatic installation keeps failing, install `brdr` yourself with the Python of QGIS. Use the exact version your brdrQ needs: it is shown in the error message and in `About brdrQ` (brdrQ 1.2.0 uses brdr 0.20.0).
 
 * Windows: open the **OSGeo4W Shell** (in the QGIS folder of the Start menu) and run:
 
   ```
-  python -m pip install --user brdr==0.19.0
+  python -m pip install --user brdr==0.20.0
   ```
 
 * macOS and Linux: run the same command with the Python that QGIS uses.

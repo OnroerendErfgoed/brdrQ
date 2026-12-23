@@ -38,7 +38,7 @@ from .qt_compat import (
 # https://github.com/qgis/QGIS/issues/45646
 
 
-brdr_version = "0.19.0"
+brdr_version = "0.20.0"
 BRDR_GITHUB_ARCHIVE_URL = (
     "https://github.com/OnroerendErfgoed/brdr/archive/refs/tags/"
     f"{brdr_version}.zip"
