@@ -577,3 +577,41 @@ def qgs_field_type_double():
         from qgis.PyQt.QtCore import QVariant
 
         return QVariant.Double
+
+
+def qt_elide_right():
+    """Qt.ElideRight (enum location differs between Qt5 and Qt6)."""
+    from qgis.PyQt.QtCore import Qt
+
+    value = getattr(Qt, "ElideRight", None)
+    if value is not None:
+        return value
+    return Qt.TextElideMode.ElideRight
+
+
+def qt_right_arrow():
+    """Qt.RightArrow (enum location differs between Qt5 and Qt6)."""
+    from qgis.PyQt.QtCore import Qt
+
+    value = getattr(Qt, "RightArrow", None)
+    if value is not None:
+        return value
+    return Qt.ArrowType.RightArrow
+
+
+def qt_down_arrow():
+    """Qt.DownArrow (enum location differs between Qt5 and Qt6)."""
+    from qgis.PyQt.QtCore import Qt
+
+    value = getattr(Qt, "DownArrow", None)
+    if value is not None:
+        return value
+    return Qt.ArrowType.DownArrow
+
+
+def qt_alignment_value(alignment):
+    """Alignment flags as the int that QStyle.drawItemText expects (Qt5 and Qt6)."""
+    try:
+        return int(alignment)
+    except TypeError:
+        return alignment.value

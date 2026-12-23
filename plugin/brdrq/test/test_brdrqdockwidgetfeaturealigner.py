@@ -202,3 +202,159 @@ class TestFeatureAlignerSteps(unittest.TestCase):
         widget.resize(300, 800)
         widget._apply_compact_button_texts()
         self.assertEqual(widget.pushButton_settings.text(), "Change")
+
+
+class TestFeatureAlignerCollapsibleSections(unittest.TestCase):
+    """Log and "More tools" are collapsed; a status line keeps the last message (#394)."""
+
+    def setUp(self):
+        from .test_utils import isolate_reference_settings
+
+        isolate_reference_settings(self)
+        self.widget = self._new_widget()
+
+    def _new_widget(self):
+        widget = brdrQDockWidgetFeatureAligner(BrdrQPlugin(IFACE), None)
+        self.addCleanup(widget.deleteLater)
+        return widget
+
+    def test_collapsed_by_default(self):
+        widget = self.widget
+        widget.show()
+        QGISAPP.processEvents()
+        self.assertFalse(widget.textEdit_output.isVisibleTo(widget))
+        self.assertFalse(widget.widget_more_tools.isVisibleTo(widget))
+        self.assertTrue(widget.label_status.isVisibleTo(widget))
+        self.assertFalse(widget.toolButton_log.isChecked())
+        self.assertFalse(widget.toolButton_more_tools.isChecked())
+        self.assertEqual(widget.toolButton_more_tools.text(), "More tools")
+
+    def test_tools_live_in_more_tools(self):
+        for name in (
+            "pushButton_grafiek",
+            "pushButton_visualisatie",
+            "wktButton",
+            "pushButton_select_partial",
+        ):
+            self.assertTrue(
+                self.widget.widget_more_tools.isAncestorOf(getattr(self.widget, name)),
+                name,
+            )
+        # the other selection tool stays in step 2
+        self.assertTrue(
+            self.widget.groupBox_step2_features.isAncestorOf(
+                self.widget.pushButton_select
+            )
+        )
+
+    def test_log_toggle_and_state_is_kept(self):
+        widget = self.widget
+        widget.toolButton_log.click()
+        self.assertTrue(widget.textEdit_output.isVisibleTo(widget))
+        again = self._new_widget()
+        self.assertTrue(again.toolButton_log.isChecked())
+        self.assertTrue(again.textEdit_output.isVisibleTo(again))
+        self.assertFalse(again.widget_more_tools.isVisibleTo(again))
+        widget.toolButton_log.click()
+        self.assertFalse(widget.textEdit_output.isVisibleTo(widget))
+        self.assertFalse(self._new_widget().toolButton_log.isChecked())
+
+    def test_more_tools_toggle_and_state_is_kept(self):
+        widget = self.widget
+        widget.toolButton_more_tools.click()
+        for name in (
+            "pushButton_grafiek",
+            "pushButton_visualisatie",
+            "wktButton",
+            "pushButton_select_partial",
+        ):
+            self.assertTrue(getattr(widget, name).isVisibleTo(widget), name)
+        again = self._new_widget()
+        self.assertTrue(again.widget_more_tools.isVisibleTo(again))
+        self.assertFalse(again.textEdit_output.isVisibleTo(again))
+
+    def test_partial_button_hidden_when_partial_area_disabled(self):
+        widget = self.widget
+        widget.toolButton_more_tools.click()
+        self.assertTrue(widget.partial_area_enabled)
+        widget.partial_area_enabled = False
+        widget._update_partial_button_state()
+        self.assertFalse(widget.pushButton_select_partial.isVisibleTo(widget))
+
+    def test_status_line_follows_user_feedback(self):
+        widget = self.widget
+        widget._set_user_feedback("first\nsecond")
+        self.assertIn("first", widget.textEdit_output.toPlainText())
+        self.assertIn("second", widget.textEdit_output.toPlainText())
+        self.assertEqual(widget.label_status.text(), "first")
+        self.assertIn("first", widget.label_status.toolTip())
+        self.assertIn("second", widget.label_status.toolTip())
+        widget._set_user_feedback(None)
+        self.assertEqual(widget.textEdit_output.toPlainText(), "")
+        self.assertEqual(widget.label_status.text(), "")
+        self.assertEqual(widget.label_status.toolTip(), "")
+
+    def test_error_stays_visible_with_collapsed_log(self):
+        widget = self.widget
+        widget.show()
+        QGISAPP.processEvents()
+        widget._set_user_feedback("Alignment went wrong", error=True)
+        self.assertFalse(widget.textEdit_output.isVisibleTo(widget))
+        self.assertTrue(widget.label_status.isVisibleTo(widget))
+        self.assertEqual(widget.label_status.text(), "Alignment went wrong")
+        self.assertIn("color", widget.label_status.styleSheet())
+        widget._set_user_feedback("fine again")
+        self.assertEqual(widget.label_status.styleSheet(), "")
+
+    def test_warning_without_message_bar_goes_to_status_line_as_error(self):
+        widget = self.widget
+        with mock.patch.object(widget, "iface", None, create=True), mock.patch(
+            f"{brdrQDockWidgetFeatureAligner.__module__}.iface", None
+        ):
+            widget._show_warning("Reference", "not reachable")
+        self.assertEqual(widget.label_status.text(), "Reference: not reachable")
+        self.assertIn("color", widget.label_status.styleSheet())
+
+    def test_partial_area_expands_more_tools(self):
+        from qgis.core import QgsGeometry
+
+        widget = self.widget
+        widget.processing_area_qgis = QgsGeometry.fromWkt(
+            "POLYGON((0 0,10 0,10 10,0 10,0 0))"
+        )
+        widget._update_partial_button_state()
+        self.assertTrue(widget.widget_more_tools.isVisibleTo(widget))
+        self.assertEqual(widget.pushButton_select_partial.text(), "Reset partial area")
+        self.assertTrue(
+            widget.toolButton_more_tools.text().endswith("(partial area active)")
+        )
+        # the automatic expansion is not stored as the preference of the user
+        self.assertFalse(self._new_widget().toolButton_more_tools.isChecked())
+        widget._clear_processing_area()
+        self.assertEqual(widget.toolButton_more_tools.text(), "More tools")
+        self.assertTrue(widget.widget_more_tools.isVisibleTo(widget))
+
+    def test_tools_still_work_and_are_connected(self):
+        widget = self.widget
+        widget.get_graphic()
+        widget.get_visualisation()
+        widget.get_wkt()
+        for method, button in (
+            ("get_graphic", "pushButton_grafiek"),
+            ("get_visualisation", "pushButton_visualisatie"),
+            ("get_wkt", "wktButton"),
+        ):
+            with mock.patch.object(
+                brdrQDockWidgetFeatureAligner, method
+            ) as patched:
+                fresh = self._new_widget()
+                getattr(fresh, button).click()
+                self.assertEqual(patched.call_count, 1, method)
+
+    def test_button_texts_not_overwritten_by_resize(self):
+        widget = self.widget
+        widget.resize(300, 800)
+        widget._apply_compact_button_texts()
+        self.assertEqual(widget.pushButton_select_partial.text(), "Partial area")
+        self.assertEqual(widget.toolButton_log.text(), "Log")
+        self.assertEqual(widget.toolButton_more_tools.text(), "More tools")

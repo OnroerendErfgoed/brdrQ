@@ -38,7 +38,7 @@ from brdr.loader import DictLoader
 from brdr.nl.enums import BRKType
 from brdr.nl.loader import BRKLoader
 from brdr.osm.loader import OSMLoader
-from qgis.PyQt import QtWidgets, uic
+from qgis.PyQt import QtCore, QtGui, QtWidgets, uic
 from qgis.PyQt.QtCore import pyqtSignal, QTimer, QSignalBlocker, QEvent, QCoreApplication
 from qgis.PyQt.QtGui import QColor
 from qgis.core import Qgis
@@ -100,7 +100,11 @@ from .qt_compat import (
     qt_item_view_scroll_per_pixel,
     qt_item_view_select_rows,
     qt_item_view_single_selection,
+    qt_alignment_value,
+    qt_down_arrow,
+    qt_elide_right,
     qt_no_focus,
+    qt_right_arrow,
     qt_right_dock_widget_area,
     qt_scrollbar_always_off,
     qt_scrollbar_as_needed,
@@ -134,6 +138,12 @@ SELECTION_SELECTED = "SELECTED"
 # to hide the button and disable the functionality.
 PARTIAL_AREA_ENABLED = True
 
+# Expanded/collapsed state of the Log and "More tools" sections (per QGIS profile).
+SETTING_LOG_EXPANDED = "log_expanded"
+SETTING_MORE_TOOLS_EXPANDED = "more_tools_expanded"
+# Errors in the status line: readable on a light and a dark theme.
+STATUS_ERROR_STYLE = "QLabel { color: #d9534f; font-weight: bold; }"
+
 
 def _qt_descending_order():
     from qgis.PyQt.QtCore import Qt
@@ -158,6 +168,39 @@ class NumericTableItem(QtWidgets.QTableWidgetItem):
 # Column of the predictions table that it is sorted on (descending) after an
 # alignment: the score, so the best prediction is on top.
 PREDICTIONS_SCORE_COLUMN = 2
+
+
+class ElidedLabel(QtWidgets.QLabel):
+    """One-line label that elides its text ("...") instead of widening the dock.
+
+    `text()` keeps returning the full text; the tooltip is set by the caller.
+    """
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Ignored, QtWidgets.QSizePolicy.Policy.Fixed
+        )
+        self.setMinimumWidth(0)
+
+    def minimumSizeHint(self):
+        return QtCore.QSize(0, super().minimumSizeHint().height())
+
+    def paintEvent(self, event):
+        painter = QtGui.QPainter(self)
+        rect = self.contentsRect()
+        elided = self.fontMetrics().elidedText(
+            self.text(), qt_elide_right(), rect.width()
+        )
+        self.style().drawItemText(
+            painter,
+            rect,
+            qt_alignment_value(self.alignment()),
+            self.palette(),
+            self.isEnabled(),
+            elided,
+            self.foregroundRole(),
+        )
 
 
 class brdrQDockWidgetFeatureAligner(
@@ -260,9 +303,11 @@ class brdrQDockWidgetFeatureAligner(
         self._consume_next_click_row = -1
         self._last_auto_activation_key = None
         self._last_auto_activation_ts = 0.0
+        self._restoring_sections = False
         self._install_scrollable_contents()
         self._configure_stable_layout()
         self._initialize()
+        self._setup_collapsible_sections()
         self.add_reference_label()
         app = QtWidgets.QApplication.instance()
         self._qt_app = app
@@ -326,7 +371,11 @@ class brdrQDockWidgetFeatureAligner(
         if not self.partial_area_enabled:
             return
         has_processing_area = self.processing_area_qgis is not None
+        self._update_more_tools_title(has_processing_area)
         if has_processing_area:
+            # Show the active area: expand "More tools" without storing that as
+            # the preference of the user.
+            self._set_section_checked(self.toolButton_more_tools, True)
             self.pushButton_select_partial.setText("Reset partial area")
             self.pushButton_select_partial.setToolTip("Reset the active partial processing area")
             return
@@ -410,10 +459,19 @@ class brdrQDockWidgetFeatureAligner(
                 self.groupBox_step4_predictions: 3,
             }.get(box, 0)
             self.verticalLayout.setStretchFactor(box, stretch)
-        # Keep log always visible as a compact status indicator (max ~2 lines).
-        self.textEdit_output.setVisible(True)
+        # The log is collapsed by default (see _setup_collapsible_sections); when
+        # opened it is a compact area of about 2 lines.
         self.textEdit_output.setMinimumHeight(36)
         self.textEdit_output.setMaximumHeight(44)
+        self.textEdit_output.setPlaceholderText(_tr("Technical messages appear here"))
+
+        # One-line status line under step 5: the last message, also while the log is collapsed.
+        self.label_status = ElidedLabel(self.dockWidgetContents)
+        self.label_status.setObjectName("label_status")
+        self.verticalLayout.insertWidget(
+            self.verticalLayout.indexOf(self.groupBox_step5_save) + 1, self.label_status
+        )
+        self._status_is_error = False
 
         # Place WKT action in the same action row as Plot/Visualize.
         self.wktButton = QtWidgets.QPushButton(self)
@@ -459,12 +517,67 @@ class brdrQDockWidgetFeatureAligner(
             self._refresh_frozen_columns
         )
 
-    def _toggle_log_section(self, visible):
-        # Backward-compatible no-op: log is now always shown in compact mode.
-        self.textEdit_output.setVisible(True)
-        self.textEdit_output.setMinimumHeight(36)
-        self.textEdit_output.setMaximumHeight(44)
+    def _setup_collapsible_sections(self):
+        """Log and "More tools" are collapsed by default; the state of both is kept per profile."""
+        self._restoring_sections = True
+        try:
+            for button, key in (
+                (self.toolButton_log, SETTING_LOG_EXPANDED),
+                (self.toolButton_more_tools, SETTING_MORE_TOOLS_EXPANDED),
+            ):
+                button.toggled.connect(self._on_section_toggled)
+                expanded = bool(
+                    read_setting(self.settingsDialog.prefix, key, False, scope="global")
+                )
+                self._set_section_checked(button, expanded)
+        finally:
+            self._restoring_sections = False
+        self._update_partial_button_state()
+
+    def _section_target(self, button):
+        return (
+            self.textEdit_output if button is self.toolButton_log else self.widget_more_tools
+        )
+
+    def _set_section_checked(self, button, checked):
+        """Expand/collapse a section without storing it as the preference of the user."""
+        previous = self._restoring_sections
+        self._restoring_sections = True
+        try:
+            button.setChecked(bool(checked))
+        finally:
+            self._restoring_sections = previous
+        self._apply_section_state(button)
+
+    def _apply_section_state(self, button):
+        checked = button.isChecked()
+        button.setArrowType(qt_down_arrow() if checked else qt_right_arrow())
+        self._section_target(button).setVisible(checked)
         self._onDockStateChanged()
+
+    def _on_section_toggled(self, checked):
+        button = self.sender()
+        if button not in (self.toolButton_log, self.toolButton_more_tools):
+            return
+        self._apply_section_state(button)
+        if self._restoring_sections:
+            return
+        key = SETTING_LOG_EXPANDED if button is self.toolButton_log else SETTING_MORE_TOOLS_EXPANDED
+        write_setting(self.settingsDialog.prefix, key, bool(checked), scope="global")
+
+    def _toggle_log_section(self, visible):
+        """Show or hide the log (and store it as the preference of the user)."""
+        self.toolButton_log.setChecked(bool(visible))
+
+    def _toggle_more_tools_section(self, visible):
+        """Show or hide Plot, Visualize, WKT and the partial area (stored as preference)."""
+        self.toolButton_more_tools.setChecked(bool(visible))
+
+    def _update_more_tools_title(self, partial_area_active):
+        text = _tr("More tools")
+        if partial_area_active:
+            text = f"{text} ({_tr('partial area active')})"
+        self.toolButton_more_tools.setText(text)
 
     def _setup_predictions_table(self):
         self.tablePredictions.setSelectionBehavior(
@@ -540,7 +653,7 @@ class brdrQDockWidgetFeatureAligner(
         if bar is not None:
             bar.pushMessage(title, message, level=Qgis.MessageLevel.Warning, duration=duration)
             return
-        self._set_user_feedback(f"{title}: {message}")
+        self._set_user_feedback(f"{title}: {message}", error=True)
 
     def _with_search_buffer(self, loader):
         """
@@ -556,10 +669,26 @@ class brdrQDockWidgetFeatureAligner(
             loader.reference_buffer = buffer + max_rel_dist
         return loader
 
-    def _set_user_feedback(self, message):
+    def _set_user_feedback(self, message, error=False):
+        """
+        Write a message to the log and show its first line in the status line
+        (tooltip: the full message). An error is shown in red in the status line
+        so it stays visible when the log is collapsed; the log is not opened
+        automatically (the user stays in control of the layout).
+        """
         if not hasattr(self, "textEdit_output") or self.textEdit_output is None:
             return
-        self.textEdit_output.setText("" if message is None else str(message))
+        text = "" if message is None else str(message)
+        self.textEdit_output.setText(text)
+        status = getattr(self, "label_status", None)
+        if status is None:
+            return
+        lines = text.splitlines()
+        status.setText(lines[0] if lines else "")
+        status.setToolTip(text)
+        status.setStyleSheet(STATUS_ERROR_STYLE if (error and text) else "")
+        self._status_is_error = bool(error and text)
+        status.update()
 
     def _apply_compact_button_texts(self):
         compact = self.width() < 360
@@ -1869,7 +1998,7 @@ class brdrQDockWidgetFeatureAligner(
             )
         except Exception as e:
             self._show_warning("Alignment failed", str(e))
-            self._set_user_feedback(str(e))
+            self._set_user_feedback(str(e), error=True)
             return None
         if self._is_closing:
             return None
