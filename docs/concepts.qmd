@@ -134,7 +134,7 @@ See [Output attributes](output-attributes.qmd) for the meaning of every field in
 
 ## Metadata (brdr_metadata) {#metadata-brdr_metadata}
 
-Every result can get a field `brdr_metadata` that describes how it was made: which reference (and which version or date), which distance and which method. This makes the result traceable, and the [GRB Updater](autoupdateborders.md) uses it later to update only the features whose reference has changed since.
+Every result can get a field `brdr_metadata` that describes how it was made: which reference (and which version or date), which distance and which method. This makes the result traceable, and the [GRB Updater](autoupdateborders.md) uses it later as the earlier alignment of a feature. The GRB version date that limits the update to the features near changes since then is in the field `brdr_observations`.
 
 When it is added:
 

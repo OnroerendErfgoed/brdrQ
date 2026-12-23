@@ -1,3 +1,4 @@
+import ast
 import contextlib
 import json
 import logging
@@ -634,6 +635,56 @@ def qt_value_to_python(value):
     if isinstance(value, (list, tuple)):
         return [qt_value_to_python(item) for item in value]
     return value
+
+
+def read_metadata_value(value):
+    """
+    Value of a brdr_metadata attribute for brdr, with a status.
+
+    brdr reads the field as a dict or as JSON text. Metadata that was written
+    to files by earlier brdrQ/brdr versions does not always come back like
+    that: the GeoPackage writer of brdr could store the JSON text a second
+    time as JSON text (``"{\\"a\\": 1}"``), and a copy through Python text
+    gives ``{'a': 1}`` with single quotes. Such text is converted to a dict.
+
+    Returns ``(value, status)``; ``status`` is one of
+
+    - ``"ok"``: a dict or valid JSON object text, returned unchanged;
+    - ``"repaired"``: JSON encoded more than once, or Python text; returned
+      as a dict;
+    - ``"empty"``: NULL, blank text or ``{}``; returned unchanged;
+    - ``"invalid"``: text that is no JSON object (e.g. cut off by the 254
+      character limit of a Shapefile text field); returned unchanged, brdr
+      ignores it.
+    """
+    value = qt_value_to_python(value)
+    if value is None:
+        return None, "empty"
+    if isinstance(value, dict):
+        return value, ("ok" if value else "empty")
+    if not isinstance(value, str):
+        return value, "invalid"
+    if not value.strip():
+        return value, "empty"
+    parsed = value
+    repaired = False
+    for _ in range(3):
+        try:
+            parsed = json.loads(parsed)
+        except ValueError:
+            try:
+                parsed = ast.literal_eval(parsed.strip())
+            except (ValueError, SyntaxError, MemoryError, RecursionError):
+                return value, "invalid"
+            repaired = True
+        if not isinstance(parsed, str):
+            break
+        repaired = True
+    if not isinstance(parsed, dict):
+        return value, "invalid"
+    if not parsed:
+        return value, "empty"
+    return (parsed, "repaired") if repaired else (value, "ok")
 
 
 def attributes_to_python(feature):
@@ -1928,11 +1979,14 @@ def generate_correction_layer(
     id_diff_perc_index_map = {}
     id_metadata_map = {}
     id_evaluation_map = {}
+    has_metadata_field = results_layer.fields().indexFromName(METADATA_FIELD_NAME) >= 0
     for feat in results_layer.getFeatures():
         key = feat[ID_THEME_FIELD_NAME]
         id_geom_map[key] = feat.geometry()
         if add_metadata:
-            id_metadata_map[key] = feat[METADATA_FIELD_NAME]
+            # A RESULT without any metadata (e.g. no feature evaluated) has no
+            # brdr_metadata column: the CORRECTION layer gets NULL.
+            id_metadata_map[key] = (feat[METADATA_FIELD_NAME] if has_metadata_field else None)
         id_diff_index_map[key] = feat[SYMMETRICAL_AREA_CHANGE]
         id_diff_perc_index_map[key] = feat[SYMMETRICAL_AREA_PERCENTAGE_CHANGE]
         id_evaluation_map[key] = _evaluation_of_feature(feat)
