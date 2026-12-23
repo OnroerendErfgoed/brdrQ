@@ -57,7 +57,7 @@ Start voorzichtig en maak de instellingen alleen agressiever wanneer het resulta
 | :--- | :--- | :--- |
 | `Reference` | `LOCREF` | Gebruikt je lokale referentielaag. |
 | `Local reference layer` | je referentielaag | De geometrische doeldata voor de uitlijning. |
-| `Reference ID` | uniek referentieveld | Houdt referentiefeatures traceerbaar. |
+| `Local reference ID` | uniek referentieveld | Houdt referentiefeatures traceerbaar. |
 | `RELEVANT_DISTANCE` | `2` tot `5` meter | Beperkt hoe ver geometrie mag verschuiven. |
 | `PREDICTIONS` | `NO_PREDICTIONS` voor eerste scan | Snel eerste resultaat. |
 | `Prediction Strategy` | `BEST` wanneer predictions aan staan | Geeft een praktisch resultaat per feature. |
@@ -69,11 +69,11 @@ Start voorzichtig en maak de instellingen alleen agressiever wanneer het resulta
 ## Stappen In QGIS
 
 1. Laad de thematische laag en de lokale referentielaag in QGIS.
-2. Open `Processing Toolbox` -> `brdrQ - Generic` -> `Autocorrectborders (BULK)`.
-3. Zet `Thematic Layer` op je thematische laag.
+2. Open `Processing Toolbox` -> `brdrQ` -> `Generic` -> `Autocorrectborders (bulk)`.
+3. Zet `Thematic layer` op je thematische laag.
 4. Zet `Thematic ID` op het unieke ID-veld van de thematische laag.
 5. Zet `Reference` op `LOCREF`.
-6. Kies `Local reference layer` en `Reference ID`.
+6. Kies `Local reference layer` en `Local reference ID`.
 7. Start met `RELEVANT_DISTANCE=2` of `5`, afhankelijk van de verwachte afwijking.
 8. Kies je outputworkflow:
    * directe output: zet `GENERATE_CORRECTION_LAYER=False`;

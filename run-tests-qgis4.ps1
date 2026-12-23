@@ -235,20 +235,8 @@ if ($Tests.Count -eq 0) {
             Sort-Object Name |
             ForEach-Object { $_.FullName }
     } else {
-        $Tests = @(
-            "plugin/brdrq/test/test_init.py",
-            "plugin/brdrq/test/test_toolbar.py",
-            "plugin/brdrq/test/test_utils.py",
-            "plugin/brdrq/test/test_brdrqdockwidgetfeaturealigner.py",
-            "plugin/brdrq/test/test_module_importer.py",
-            "plugin/brdrq/test/test_correction_layer.py",
-            "plugin/brdrq/test/test_copygeometries.py",
-            "plugin/brdrq/test/test_config.py",
-            "plugin/brdrq/test/test_help.py",
-            "plugin/brdrq/test/test_reference_registry.py",
-            "plugin/brdrq/test/test_reference_sources.py",
-            "plugin/brdrq/test/test_reference_widget.py"
-        )
+        $Tests = @(Get-Content "plugin/brdrq/test/smoke_tests.txt" |
+            Where-Object { $_ -and -not $_.StartsWith("#") })
     }
 }
 

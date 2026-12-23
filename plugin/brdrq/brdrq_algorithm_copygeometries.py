@@ -91,10 +91,13 @@ class CopyGeometriesProcessingAlgorithm(QgsProcessingAlgorithm):
         return "brdrqcopygeometries"
 
     def displayName(self):
-        return self.tr("brdrQ - Copy geometries to original layer")
+        return self.tr("Copy geometries")
+
+    def shortDescription(self):
+        return self.tr("Copy accepted geometries from a CORRECTION layer to the original layer.")
 
     def group(self):
-        return self.tr("brdrQ - Generic")
+        return self.tr("Generic")
 
     def groupId(self):
         return "brdrq_generic"
@@ -145,7 +148,7 @@ class CopyGeometriesProcessingAlgorithm(QgsProcessingAlgorithm):
         self.addParameter(
             QgsProcessingParameterField(
                 self.ID_FIELD,
-                self.tr("Thematic ID (unique!, same field name in both layers)"),
+                self.tr("Thematic ID (unique, same field name in both layers)"),
                 parentLayerParameterName=self.INPUT_ORIGINAL,
             )
         )

@@ -80,6 +80,17 @@ Zolang er een deelgebied actief is, heet de knop **`Reset partial area`**. Klik 
 
 Klik op **Settings** in het paneel. De instellingen worden onthouden in je QGIS-project en in je QGIS-gebruikersprofiel. Een wijziging geldt voor de volgende berekening: klik opnieuw op het object om te herberekenen.
 
+#### Eenvoudig en Geavanceerd {#instellingen-niveaus}
+Wat het venster toont, hangt af van het **UI level** in de [brdrQ Settings](settings.md):
+
+| Instelling | Eenvoudig | Geavanceerd |
+| :--- | :---: | :---: |
+| Reference layer, Local reference layer en zijn ID | getoond | getoond |
+| Maximal relevant distance (m) | getoond | getoond |
+| OpenDomain Strategy, FullReference Strategy, Processing - algorithm, Snap Strategy, Threshold value (%), Add brdr_metadata | verborgen | getoond |
+
+In *Eenvoudig* eindigt het venster met de regel "Basisinstellingen worden getoond. Wijzig dit in de brdrQ-instellingen." Een verborgen instelling behoudt haar opgeslagen waarde (of de standaardwaarde als je ze nooit instelde), zodat een ander niveau je resultaten nooit verandert. Wijzig je het niveau terwijl het paneel open staat, dan volgt het instellingenvenster meteen. Het paneel zelf (schuifbalk, voorspellingen, Save en Reset) is op beide niveaus gelijk.
+
 ### Reference layer, Local reference layer en zijn ID
 Waarop de objecten uitgelijnd worden. Zie [Referentiebronnen](concepts.qmd#reference-sources) en de [referentiekeuzes van Autocorrectborders](autocorrectborders.md#reference).
 

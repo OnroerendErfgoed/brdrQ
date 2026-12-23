@@ -70,6 +70,114 @@
         <source>Use predictions for difficult features or when the quality matters more than the time: the result is calculated for a range of distances and only stable results are kept. Without predictions one result is calculated at the relevant distance (fast).</source>
         <translation>Gebruik voorspellingen voor moeilijke objecten of als de kwaliteit belangrijker is dan de tijd: het resultaat wordt berekend voor een reeks afstanden en enkel stabiele resultaten blijven over. Zonder voorspellingen wordt één resultaat berekend op de relevante afstand (snel).</translation>
     </message>
+    <message>
+        <source>Autocorrectborders (bulk)</source>
+        <translation>Autocorrectborders (bulk)</translation>
+    </message>
+    <message>
+        <source>Generic</source>
+        <translation>Algemeen</translation>
+    </message>
+    <message>
+        <source>Align the borders of a whole layer to a reference.</source>
+        <translation>Lijn de grenzen van een hele laag uit op een referentie.</translation>
+    </message>
+    <message>
+        <source>Thematic layer</source>
+        <translation>Thematische laag</translation>
+    </message>
+    <message>
+        <source>Thematic ID (unique)</source>
+        <translation>Thematische ID (uniek)</translation>
+    </message>
+    <message>
+        <source>Reference</source>
+        <translation>Referentie</translation>
+    </message>
+    <message>
+        <source>Local reference layer (only if Reference is LOCREF)</source>
+        <translation>Lokale referentielaag (enkel bij LOCREF)</translation>
+    </message>
+    <message>
+        <source>Local reference ID (unique, only if Reference is LOCREF)</source>
+        <translation>Lokale referentie-ID (uniek, enkel bij LOCREF)</translation>
+    </message>
+    <message>
+        <source>Relevant distance (m)</source>
+        <translation>Relevante afstand (m)</translation>
+    </message>
+    <message>
+        <source>Use predictions</source>
+        <translation>Voorspellingen gebruiken</translation>
+    </message>
+    <message>
+        <source>Prediction strategy</source>
+        <translation>Voorspellingsstrategie</translation>
+    </message>
+    <message>
+        <source>Full reference strategy</source>
+        <translation>Strategie volledige referentie</translation>
+    </message>
+    <message>
+        <source>Processor</source>
+        <translation>Processor</translation>
+    </message>
+    <message>
+        <source>Open domain strategy</source>
+        <translation>Strategie open domein</translation>
+    </message>
+    <message>
+        <source>Snap strategy</source>
+        <translation>Snapstrategie</translation>
+    </message>
+    <message>
+        <source>Threshold overlap (%)</source>
+        <translation>Drempel overlap (%)</translation>
+    </message>
+    <message>
+        <source>Metadata field (optional, from an earlier run)</source>
+        <translation>Metadataveld (optioneel, van een eerdere run)</translation>
+    </message>
+    <message>
+        <source>Work folder</source>
+        <translation>Werkmap</translation>
+    </message>
+    <message>
+        <source>Review percentage (%)</source>
+        <translation>Reviewpercentage (%)</translation>
+    </message>
+    <message>
+        <source>Process features in batches</source>
+        <translation>Objecten in batches verwerken</translation>
+    </message>
+    <message>
+        <source>Generate CORRECTION layer (review workflow)</source>
+        <translation>CORRECTION-laag maken (review-werkwijze)</translation>
+    </message>
+    <message>
+        <source>Load created layers in QGIS project</source>
+        <translation>Gemaakte lagen in het QGIS-project laden</translation>
+    </message>
+    <message>
+        <source>Add metadata to output</source>
+        <translation>Metadata aan output toevoegen</translation>
+    </message>
+    <message>
+        <source>Add attributes to output</source>
+        <translation>Attributen aan output toevoegen</translation>
+    </message>
+    <message>
+        <source>Show intermediate results (if the processor provides them)</source>
+        <translation>Tussenresultaten tonen (als de processor ze levert)</translation>
+    </message>
+    <message>
+        <source>Write extra brdr log</source>
+        <translation>Extra brdr-log schrijven</translation>
+    </message>
+    <message>
+        <source>Generate NOT_CHANGED layer</source>
+        <translation>NOT_CHANGED-laag maken</translation>
+    </message>
 </context>
 <context>
     <name>BrdrQPlugin</name>
@@ -82,6 +190,46 @@
         <location filename="../brdrq_plugin.py" line="1"/>
         <source>Settings...</source>
         <translation>Instellingen...</translation>
+    </message>
+    <message>
+        <source>Generic</source>
+        <translation>Algemeen</translation>
+    </message>
+    <message>
+        <source>Flanders (GRB)</source>
+        <translation>Vlaanderen (GRB)</translation>
+    </message>
+    <message>
+        <source>FeatureAligner</source>
+        <translation>FeatureAligner</translation>
+    </message>
+    <message>
+        <source>FeatureAligner: align one feature at a time and compare predictions</source>
+        <translation>FeatureAligner: lijn één object per keer uit en vergelijk voorspellingen</translation>
+    </message>
+    <message>
+        <source>Autocorrectborders (bulk)</source>
+        <translation>Autocorrectborders (bulk)</translation>
+    </message>
+    <message>
+        <source>Autocorrectborders: align the borders of a whole layer to a reference</source>
+        <translation>Autocorrectborders: lijn de grenzen van een hele laag uit op een referentie</translation>
+    </message>
+    <message>
+        <source>Copy geometries</source>
+        <translation>Geometrieën kopiëren</translation>
+    </message>
+    <message>
+        <source>Copy accepted geometries from a CORRECTION layer to the original layer</source>
+        <translation>Kopieer aanvaarde geometrieën van een CORRECTION-laag naar de originele laag</translation>
+    </message>
+    <message>
+        <source>GRB Updater (Flanders)</source>
+        <translation>GRB Updater (Vlaanderen)</translation>
+    </message>
+    <message>
+        <source>GRB Updater: update a layer to the current GRB and list what changed</source>
+        <translation>GRB Updater: werk een laag bij naar het huidige GRB en toon wat er wijzigde</translation>
     </message>
 </context>
 <context>
@@ -269,6 +417,11 @@
         <location filename="../brdrq_settings.py" line="1"/>
         <source>This reference source is switched off in brdrQ &gt; Settings &gt; Reference sources. It still works for this choice; switch it on again or choose another source.</source>
         <translation>Deze referentiebron is uitgeschakeld in brdrQ &gt; Instellingen &gt; Referentiebronnen. Ze werkt nog voor deze keuze; schakel ze opnieuw in of kies een andere bron.</translation>
+    </message>
+    <message>
+        <location filename="../brdrq_settings.py" line="1"/>
+        <source>Showing basic settings. Change in brdrQ Settings.</source>
+        <translation>Basisinstellingen worden getoond. Wijzig dit in de brdrQ-instellingen.</translation>
     </message>
 </context>
 <context>
@@ -628,6 +781,102 @@ p, li { white-space: pre-wrap; }
     <message>
         <source>More information</source>
         <translation>Meer informatie</translation>
+    </message>
+    <message>
+        <source>GRB Updater (Flanders)</source>
+        <translation>GRB Updater (Vlaanderen)</translation>
+    </message>
+    <message>
+        <source>Flanders (GRB)</source>
+        <translation>Vlaanderen (GRB)</translation>
+    </message>
+    <message>
+        <source>Update a layer to the current GRB and list what changed.</source>
+        <translation>Werk een laag bij naar het huidige GRB en toon wat er wijzigde.</translation>
+    </message>
+    <message>
+        <source>Reference (GRB)</source>
+        <translation>Referentie (GRB)</translation>
+    </message>
+    <message>
+        <source>Copy geometries</source>
+        <translation>Geometrieën kopiëren</translation>
+    </message>
+    <message>
+        <source>Generic</source>
+        <translation>Algemeen</translation>
+    </message>
+    <message>
+        <source>Copy accepted geometries from a CORRECTION layer to the original layer.</source>
+        <translation>Kopieer aanvaarde geometrieën van een CORRECTION-laag naar de originele laag.</translation>
+    </message>
+    <message>
+        <source>Thematic ID (unique, same field name in both layers)</source>
+        <translation>Thematische ID (uniek, dezelfde veldnaam in beide lagen)</translation>
+    </message>
+    <message>
+        <source>Thematic layer</source>
+        <translation>Thematische laag</translation>
+    </message>
+    <message>
+        <source>Thematic ID (unique)</source>
+        <translation>Thematische ID (uniek)</translation>
+    </message>
+    <message>
+        <source>Relevant distance (m)</source>
+        <translation>Relevante afstand (m)</translation>
+    </message>
+    <message>
+        <source>Prediction strategy</source>
+        <translation>Voorspellingsstrategie</translation>
+    </message>
+    <message>
+        <source>Full reference strategy</source>
+        <translation>Strategie volledige referentie</translation>
+    </message>
+    <message>
+        <source>Processor</source>
+        <translation>Processor</translation>
+    </message>
+    <message>
+        <source>Open domain strategy</source>
+        <translation>Strategie open domein</translation>
+    </message>
+    <message>
+        <source>Snap strategy</source>
+        <translation>Snapstrategie</translation>
+    </message>
+    <message>
+        <source>Threshold overlap (%)</source>
+        <translation>Drempel overlap (%)</translation>
+    </message>
+    <message>
+        <source>Metadata field (optional, from an earlier run)</source>
+        <translation>Metadataveld (optioneel, van een eerdere run)</translation>
+    </message>
+    <message>
+        <source>Work folder</source>
+        <translation>Werkmap</translation>
+    </message>
+    <message>
+        <source>Review percentage (%)</source>
+        <translation>Reviewpercentage (%)</translation>
+    </message>
+    <message>
+        <source>Generate CORRECTION layer (review workflow)</source>
+        <translation>CORRECTION-laag maken (review-werkwijze)</translation>
+    </message>
+    <message>
+        <source>Load created layers in QGIS project</source>
+        <translation>Gemaakte lagen in het QGIS-project laden</translation>
+    </message>
+    <message>
+        <source>Write extra brdr log</source>
+        <translation>Extra brdr-log schrijven</translation>
+    </message>
+    <message>
+        <source>Generate NOT_CHANGED layer</source>
+        <translation>NOT_CHANGED-laag maken</translation>
     </message>
 </context>
 </TS>

@@ -268,14 +268,18 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         Returns the translated algorithm name, which should be used for any
         user-visible display of the algorithm name.
         """
-        return self.tr("brdrQ - AutoCorrectBorders")
+        return self.tr("Autocorrectborders (bulk)")
+
+    def shortDescription(self):
+        """One-sentence purpose, shown in the Toolbox and the dialog header."""
+        return self.tr("Align the borders of a whole layer to a reference.")
 
     def group(self):
         """
         Returns the name of the group this algorithm belongs to. This string
         should be localised.
         """
-        return self.tr("brdrQ - Generic")
+        return self.tr("Generic")
 
     def groupId(self):
         """
@@ -378,7 +382,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_feature_source_parameter(
             algorithm=self,
             name=self.INPUT_THEMATIC,
-            description='<b>THEMATIC DATA</b><br><i style="color: gray;">Choose your thematic layer to align and its unique ID</i><br><br>Thematic Layer',
+            description=self.tr("Thematic layer"),
             geometry_types=[QgsProcessing.SourceType.TypeVectorAnyGeometry],
             default_value=self.default_theme_layer,
         )
@@ -386,14 +390,14 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_field_parameter(
             algorithm=self,
             name="COMBOBOX_ID_THEME",
-            description="Thematic ID (unique!)",
+            description=self.tr("Thematic ID (unique)"),
             default_value=self.default_theme_layer_id,
             parent_layer_parameter_name=self.INPUT_THEMATIC,
         )
         add_enum_parameter(
             algorithm=self,
             name="ENUM_REFERENCE",
-            description='<br><b>REFERENCE DATA</b><br><i style="color: gray;">Choose the reference data. You can choose for on-the-fly download of prepared reference-data OR a local reference layer (LOCREF)</i><br><br>Reference',
+            description=self.tr("Reference"),
             options=ENUM_REFERENCE_OPTIONS,
             default_value=self.default_reference,
             # The option list stays full and positional (stored indexes); the dialog
@@ -403,7 +407,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_feature_source_parameter(
             algorithm=self,
             name=self.INPUT_REFERENCE,
-            description='<br>Local reference layer<br><i style="color: gray;">If LOCREF, Choose reference layer. Otherwise this will be ignored.</i>',
+            description=self.tr("Local reference layer (only if Reference is LOCREF)"),
             geometry_types=[QgsProcessing.SourceType.TypeVectorAnyGeometry],
             default_value=self.default_reference_layer,
             optional=True,
@@ -411,7 +415,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_field_parameter(
             algorithm=self,
             name="COMBOBOX_ID_REFERENCE",
-            description='<br>Reference ID (unique!)<br><i style="color: gray;">If LOCREF, Choose unique Reference ID for reference layer. Otherwise this will be ignored.</i>',
+            description=self.tr("Local reference ID (unique, only if Reference is LOCREF)"),
             default_value=self.default_reference_layer_id,
             parent_layer_parameter_name=self.INPUT_REFERENCE,
             optional=True,
@@ -419,7 +423,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_number_parameter(
             algorithm=self,
             name="RELEVANT_DISTANCE",
-            description='<br><b>RELEVANT DISTANCE (units: meter)</b><br><i style="color: gray;">This distance in meters determines what the max amount of change will be allowed when aligning your data</i><br><br>Relevant distance (m)',
+            description=self.tr("Relevant distance (m)"),
             number_type=QgsProcessingParameterNumber.Type.Double,
             default_value=self.default_relevant_distance,
             min_value=0,
@@ -438,7 +442,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_enum_parameter(
             algorithm=self,
             name="PREDICTIONS",
-            description='<br><b>PREDICTION SETTINGS</b><br><i style="color: gray;">Predictions uses a range of relevant distances to predict the best alignment. This results in better alignment results, but (!) increases (!) processing time</i><br><br>Use predictions',
+            description=self.tr("Use predictions"),
             options=["NO_PREDICTIONS", "PREDICTIONS"],
             default_value=self.default_predictions,
             advanced=True,
@@ -446,7 +450,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_enum_parameter(
             algorithm=self,
             name="PREDICTION_STRATEGY",
-            description='<br>Prediction Strategy<br><i style="color: gray;">When using Predictions, the prediction strategy determines which predictions are returned in the output: All predictions, only the BEST prediction, or the ORIGINAL if there are multiple predictions</i>',
+            description=self.tr("Prediction strategy"),
             options=ENUM_PREDICTION_STRATEGY_OPTIONS,
             default_value=self.default_prediction_strategy,
             advanced=True,
@@ -454,7 +458,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_enum_parameter(
             algorithm=self,
             name="FULL_REFERENCE_STRATEGY",
-            description='<br>Full Reference Strategy<br><i style="color: gray;">When using Predictions, the Full Reference strategy determines how predictions are handled that are fully covered by reference-data </i>',
+            description=self.tr("Full reference strategy"),
             options=ENUM_FULL_REFERENCE_STRATEGY_OPTIONS,
             default_value=self.default_full_reference_strategy,
             advanced=True,
@@ -462,7 +466,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_enum_parameter(
             algorithm=self,
             name="ENUM_PROCESSOR",
-            description='<br><b>PROCESSOR_SETTINGS</b><br><i style="color: gray;">These settings determine the Processor (algorithm) & Processing-parameters to execute the alignment</i><br><br>Processor',
+            description=self.tr("Processor"),
             options=ENUM_PROCESSOR_OPTIONS,
             default_value=self.default_processor,
             advanced=True,
@@ -470,7 +474,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_enum_parameter(
             algorithm=self,
             name="ENUM_OD_STRATEGY",
-            description='<br>Open Domain Strategy<br><i style="color: gray;">Strategy how the processing-algorithm handles the parts that are not covered by reference features (=Open Domain). You can choose to Exclude, Leave it AS IS, or ALIGN it to the reference features</i>',
+            description=self.tr("Open domain strategy"),
             options=ENUM_OD_STRATEGY_OPTIONS,
             default_value=self.default_od_strategy,
             advanced=True,
@@ -478,7 +482,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_enum_parameter(
             algorithm=self,
             name="ENUM_SNAP_STRATEGY",
-            description='<br>Snap Strategy<br><i style="color: gray;">Strategy for snapping to reference vertices when processing line/point geometries</i>',
+            description=self.tr("Snap strategy"),
             options=ENUM_SNAP_STRATEGY_OPTIONS,
             default_value=self.default_snap_strategy,
             advanced=True,
@@ -486,7 +490,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_number_parameter(
             algorithm=self,
             name="THRESHOLD_OVERLAP_PERCENTAGE",
-            description='<br>Threshold overlap percentage (%)<br><i style="color: gray;">In the exceptional case that the algorithm cannot determine if a reference feature is relevant, this fallback-parameter is used to determine to include/exclude a reference based on overlap-percentage</i>',
+            description=self.tr("Threshold overlap (%)"),
             number_type=QgsProcessingParameterNumber.Type.Integer,
             default_value=self.default_threshold_overlap_percentage,
             min_value=0,
@@ -496,7 +500,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_file_parameter(
             algorithm=self,
             name="WORK_FOLDER",
-            description='<br><b>OUTPUT SETTINGS</b><br><i style="color: gray;"> Settings to determine how the output will appear</i><br><br>Work Folder',
+            description=self.tr("Work folder"),
             behavior=QgsProcessingParameterFile.Behavior.Folder,
             default_value=self.default_workfolder,
             optional=True,
@@ -505,7 +509,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_number_parameter(
             algorithm=self,
             name="REVIEW_PERCENTAGE",
-            description='<br>REVIEW_PERCENTAGE (%)<br><i style="color: gray;">results with a higher change % move to review-list </i>',
+            description=self.tr("Review percentage (%)"),
             number_type=QgsProcessingParameterNumber.Type.Integer,
             default_value=self.default_review_percentage,
             min_value=0,
@@ -515,7 +519,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_boolean_parameter(
             algorithm=self,
             name="PROCESS_IN_BATCHES",
-            description="Process features in batches",
+            description=self.tr("Process features in batches"),
             help_text=(
                 "Splits the thematic features into batches (50 features without "
                 "predictions, 5 with predictions), updates progress between "
@@ -528,7 +532,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_boolean_parameter(
             algorithm=self,
             name="GENERATE_CORRECTION_LAYER",
-            description="Generate CORRECTION review/workflow layer",
+            description=self.tr("Generate CORRECTION layer (review workflow)"),
             help_text=(
                 "Creates an optional copy of the thematic layer with brdrq_state "
                 "for review workflows. Disable this when you only need RESULT and "
@@ -540,7 +544,7 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_boolean_parameter(
             algorithm=self,
             name="LOAD_OUTPUT_LAYERS",
-            description="Load created layers in QGIS project",
+            description=self.tr("Load created layers in QGIS project"),
             help_text=(
                 "Adds RESULT, DIFF and optional CORRECTION layers to the QGIS layer "
                 "tree. Disable this when the algorithm is used as an intermediate "
@@ -552,35 +556,35 @@ class AutocorrectBordersProcessingAlgorithm(QgsProcessingAlgorithm):
         add_boolean_parameter(
             algorithm=self,
             name="ADD_METADATA",
-            description="Add METADATA to output",
+            description=self.tr("Add metadata to output"),
             default_value=self.default_add_metadata,
             advanced=True,
         )
         add_boolean_parameter(
             algorithm=self,
             name="ADD_ATTRIBUTES",
-            description="Add ATTRIBUTES to output",
+            description=self.tr("Add attributes to output"),
             default_value=self.default_add_attributes,
             advanced=True,
         )
         add_boolean_parameter(
             algorithm=self,
             name="SHOW_INTERMEDIATE_LAYERS",
-            description="Show Intermediate processing results (if provided by processor)",
+            description=self.tr("Show intermediate results (if the processor provides them)"),
             default_value=self.default_intermediate_layers,
             advanced=True,
         )
         add_boolean_parameter(
             algorithm=self,
             name="LOG_INFO",
-            description="Write extra logging (from brdr-log)",
+            description=self.tr("Write extra brdr log"),
             default_value=self.default_extra_logging,
             advanced=True,
         )
         add_boolean_parameter(
             algorithm=self,
             name="GENERATE_NOT_CHANGED_LAYER",
-            description="Generate NOT_CHANGED layer",
+            description=self.tr("Generate NOT_CHANGED layer"),
             help_text=(
                 "Creates an extra layer with the features of the thematic layer "
                 "whose state is not_changed, with their original attributes and "

@@ -1,5 +1,5 @@
 ---
-title: "GRB Updater (BULK)"
+title: "GRB Updater (Flanders)"
 lang: nl
 ---
 
@@ -37,13 +37,13 @@ Model Designer.
 
 De parameters volgen de volgorde van het toolvenster. De meeste staan in het deel **Geavanceerde parameters**. Verschillende parameters werken zoals in Autocorrectborders; de uitleg hieronder focust op wat ze betekenen voor een update.
 
-### Thematic Layer
+### Thematic layer
 De laag met objecten die eerder op het GRB uitgelijnd werden. Polygonen, lijnen of punten, in een geprojecteerd CRS in meter (Belgian Lambert 72 of 2008). Vink `Alleen geselecteerde objecten` aan om alleen de geselecteerde objecten bij te werken. Je inputlaag wordt nooit aangepast.
 
-### Thematic ID (unique!)
+### Thematic ID (unique)
 Een veld met een unieke, ingevulde waarde voor elk object. De tool stopt en somt lege of dubbele waarden op. Gebruik hetzelfde ID als in je productiedata, zodat je de update daar kunt terugbrengen.
 
-### Reference (GRB-type)
+### Reference (GRB)
 De GRB-laag die je data volgt. De lijst wordt uit de GRB-dienst gelezen.
 
 | Keuze | Wanneer gebruiken? |
@@ -67,7 +67,7 @@ Standaard 3 m. Twee rollen:
 | middel (2–5 m) | Typische GRB-updates (opnieuw ingemeten perceelsgrenzen) worden gevolgd. Goed vertrekpunt. |
 | groot (> 5 m) | Ook grote GRB-wijzigingen worden gevolgd (nieuwe perceelsplitsingen, hertekende gebouwen), maar meer alternatieven en meer na te kijken. |
 
-### Prediction Strategy
+### Prediction strategy
 Wat er in de uitvoer komt als een object meer dan één prediction heeft.
 
 | Keuze | Wat gebeurt er? | Wanneer gebruiken? |
@@ -76,7 +76,7 @@ Wat er in de uitvoer komt als een object meer dan één prediction heeft.
 | `ALL` | Elke prediction wordt een rij (meerdere rijen per `brdr_id`). Geen `CORRECTION_`-laag. | Analyse van moeilijke gevallen. |
 | `ORIGINAL` | Bij meer dan één prediction blijft de huidige geometrie behouden (`to_check_original`). | Als je alleen zekere updates automatisch wilt laten toepassen. |
 
-### Full Reference Strategy
+### Full reference strategy
 Hoeveel gewicht een prediction krijgt die volledig uit hele GRB-polygonen bestaat (bijvoorbeeld precies drie volledige percelen).
 
 | Keuze | Wat gebeurt er? | Wanneer gebruiken? |
@@ -85,13 +85,13 @@ Hoeveel gewicht een prediction krijgt die volledig uit hele GRB-polygonen bestaa
 | `PREFER_FULL_REFERENCE` | Full-reference-predictions krijgen +50 op hun score en winnen meestal. | Data die meestal hele percelen volgt. |
 | `NO_FULL_REFERENCE` (standaard) | Geen voorkeur; stabiliteit en de vergelijking met de vorige uitlijning tellen. | Data die door percelen snijdt. |
 
-### Processor, Open Domain Strategy, Snap Strategy, Threshold overlap percentage
+### Processor, Open domain strategy, Snap strategy, Threshold overlap (%)
 
 ::: {.callout-warning}
 In deze versie worden deze vier instellingen getoond, maar **niet gebruikt** door de GRB Updater: de update gebruikt altijd de standaardwaarden van brdr (`AlignerGeometryProcessor`, `SNAP_ALL_SIDE`, `PREFER_VERTICES`, 50 %). Werd je data met andere instellingen uitgelijnd, dan kan de update ook objecten veranderen waar het GRB niet veranderde.
 :::
 
-### brdr_metadata-veld {#brdr_metadata-veld}
+### Metadata field {#brdr_metadata-veld}
 - **Wat het is**: het veld met de vorige uitlijning die brdrQ schreef toen de data eerder uitgelijnd werd: door een eerdere run van AutoUpdateBorders (die altijd `brdr_metadata` en `brdr_observations` schrijft), of door Autocorrectborders met `Add METADATA to output` aan. Beide velden zeggen welke GRB-objecten het object bedekte. Alleen `brdr_observations` heeft ook de **datum** van de GRB-versie waarop het object uitgelijnd werd (`last_version_date`); `brdr_metadata` heeft geen datum.
 - **Waarom het belangrijk is**: met een datum lijnt de GRB Updater alleen de objecten opnieuw uit die in de buurt liggen van GRB-wijzigingen **sinds** die datum. Alle andere objecten blijven zoals ze zijn; dat is sneller en vermijdt onnodige wijzigingen. De bewaarde GRB-objecten dienen ook om een update te herkennen die dezelfde percelen bedekt als vroeger (`equality_by_id`), die je met vertrouwen kunt aanvaarden.
 
@@ -103,19 +103,19 @@ In deze versie worden deze vier instellingen getoond, maar **niet gebruikt** doo
 
 **Metadata uit eerdere bestanden.** brdrQ leest ook `brdr_metadata` die in een bestand bewaard werd: JSON-tekst die twee keer gecodeerd werd (oudere GeoPackage-exports) en Python-tekst (`{'a': 1}`) worden omgezet. Een waarde die niet bruikbaar is wordt genegeerd, met een waarschuwing in het log: tekst die geen JSON is (bijvoorbeeld afgekapt op 254 tekens door een tekstveld van een Shapefile; een Shapefile kort ook de veldnaam in tot `brdr_metad`), JSON die geen brdr-metadata is, of metadata van een brdr-versie vóór 0.15.4. Het object wordt dan uitgelijnd zonder vorige uitlijning.
 
-### Work Folder
+### Work folder
 Map voor de uitvoerbestanden en het log van elke run: `<werkmap>/brdrqautoupdateborders/<datum-tijd>/`. Standaard `brdrQ`. Een relatief pad komt in de map van je QGIS-project (of je persoonlijke map als het project niet bewaard is). Kan er niet in de map geschreven worden, dan wordt een tijdelijke map gebruikt, met een waarschuwing. Zie [Waar staat mijn uitvoer?](concepts.qmd#output-location).
 
-### REVIEW_PERCENTAGE (%)
+### Review percentage (%)
 Standaard 10. In de `CORRECTION_`-laag krijgt een update die een object meer dan dit percentage verandert (`brdr_sym_diff_area_index_perc`) `to_review` in plaats van `auto_updated`. Lager = meer na te kijken, hoger = meer automatisch aanvaard. Het verandert de geometrie niet.
 
-### Generate CORRECTION review/workflow layer
+### Generate CORRECTION layer (review workflow)
 Standaard aan. Maakt de `CORRECTION_`-laag: een kopie van je laag met de update toegepast en de velden `brdrq_state`, `brdrq_original_wkt`, `brdr_evaluation`, `brdr_metadata` en het veranderingspercentage. Zet het uit als je alleen `brdrQ_RESULT_` en `brdrQ_DIFF_` gebruikt. Wordt niet gemaakt met `Prediction Strategy = ALL`.
 
 ### Load created layers in QGIS project
 Standaard aan. Zet het uit in Model Designer als de uitvoer naar een volgende stap gaat en niet in het lagenpaneel moet verschijnen.
 
-### Write extra logging (from brdr-log)
+### Write extra brdr log
 Standaard uit. Schrijft het gedetailleerde brdr-log naar een bestand in de werkmap, om uit te zoeken waarom een object (niet) bijgewerkt werd. Ook als deze instelling uit staat, toont het logtabblad waarschuwingen van brdr (bijvoorbeeld weggelaten Z/M-waarden), samengevat in één waarschuwing per soort.
 
 ## Aanbevolen presets

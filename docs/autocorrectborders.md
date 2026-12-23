@@ -1,5 +1,5 @@
 ---
-title: "Autocorrectborders"
+title: "Autocorrectborders (bulk)"
 lang: en
 ---
 
@@ -37,14 +37,14 @@ Model Designer.
 
 The parameters below follow the order of the tool window. Most of them are in the **Advanced parameters** part; their defaults are a good start. Every parameter lists its **choices** and what each choice **means for your result**.
 
-### Thematic Layer
+### Thematic layer
 The layer with the features you want to align (polygons, lines or points).
 
 * **Selected features only**: when features are selected, tick `Selected features only` to align only those. Use it to test settings on a few features before you run the whole layer.
 * **CRS**: the layer must be in a projected CRS in meters (for example Belgian Lambert 72 or 2008). A layer without CRS or in degrees is refused: reproject it first. The result is calculated and written in the CRS of this layer.
 * **Your input layer is never changed.** All results go to new layers.
 
-### Thematic ID (unique!)
+### Thematic ID (unique)
 A field with a unique, filled-in value for every feature, for example a parcel number or `fid`.
 
 * Every output row is linked to its input feature through this value (field `brdr_id`).
@@ -55,7 +55,7 @@ What your borders are aligned to. See [Reference sources](concepts.qmd#reference
 
 | Choice | What happens | When to use |
 | :--- | :--- | :--- |
-| `LOCREF` (default) | A layer in your project is used as reference. Fill in `Local reference layer` and `Reference ID`. | Your own reference, any country, very large areas, or when you work offline. |
+| `LOCREF` (default) | A layer in your project is used as reference. Fill in `Local reference layer` and `Local reference ID`. | Your own reference, any country, very large areas, or when you work offline. |
 | `BE - GRB - ...` (e.g. ADP administrative parcels, GBG buildings, KNW engineering structures, WBN road surface) | The current GRB of that type is downloaded around your features. | Flanders: align to the large-scale reference map. |
 | `BE - ADPF` (per year) | The fiscal administrative parcels (situation of 1 January of that year) are downloaded. | Flanders: align to the parcel situation of a specific year. |
 | `BE - Cadastral Parcels`, other `BE - ...` | Belgian cadastral parcels for all of Belgium. | Outside Flanders, or when you need the cadastral situation. |
@@ -65,11 +65,11 @@ What your borders are aligned to. See [Reference sources](concepts.qmd#reference
 * Downloads are limited to 550 km² of thematic area. For larger areas, download the reference yourself and use `LOCREF`.
 * The list of on-the-fly sources is partly read from online services, so it can change over time.
 
-### Local reference layer and Reference ID (unique!)
+### Local reference layer and local reference ID (unique)
 Only used with `LOCREF`; ignored otherwise.
 
 * **Local reference layer**: any polygon, line or point layer. A layer in another CRS is reprojected to the CRS of the thematic layer.
-* **Reference ID**: a unique field of the reference layer (for example `CAPAKEY`). The ID is used in `brdr_observations` and `brdr_metadata` to record which reference features a result covers. Reference features with an empty or duplicate ID are skipped, with a warning.
+* **Local reference ID**: a unique field of the reference layer (for example `CAPAKEY`). The ID is used in `brdr_observations` and `brdr_metadata` to record which reference features a result covers. Reference features with an empty or duplicate ID are skipped, with a warning.
 
 ### Relevant distance (m)
 The largest distance over which a border may move. Default 3 m. See [Relevant distance](concepts.qmd#relevant-distance).
@@ -97,7 +97,7 @@ Whether brdrQ calculates one result, or searches for the best result over a rang
 
 **Impact:** `PREDICTIONS` takes much longer (for a relevant distance of 3 m, 31 calculations per feature instead of 1), but every feature gets its own best distance, plus the fields `brdr_prediction_score`, `brdr_prediction_count` and `brdr_evaluation` to judge the result.
 
-### Prediction Strategy
+### Prediction strategy
 Only used with `PREDICTIONS`. What to write when a feature has more than one prediction.
 
 | Choice | What happens | When to use |
@@ -106,7 +106,7 @@ Only used with `PREDICTIONS`. What to write when a feature has more than one pre
 | `ALL` | Every prediction becomes a row: a feature can have several rows with the same `brdr_id`, each with its own `brdr_relevant_distance`. No `CORRECTION_` layer is made. | Analysis: compare the alternatives, or choose yourself with a filter. |
 | `ORIGINAL` | When there is more than one prediction, the **original** geometry is kept (`brdr_evaluation = to_check_original`); a feature with exactly one prediction gets that prediction. | When a wrong automatic choice is worse than no change: you decide yourself (e.g. in FeatureAligner) for the doubtful features. |
 
-### Full Reference Strategy
+### Full reference strategy
 Only used with `PREDICTIONS`. How much weight a "full reference" prediction gets: a prediction that consists entirely of whole reference polygons (for example exactly three complete parcels).
 
 | Choice | What happens | When to use |
@@ -124,7 +124,7 @@ The calculation method. See [Processor](concepts.qmd#processor).
 | `NetworkGeometryProcessor` | Treats the reference as a network of lines and lets your borders follow the shortest path along it. | Line data (or polygon borders) that should follow a line network, e.g. road axes or watercourses. |
 | `SnapGeometryProcessor` | Moves vertices to the nearest reference vertex or border within the relevant distance, without looking at reference polygons. | Simple snapping, when the shape must stay as drawn and only the vertices should land on the reference. |
 
-### Open Domain Strategy {#open-domain-strategy}
+### Open domain strategy {#open-domain-strategy}
 What happens with the parts of a feature that are not covered by any reference polygon (the open domain, for example a street or a river between parcels). See [Open domain](concepts.qmd#open-domain).
 
 | Choice | What happens | When to use |
@@ -136,7 +136,7 @@ What happens with the parts of a feature that are not covered by any reference p
 
 **Impact:** with polygon reference data, this choice can change the area of a result considerably. With a line or point reference it has little effect.
 
-### Snap Strategy {#snap-strategy}
+### Snap strategy {#snap-strategy}
 For lines and points (and for snapping by the processors): where on the reference a vertex may land.
 
 | Choice | What happens | When to use |
@@ -146,7 +146,7 @@ For lines and points (and for snapping by the processors): where on the referenc
 | `PREFER_ENDS_AND_ANGLES` | First the end points of reference lines, then sharp corners, then other vertices. | Lines whose ends and corners matter, e.g. network segments. |
 | `NO_PREFERENCE` | To the nearest point on the reference, vertex or not. | Smooth lines; the shortest move. |
 
-### Threshold overlap percentage (%) {#threshold-overlap-percentage}
+### Threshold overlap (%) {#threshold-overlap-percentage}
 A fallback rule. Default 50. Normally brdrQ decides from the relevant distance whether a reference polygon belongs to your feature. When that is not possible (the polygon is neither clearly inside nor clearly outside), this percentage decides: the reference polygon is included when at least this percentage of it is covered by your feature.
 
 | Choice | Effect |
@@ -155,14 +155,14 @@ A fallback rule. Default 50. Normally brdrQ decides from the relevant distance w
 | 50 (default) | Included when at least half is covered. |
 | high (e.g. 80) | Only included when (almost) completely covered: results tend to be smaller. |
 
-### Work Folder
+### Work folder
 Folder for the output files and log of each run: `<work folder>/brdrqautocorrectborders/<date-time>/`. Default `brdrQ`. See [Output location](concepts.qmd#output-location).
 
 * Every run gets its own subfolder, so earlier results are never overwritten.
 * A relative path is placed in the folder of your QGIS project (or your home folder when the project is not saved). Use a full path to choose another place.
 * When the folder cannot be written to, a temporary folder is used, with a warning; that folder is removed when QGIS closes. **Save the layers** you want to keep.
 
-### REVIEW_PERCENTAGE (%)
+### Review percentage (%)
 Default 10. Used for the `CORRECTION_` layer: a feature whose result differs more than this percentage from the original (`brdr_sym_diff_area_index_perc`) gets `brdrq_state = to_review` instead of `auto_updated`.
 
 | Choice | Effect |
@@ -181,7 +181,7 @@ Default off. When enabled, splits the thematic features into smaller groups and 
 
 The batch size is fixed by brdrQ. The selected option does not change the calculated result.
 
-### Generate CORRECTION review/workflow layer
+### Generate CORRECTION layer (review workflow)
 Default on. Creates the `CORRECTION_` layer: a copy of your layer with the result as geometry and the fields `brdrq_state`, `brdrq_original_wkt`, `brdr_evaluation`, `brdr_metadata` and the change percentage. See [Review with the CORRECTION layer](#workflow-review-with-the-correction-layer).
 
 * **On**: you get a work layer to review and correct the result, for example with FeatureAligner.
@@ -194,19 +194,19 @@ Default on. Adds the created layers to the layer panel, in a group.
 * **On**: normal interactive use.
 * **Off**: the layers are made and returned to Processing (e.g. to the next step in a model), but not added to the project.
 
-### Add METADATA to output
+### Add metadata to output
 Default off. Adds `brdr_metadata` (and `brdr_observations`) to `RESULT_`, `DIFF_` and the `CORRECTION_` layer. See [Traceability](output-attributes.qmd#traceability).
 
 * **On**: every result records when and how it was made, and on which version of the reference. Switch it on when the result goes into production data that you want to update later with the [GRB Updater](autoupdateborders.md).
 * **Off**: smaller output, slightly faster.
 
-### Add ATTRIBUTES to output
+### Add attributes to output
 Default off. Copies the attributes of your input layer to `RESULT_` and `DIFF_` layers.
 
 * **On**: the result layers are directly usable, without a join.
 * **Off**: only the `brdr_` fields; join on `brdr_id` when you need your own attributes. (The `CORRECTION_` layer always has your attributes, as it is a copy of your layer.)
 
-### Show Intermediate processing results (if provided by processor)
+### Show intermediate results (if the processor provides them)
 Default off. Adds layers that show *why* the result looks like it does:
 
 * `RLVNT_ISECT_...`: the relevant intersections, the parts of reference polygons that were included;
@@ -214,7 +214,7 @@ Default off. Adds layers that show *why* the result looks like it does:
 
 Useful to understand a surprising result; not needed for production. Not every processor provides them.
 
-### Write extra logging (from brdr-log)
+### Write extra brdr log
 Default off. Writes the detailed log of the brdr library to a file in the work folder (the log tab shows where).
 
 * **On**: when a result is unexpected or something fails, and you want to know why (or to send to support).

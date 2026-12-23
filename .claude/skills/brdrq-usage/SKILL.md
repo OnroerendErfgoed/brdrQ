@@ -53,12 +53,19 @@ interactive). It can run the Processing algorithms, or do the alignment with
 
 | Goal | Tool | Notes |
 |---|---|---|
-| Align a whole layer in one run | **Autocorrectborders** (`brdrqprovider:brdrqautocorrectborders`) | New layers `RESULT_`, `DIFF_` (+ `DIFF_PLUS_`, `DIFF_MIN_`), optional `CORRECTION_` (default on), optional `NOT_CHANGED_` (`GENERATE_NOT_CHANGED_LAYER`, default off) |
+| Align a whole layer in one run | **Autocorrectborders (bulk)** (`brdrqprovider:brdrqautocorrectborders`) | New layers `RESULT_`, `DIFF_` (+ `DIFF_PLUS_`, `DIFF_MIN_`), optional `CORRECTION_` (default on), optional `NOT_CHANGED_` (`GENERATE_NOT_CHANGED_LAYER`, default off) |
 | Look at one feature, compare predictions, choose | **FeatureAligner** (dock widget) | Interactive; `Save Geometry` writes into the layer, `Reset Geometry` restores |
-| Update data aligned to an older GRB to the current GRB (Flanders only) | **GRB Updater** (`brdrqprovider:brdrqautoupdateborders`) | Needs the earlier alignment in `METADATA_FIELD`: `brdr_metadata` (default; no date, so every feature is checked) or `brdr_observations` (has `last_version_date`: only features near GRB changes since then are re-aligned); an empty field re-aligns all features; optional `NOT_CHANGED_` layer with the unchanged features (`GENERATE_NOT_CHANGED_LAYER`) |
+| Update data aligned to an older GRB to the current GRB (Flanders only) | **GRB Updater (Flanders)** (`brdrqprovider:brdrqautoupdateborders`) | Needs the earlier alignment in `METADATA_FIELD`: `brdr_metadata` (default; no date, so every feature is checked) or `brdr_observations` (has `last_version_date`: only features near GRB changes since then are re-aligned); an empty field re-aligns all features; optional `NOT_CHANGED_` layer with the unchanged features (`GENERATE_NOT_CHANGED_LAYER`) |
 
 Typical combination: Autocorrectborders on the whole layer, then
-FeatureAligner for the `to_review` / `to_update` features.
+FeatureAligner for the `to_review` / `to_update` features, then **Copy geometries**
+(`brdrqprovider:brdrqcopygeometries`) to bring the accepted geometries back to the original layer.
+
+Names in QGIS: menu `Vector` > `brdrQ` > `Generic` (FeatureAligner, Autocorrectborders (bulk),
+Copy geometries) and `Flanders (GRB)` (GRB Updater (Flanders)); the same group names in the
+Processing Toolbox under the provider *brdrQ*. The algorithm ids above and the parameter names
+(`ENUM_REFERENCE`, `RELEVANT_DISTANCE`, ...) never change with the display names; the parameter
+labels are plain text (`Relevant distance (m)`, `Use predictions`, ...).
 
 Choices that matter (details in the tool pages):
 

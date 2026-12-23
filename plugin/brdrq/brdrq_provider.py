@@ -75,7 +75,7 @@ class BrdrQProvider(QgsProcessingProvider):
 
         This string should be short (e.g. "Lastools") and localised.
         """
-        return self.tr("brdrQProvider")
+        return self.tr("brdrQ")
 
     def icon(self):
         """

@@ -59,10 +59,8 @@ venvs do not work. Run them from the repository root.
   Calling `bin\python.exe` directly fails outside an OSGeo4W shell.
 - **Windows, QGIS 4 (Qt6)**: `.\run-tests-qgis4.ps1 -QgisPython "C:\Program Files\QGIS 4.x\bin\python.exe" -Mode batch`
   (smoke set by default, `-Suite all` for everything).
-- **Smoke set** (what CI runs): `test_init.py`, `test_toolbar.py`, `test_utils.py`,
-  `test_brdrqdockwidgetfeaturealigner.py`, `test_module_importer.py`, `test_correction_layer.py`, `test_copygeometries.py`, `test_config.py`,
-  `test_help.py`, `test_reference_registry.py`, `test_reference_sources.py`, `test_reference_widget.py`.
-  Takes about 1-2 minutes.
+- **Smoke set** (what CI runs): the files listed in `plugin/brdrq/test/smoke_tests.txt` (one per line; add a new fast test
+  file there, CI and `run-tests-qgis4.ps1` both read it). Takes about 1-2 minutes.
 - **Full suite** (`plugin/brdrq/test`): several minutes. `test_autocorrectborders.py`,
   `test_autoupdateborders.py` and `test_brdrq_e2e.py` download reference data (GRB, OSM) and need network.
 - brdr must be importable by the QGIS interpreter. Do not `pip install` into a QGIS Python or the user site
