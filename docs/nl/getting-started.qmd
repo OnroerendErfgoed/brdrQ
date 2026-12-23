@@ -27,7 +27,7 @@ Lees daarna [Begrippen](concepts.qmd) als je wil begrijpen *waarom* het resultaa
 Na de herstart vind je brdrQ op twee plaatsen:
 
 * de **brdrQ-werkbalk**, en
-* het menu `Vector` → `brdrQ`, met de submenu's **Generic** (FeatureAligner, Autocorrectborders, Copy geometries) en **Flanders (GRB)** (GRB Updater).
+* het menu `Vector` → `brdrQ`, met de submenu's **Generic** (FeatureAligner, Autocorrectborders, Copy geometries) en **Flanders (GRB)** (GRB Updater). Het menu-item **Settings...** opent de [brdrQ-instellingen](settings.md) (UI-niveau, Vlaamse tools tonen of verbergen).
 
 De bulktools staan ook in de Processing Toolbox, in de groepen **brdrQ - Generic** en **brdrQ - Flanders (GRB)**, zodat je ze kan gebruiken in de Model Designer, in batchmodus en vanuit Python.
 

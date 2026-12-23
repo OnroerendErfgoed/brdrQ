@@ -49,6 +49,7 @@ from .brdrq_utils import (
     remove_user_wfs_reference,
     user_wfs_option_label,
 )
+from .brdrq_help import SETTINGS_DIALOG_CONCEPTS, apply_tooltips, tooltip_html
 from .qt_compat import qt_widget_attribute
 
 FORM_CLASS, _ = uic.loadUiType(
@@ -97,6 +98,19 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
         self.snap_max_segment_length = None
         self.DECIMAL = 1
         self.load_settings()
+        self._setup_tooltips()
+
+    def _setup_tooltips(self):
+        """Tooltips from the glossary for every input widget and the dialog buttons."""
+        apply_tooltips(self, SETTINGS_DIALOG_CONCEPTS)
+        buttons = self.buttonBox_settings
+        for button_type, key in (
+            (QtWidgets.QDialogButtonBox.StandardButton.Ok, "settings_ok"),
+            (QtWidgets.QDialogButtonBox.StandardButton.Cancel, "settings_cancel"),
+        ):
+            button = buttons.button(button_type)
+            if button is not None:
+                button.setToolTip(tooltip_html(key))
 
     def closeEvent(self, event):
         self.closingPlugin.emit()
@@ -152,12 +166,8 @@ class brdrQSettings(QtWidgets.QDialog, FORM_CLASS):
         self.pushButton_wfs_remove = QtWidgets.QPushButton("Remove")
         self.label_wfs_status = QtWidgets.QLabel("")
         self.label_wfs_status.setWordWrap(True)
-        self.mMapLayerComboBox_wfs.setToolTip(
-            "WFS layers of the project (add one via Layer > Add Layer > Add WFS Layer)"
-        )
         self.mMapLayerComboBox_wfs.setAllowEmptyLayer(True)
         self.mMapLayerComboBox_wfs.setFilters(Qgis.LayerFilter.VectorLayer)
-        self.mFieldComboBox_wfs.setToolTip("Unique ID field of the WFS layer")
 
         form = self.formLayout_3
         rows = [

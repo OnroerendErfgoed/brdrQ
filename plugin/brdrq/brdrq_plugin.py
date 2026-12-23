@@ -39,11 +39,13 @@ from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction, QMenu
 from qgis.core import QgsApplication
 
+from . import brdrq_config
 from .brdrq_dockwidget_featurealigner import brdrQDockWidgetFeatureAligner
 from .brdrq_provider import BrdrQProvider
+from .brdrq_settings_dialog import BrdrQSettingsDialog
 from .brdrq_version_dialog import VersionInfoDialog
 from .brdrq_utils import refresh_reference_options
-from .qt_compat import get_vector_menu, remove_plugin_menu_action
+from .qt_compat import dialog_exec, get_vector_menu, remove_plugin_menu_action
 
 cmd_folder = os.path.dirname(os.path.abspath(__file__))
 
@@ -59,6 +61,8 @@ class BrdrQPlugin(object):
         self.dockwidget_featurealigner = None
         self.dialog = None
         self.actions = []
+        self.action_autoupdateborders = None
+        self.settings_dialog = None
         self.toolbar = self.iface.addToolBar(pluginname)
         self.toolbar.setObjectName(pluginname)
         self.brdrq_menu = QMenu(pluginname)
@@ -90,6 +94,7 @@ class BrdrQPlugin(object):
 
     def initGui(self):
         self.init_locale()
+        brdrq_config.ensure_defaults()
         # Ask the ADPF service in the background which years exist, so the
         # reference options are up to date before a dialog is opened.
         refresh_reference_options(use_remote=True)
@@ -155,6 +160,17 @@ class BrdrQPlugin(object):
         self.menu_grb.addAction(action_autoupdateborders)
         self.toolbar.addAction(action_autoupdateborders)
         self.actions.append(action_autoupdateborders)
+        self.action_autoupdateborders = action_autoupdateborders
+
+        # SETTINGS (menu only, no toolbar button)
+        action_settings = QAction(
+            self.tr("Settings..."),
+            self.iface.mainWindow(),
+        )
+        action_settings.setObjectName("brdrq_settings")
+        action_settings.triggered.connect(self.openSettings)
+        self.brdrq_menu.addAction(action_settings)
+        self.actions.append(action_settings)
 
         # INFO - VERSION
         icon_info = os.path.join(cmd_folder, "icon_info.svg")
@@ -168,6 +184,29 @@ class BrdrQPlugin(object):
         self.brdrq_menu.addAction(action_info)
         self.toolbar.addAction(action_info)
         self.actions.append(action_info)
+
+        # Flanders (GRB) tools on/off, now and when the setting changes
+        self.apply_grb_visibility()
+        brdrq_config.config_signals().changed.connect(self.on_config_changed)
+
+    def on_config_changed(self, key):
+        if key == brdrq_config.SHOW_GRB_TOOLS_KEY:
+            self.apply_grb_visibility()
+
+    def apply_grb_visibility(self):
+        """Show or hide the GRB menu entry, toolbar button and Toolbox group."""
+        show = brdrq_config.show_grb_tools()
+        if self.action_autoupdateborders is not None:
+            self.action_autoupdateborders.setVisible(show)
+        self.menu_grb.menuAction().setVisible(show)
+        if self.provider is not None:
+            # The GRB algorithm hides itself from the Toolbox (it stays usable
+            # in models and scripts); refreshing rebuilds the Toolbox tree.
+            self.provider.refreshAlgorithms()
+
+    def openSettings(self):
+        self.settings_dialog = BrdrQSettingsDialog(self.iface.mainWindow())
+        dialog_exec(self.settings_dialog)
 
     def init_locale(self):
         settings = QSettings()
@@ -208,6 +247,14 @@ class BrdrQPlugin(object):
         processing.execAlgorithmDialog("brdrqprovider:brdrqautoupdateborders")
 
     def unload(self):
+        with contextlib.suppress(Exception):
+            brdrq_config.config_signals().changed.disconnect(self.on_config_changed)
+        if self.settings_dialog is not None:
+            with contextlib.suppress(Exception):
+                self.settings_dialog.close()
+                self.settings_dialog.deleteLater()
+            self.settings_dialog = None
+        self.action_autoupdateborders = None
         if self.dockwidget_featurealigner is not None:
             with contextlib.suppress(Exception):
                 self.dockwidget_featurealigner.close()

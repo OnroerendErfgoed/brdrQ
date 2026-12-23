@@ -49,6 +49,7 @@ from qgis.gui import QgsRubberBand
 from qgis.utils import OverrideCursor, iface
 
 from .brdrq_dockwidget_aligner import brdrQDockWidgetAligner
+from .brdrq_help import DOCK_CONCEPTS, apply_tooltips
 from .brdrq_utils import (
     SelectTool,
     featurecollection_to_layer,
@@ -181,6 +182,9 @@ class brdrQDockWidgetFeatureAligner(
         for button, icon_name in icon_map.items():
             button.setIcon(QgsApplication.getThemeIcon(icon_name))
             # button.setIconSize(QtCore.QSize(18, 18))
+
+        # Explanations of the brdr concepts (glossary), replacing the shorter tooltips of the .ui
+        apply_tooltips(self, DOCK_CONCEPTS, only_empty=False)
 
         self.max_listed_features = 1000
         self.processing_area_qgis = None
