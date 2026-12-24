@@ -13,7 +13,7 @@ FeatureAligner is a panel next to the map. You pick a feature, brdrQ calculates 
 New to brdrQ? Read [Concepts](concepts.qmd) first, especially [relevant distance](concepts.qmd#relevant-distance) and [predictions](concepts.qmd#predictions-and-evaluation).
 
 ::: {.callout-warning}
-`Save Geometry` writes the chosen geometry **directly to your layer and saves it**. There is no separate "save edits" step and no undo. Work on a copy (for example the `CORRECTION_` layer of Autocorrectborders) if you want to keep the original data.
+`Save geometry` writes the chosen geometry **directly to your layer and saves it**. There is no separate "save edits" step and it cannot be undone with Ctrl+Z (use `Restore original` to go back). By default brdrQ asks for confirmation first. Work on a copy (for example the `CORRECTION_` layer of Autocorrectborders) if you want to keep the original data.
 :::
 
 ## Video
@@ -33,8 +33,8 @@ New to brdrQ? Read [Concepts](concepts.qmd) first, especially [relevant distance
    Then click a feature in the list. brdrQ zooms to it, loads the reference around it and calculates the predictions (the progress bar is in step 4).
 4. **3. Reference & distance**: shows the **reference** the features are aligned to and the **maximal relevant distance**. Click the reference (or **Change...**) to open the [settings](#settings) and choose another reference or other alignment settings. Close the settings window to use them.
 5. **4. Predictions**: the predictions of the selected feature appear in the list, with the relevant distance of each prediction. Look at them on the map: click them in the list, or move the slider or the distance box (**Relevant distance**) to see the result for any distance.
-6. **5. Save**: when you see the result you want, click **`Save Geometry`**. The geometry is written to your layer. If the layer has a `brdrq_state` field, it becomes `manual_updated`.
-7. Changed your mind? Click **`Reset Geometry`** (also in step 5) to put the original geometry back. If the layer has a `brdrq_state` field, it becomes `to_update`.
+6. **5. Save**: when you see the result you want, click **`Save geometry`**. brdrQ asks "Save the geometry to layer '...'?" (tick **Do not ask again**, or use the [setting](settings.md), to skip this question). The geometry is then written to your layer and the message bar and status line say `Geometry saved to layer '...'`. If the layer has a `brdrq_state` field, it becomes `manual_updated`.
+7. Changed your mind? Click **`Restore original`** (also in step 5) to put the original geometry back (no confirmation is asked). The original is taken from the field `brdrq_original_wkt` when the layer has it, otherwise it is the unchanged geometry of this session. If the layer has a `brdrq_state` field, it becomes `to_update`.
 
 Below step 5 the panel shows a **status line** with the last message of brdrQ (for example how many features are listed, or why something did not work). An error is shown in red. Hover over the line to read the full message. Two sections under the status line are collapsed by default, to keep the panel short; click their title to open or close them (brdrQ remembers your choice in your QGIS profile):
 
@@ -153,7 +153,7 @@ Default off. Whether the calculated results carry `brdr_metadata` (see [Metadata
 | Choice | Effect |
 | :--- | :--- |
 | on | When you save a geometry in a layer with a `brdr_metadata` field (every `CORRECTION_` layer has one), the metadata of the saved result is written to it. Switch it on when you want to update the data later with the [GRB Updater](autoupdateborders.md). |
-| off | Slightly faster. When the layer has a `brdr_metadata` field, `Save Geometry` empties it, because the old value no longer describes the new geometry. |
+| off | Slightly faster. When the layer has a `brdr_metadata` field, `Save geometry` empties it, because the old value no longer describes the new geometry. |
 
 ## Limits {#limits}
 

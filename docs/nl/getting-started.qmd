@@ -86,7 +86,7 @@ Je originele laag wordt door de bulktools nooit gewijzigd.
    * objecten met `to_review` en `to_update` hebben een menselijke beslissing nodig.
    Zie [Resultaten en workflowstatus](concepts.qmd#results-and-workflow-status) voor de betekenis van elke waarde.
 2. Open **FeatureAligner** via de werkbalk, kies de laag `CORRECTION_...` en klik op een object dat nagekeken moet worden.
-3. FeatureAligner toont de mogelijke resultaten ("predictions") voor dat object. Klik ze door, kies het beste en klik op `Save Geometry`.
+3. FeatureAligner toont de mogelijke resultaten ("predictions") voor dat object. Klik ze door, kies het beste en klik op `Save geometry`.
    Het object krijgt de status `manual_updated`.
 4. Zijn alle objecten afgehandeld, gebruik dan de laag `CORRECTION_...` (of `RESULT_...` als je de controle overslaat) in je eigen proces.
 

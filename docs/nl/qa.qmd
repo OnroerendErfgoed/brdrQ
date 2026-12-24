@@ -56,7 +56,7 @@ A: `brdrq_state` is een workflowstatus van brdrQ in de optionele `CORRECTION_`-l
 * `auto_updated`: brdrQ heeft een bruikbaar resultaat gevonden en de geometrie automatisch in de correctielaag geplaatst.
 * `to_review`: er is een resultaat of voorstel, maar de feature moet nagekeken worden.
 * `to_update`: er kon geen automatisch toepasbaar resultaat worden bepaald; de originele geometrie blijft zichtbaar en de gebruiker moet verder behandelen.
-* `manual_updated`: een gebruiker heeft in FeatureAligner een voorspelde geometrie gekozen en opgeslagen met `Save Geometry`.
+* `manual_updated`: een gebruiker heeft in FeatureAligner een voorspelde geometrie gekozen en opgeslagen met `Save geometry`.
 * `none`: technische beginwaarde; hoort normaal niet als eindstatus in output te blijven staan.
 
 ## **V: Waarom is `brdr_evaluation` overal `not_evaluated`?**

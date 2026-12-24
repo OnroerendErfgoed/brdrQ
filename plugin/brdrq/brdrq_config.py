@@ -6,6 +6,8 @@ The values live in the QGIS user profile (``QgsSettings``) under ``brdrq/``:
 
 - ``brdrq/ui_level``: ``simple`` or ``advanced``
 - ``brdrq/show_grb_tools``: show the Flanders (GRB) tools (menu, toolbar, Toolbox)
+- ``brdrq/confirm_save``: ask for confirmation before the FeatureAligner saves a geometry
+  to the layer (default: yes)
 - ``brdrq/reference_enabled``: JSON list of the stable keys of the reference sources that are
   offered in the reference lists (not stored: everything is enabled);
   ``brdrq/reference_known``: JSON list of all keys that existed when it was saved (a source
@@ -16,8 +18,8 @@ Every function takes an optional ``settings`` object (anything with the
 temporary file instead of the real QGIS profile.
 
 Other code can react to changes with ``config_signals().changed``; the signal
-carries the key that changed (``UI_LEVEL_KEY``, ``SHOW_GRB_TOOLS_KEY`` or
-``REFERENCE_ENABLED_KEY``).
+carries the key that changed (``UI_LEVEL_KEY``, ``SHOW_GRB_TOOLS_KEY``,
+``CONFIRM_SAVE_KEY`` or ``REFERENCE_ENABLED_KEY``).
 """
 
 import json
@@ -28,6 +30,7 @@ from qgis.core import QgsSettings
 SETTINGS_PREFIX = "brdrq"
 UI_LEVEL_KEY = "ui_level"
 SHOW_GRB_TOOLS_KEY = "show_grb_tools"
+CONFIRM_SAVE_KEY = "confirm_save"
 REFERENCE_ENABLED_KEY = "reference_enabled"
 REFERENCE_KNOWN_KEY = "reference_known"
 ALWAYS_ENABLED_REFERENCE_KEYS = ("locref",)  # the local reference layer cannot be switched off
@@ -118,6 +121,11 @@ def show_grb_tools(settings=None):
     return _to_bool(_settings(settings).value(_full_key(SHOW_GRB_TOOLS_KEY), True), True)
 
 
+def confirm_save(settings=None):
+    """Ask for confirmation before the FeatureAligner saves a geometry (default: yes)."""
+    return _to_bool(_settings(settings).value(_full_key(CONFIRM_SAVE_KEY), True), True)
+
+
 def set_ui_level(level, settings=None):
     """Store the UI level and emit ``changed`` when it differs from the current one."""
     if level not in UI_LEVELS:
@@ -137,6 +145,16 @@ def set_show_grb_tools(show, settings=None):
     s.setValue(_full_key(SHOW_GRB_TOOLS_KEY), show)
     if changed:
         config_signals().changed.emit(SHOW_GRB_TOOLS_KEY)
+
+
+def set_confirm_save(ask, settings=None):
+    """Store the save-confirmation switch and emit ``changed`` when it differs from the current one."""
+    ask = bool(ask)
+    s = _settings(settings)
+    changed = confirm_save(s) != ask
+    s.setValue(_full_key(CONFIRM_SAVE_KEY), ask)
+    if changed:
+        config_signals().changed.emit(CONFIRM_SAVE_KEY)
 
 
 def _read_key_list(key, settings):

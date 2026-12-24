@@ -295,20 +295,20 @@
             </font>
            </property>
            <property name="toolTip">
-            <string>Save Geometry - (!) *Changes your dataset (!)</string>
+            <string>Save geometry</string>
            </property>
            <property name="text">
-            <string extracomment="save"> Save Geometry*</string>
+            <string extracomment="save">Save geometry</string>
            </property>
           </widget>
          </item>
          <item>
           <widget class="QPushButton" name="pushButton_reset">
            <property name="toolTip">
-            <string>Reset geometry - (!) *Only possible to reset within session (!)</string>
+            <string>Restore original</string>
            </property>
            <property name="text">
-            <string>Reset Geometry*</string>
+            <string>Restore original</string>
            </property>
           </widget>
          </item>

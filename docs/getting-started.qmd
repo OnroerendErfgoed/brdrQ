@@ -86,7 +86,7 @@ Your original layer is never changed by the bulk tools.
    * `to_review` and `to_update` features need a human decision.
    See [Results and workflow status](concepts.qmd#results-and-workflow-status) for the meaning of every value.
 2. Open **FeatureAligner** from the toolbar, choose the `CORRECTION_...` layer and click a feature that needs review.
-3. FeatureAligner shows the possible results ("predictions") for that feature. Click through them, choose the best one and click `Save Geometry`.
+3. FeatureAligner shows the possible results ("predictions") for that feature. Click through them, choose the best one and click `Save geometry`.
    The feature gets the status `manual_updated`.
 4. When all features are handled, use the `CORRECTION_...` layer (or `RESULT_...` if you skipped the review) in your own process.
 

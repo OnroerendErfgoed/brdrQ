@@ -431,8 +431,8 @@ class brdrQDockWidgetFeatureAligner(
             self.pushButton_select_partial: "Select partial area on map",
             self.pushButton_grafiek: "Plot",
             self.pushButton_visualisatie: "Visualize",
-            self.pushButton_save: " Save Geometry*",
-            self.pushButton_reset: "Reset Geometry*",
+            self.pushButton_save: _tr("Save geometry"),
+            self.pushButton_reset: _tr("Restore original"),
         }
         self._button_texts_compact = {
             self.pushButton_settings: _tr("Change"),
@@ -441,8 +441,8 @@ class brdrQDockWidgetFeatureAligner(
             self.pushButton_select_partial: "Partial area",
             self.pushButton_grafiek: "Plot",
             self.pushButton_visualisatie: "Visualize",
-            self.pushButton_save: "Save*",
-            self.pushButton_reset: "Reset*",
+            self.pushButton_save: _tr("Save"),
+            self.pushButton_reset: _tr("Restore"),
         }
 
         # Keep data tables flexible (the boxes of step 2 and 4 take the spare height),
@@ -2028,9 +2028,42 @@ class brdrQDockWidgetFeatureAligner(
             return
         if not self._prepare_current_feature_for_geometry_action():
             return
+        if not self._confirm_save():
+            return
         self._change_geometry(self.layer)
         self._refresh_feature_table_without_realign()
         remove_group_layer(self.GROUP_LAYER)
+
+    def _confirm_save(self):
+        """Ask before the geometry is written to the layer; True to go on.
+
+        Without a question (returns True) when the user switched the confirmation off
+        in the brdrQ Settings window or with "Do not ask again".
+        """
+        if not brdrq_config.confirm_save():
+            return True
+        layer_name = "" if self.layer is None else self.layer.name()
+        box = QtWidgets.QMessageBox(self)
+        box.setIcon(QtWidgets.QMessageBox.Icon.Question)
+        box.setWindowTitle(_tr("Save geometry"))
+        box.setText(
+            _tr(
+                "Save the geometry to layer '%s'? This changes your layer and "
+                "cannot be undone with Ctrl+Z."
+            )
+            % layer_name
+        )
+        box.setStandardButtons(
+            QtWidgets.QMessageBox.StandardButton.Save
+            | QtWidgets.QMessageBox.StandardButton.Cancel
+        )
+        box.setDefaultButton(QtWidgets.QMessageBox.StandardButton.Cancel)
+        check = QtWidgets.QCheckBox(_tr("Do not ask again"), box)
+        box.setCheckBox(check)
+        accepted = box.exec() == QtWidgets.QMessageBox.StandardButton.Save
+        if accepted and check.isChecked():
+            brdrq_config.set_confirm_save(False)
+        return accepted
 
     def reset_geometry(self):
         if self.layer is None:

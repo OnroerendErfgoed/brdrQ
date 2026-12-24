@@ -240,12 +240,15 @@ GLOSSARY = {
         "concepts.html#reference-sources",
     ),
     "dock_save": (
-        "Write the previewed geometry to the feature in the layer. This changes your "
-        "dataset: the layer is put in edit mode, so you can still undo or discard.",
+        "Write the previewed geometry to this feature. This changes your layer: the "
+        "change is saved directly to the data source and cannot be undone with Ctrl+Z. "
+        "Use Restore original to go back.",
         "concepts.html#results-and-workflow-status",
     ),
     "dock_reset": (
-        "Restore the original geometry of the feature. Only possible within this session.",
+        "Put back the original geometry of this feature and set its state to to_update. "
+        "Works for features of this layer; the original is kept in the field "
+        "brdrq_original_wkt.",
         "concepts.html#results-and-workflow-status",
     ),
     "dock_state_filter": (

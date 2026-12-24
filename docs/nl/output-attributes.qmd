@@ -128,7 +128,7 @@ Beide velden zijn de laatste twee kolommen van de `RESULT_`-laag (ook als `Gener
 | Veld | Type | Betekenis | Wat kun je ermee? |
 | :--- | :--- | :--- | :--- |
 | `brdrq_state` | tekst | De workflowstatus: `not_changed`, `auto_updated`, `to_review`, `to_update`, `manual_updated` (gezet door FeatureAligner) of `none`. Zie [Resultaten en workflowstatus](concepts.qmd#results-and-workflow-status). | De laag is op dit veld gestileerd. Filter op `to_review` en `to_update` voor je werklijst; volg de voortgang met het aantal objecten per waarde. |
-| `brdrq_original_wkt` | tekst (WKT) | De originele (input)geometrie van het object, voordat het resultaat werd toegepast; in `RESULT_` een kopie per rij. | FeatureAligner toont ze en `Reset Geometry` zet ze terug, ook in een latere sessie. Je kunt er ook een laag van de originele geometrieën van maken met de expressie `geom_from_wkt("brdrq_original_wkt")` (Geometrie via expressie). |
+| `brdrq_original_wkt` | tekst (WKT) | De originele (input)geometrie van het object, voordat het resultaat werd toegepast; in `RESULT_` een kopie per rij. | FeatureAligner toont ze en `Restore original` zet ze terug, ook in een latere sessie. Je kunt er ook een laag van de originele geometrieën van maken met de expressie `geom_from_wkt("brdrq_original_wkt")` (Geometrie via expressie). |
 
 ## Tips voor het gebruik van de velden
 

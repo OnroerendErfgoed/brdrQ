@@ -31,7 +31,7 @@ with the brdr Claude Code plugin
 3. **Unique, filled-in ID** per thematic feature (`Thematic ID`). Empty or
    duplicate IDs stop a bulk run.
 4. The bulk tools never change the input layer; FeatureAligner's
-   `Save Geometry` writes directly to the layer, with no undo. Work on a
+   `Save geometry` writes directly to the layer (it asks for confirmation by default), with no undo. Work on a
    copy (e.g. the `CORRECTION_` layer).
 5. Test on a few features first (`Selected features only`).
 
@@ -54,7 +54,7 @@ interactive). It can run the Processing algorithms, or do the alignment with
 | Goal | Tool | Notes |
 |---|---|---|
 | Align a whole layer in one run | **Autocorrectborders (bulk)** (`brdrqprovider:brdrqautocorrectborders`) | New layers `RESULT_`, `DIFF_` (+ `DIFF_PLUS_`, `DIFF_MIN_`), optional `CORRECTION_` (default on), optional `NOT_CHANGED_` (`GENERATE_NOT_CHANGED_LAYER`, default off) |
-| Look at one feature, compare predictions, choose | **FeatureAligner** (dock widget) | Interactive; `Save Geometry` writes into the layer, `Reset Geometry` restores |
+| Look at one feature, compare predictions, choose | **FeatureAligner** (dock widget) | Interactive; `Save geometry` writes into the layer, `Restore original` restores |
 | Update data aligned to an older GRB to the current GRB (Flanders only) | **GRB Updater (Flanders)** (`brdrqprovider:brdrqautoupdateborders`) | Needs the earlier alignment in `METADATA_FIELD`: `brdr_metadata` (default; no date, so every feature is checked) or `brdr_observations` (has `last_version_date`: only features near GRB changes since then are re-aligned); an empty field re-aligns all features; optional `NOT_CHANGED_` layer with the unchanged features (`GENERATE_NOT_CHANGED_LAYER`) |
 
 Typical combination: Autocorrectborders on the whole layer, then
@@ -122,7 +122,7 @@ was capped (raise `max_features` or narrow `thematic_ids`).
 | `brdr_evaluation` | `equality_*` / `prediction_unique*` confident; `to_check_*` needs a person; `not_evaluated` is normal without predictions |
 | `brdr_metadata`, `brdr_observations` | Traceability (JSON); **keep both**, the GRB Updater needs them (`brdr_observations` holds the GRB date) |
 | `brdrq_state` (CORRECTION layer) | `not_changed`, `auto_updated`: done; `to_review`: confirm (change above `REVIEW_PERCENTAGE`, default 10 %, or a line/point result); `to_update`: no usable result (empty/unstable), original kept; `manual_updated`: set by FeatureAligner |
-| `brdrq_original_wkt` | Original geometry, used by `Reset Geometry` |
+| `brdrq_original_wkt` | Original geometry, used by `Restore original` |
 
 Work list: `"brdrq_state" IN ('to_review','to_update')`. Never silently trust
 a `to_check_*` result in an automated flow.

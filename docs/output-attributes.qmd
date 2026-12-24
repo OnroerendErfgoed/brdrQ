@@ -128,7 +128,7 @@ Both fields are the last two columns of the `RESULT_` layer (also when `Generate
 | Field | Type | Meaning | What you can do with it |
 | :--- | :--- | :--- | :--- |
 | `brdrq_state` | text | The workflow status: `not_changed`, `auto_updated`, `to_review`, `to_update`, `manual_updated` (set by FeatureAligner) or `none`. See [Results and workflow status](concepts.qmd#results-and-workflow-status). | The layer is styled on this field. Filter on `to_review` and `to_update` to get your work list; follow the progress with the feature count per value. |
-| `brdrq_original_wkt` | text (WKT) | The original (input) geometry of the feature, before the result was applied; in `RESULT_` one copy per row. | FeatureAligner shows it and `Reset Geometry` restores it, also in a later session. You can also make a layer of the original geometries with the expression `geom_from_wkt("brdrq_original_wkt")` (Geometry by expression). |
+| `brdrq_original_wkt` | text (WKT) | The original (input) geometry of the feature, before the result was applied; in `RESULT_` one copy per row. | FeatureAligner shows it and `Restore original` restores it, also in a later session. You can also make a layer of the original geometries with the expression `geom_from_wkt("brdrq_original_wkt")` (Geometry by expression). |
 
 ## Tips for using the fields
 
