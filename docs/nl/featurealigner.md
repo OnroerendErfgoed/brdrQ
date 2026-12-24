@@ -13,7 +13,7 @@ FeatureAligner is een paneel naast de kaart. Je kiest een object, brdrQ berekent
 Nieuw met brdrQ? Lees eerst [Begrippen](concepts.qmd), vooral [relevante afstand](concepts.qmd#relevant-distance) en [predictions](concepts.qmd#predictions-and-evaluation).
 
 ::: {.callout-warning}
-`Save Geometry` schrijft de gekozen geometrie **rechtstreeks in je laag en bewaart ze**. Er is geen aparte stap "bewerkingen opslaan" en geen ongedaan maken. Werk op een kopie (bijvoorbeeld de `CORRECTION_`-laag van Autocorrectborders) als je de originele data wil behouden.
+`Save geometry` schrijft de gekozen geometrie **rechtstreeks in je laag en bewaart ze**. Er is geen aparte stap "bewerkingen opslaan" en het kan niet met Ctrl+Z ongedaan worden gemaakt (gebruik `Restore original` om terug te gaan). Standaard vraagt brdrQ eerst om bevestiging. Werk op een kopie (bijvoorbeeld de `CORRECTION_`-laag van Autocorrectborders) als je de originele data wil behouden.
 :::
 
 ## Video
@@ -33,8 +33,8 @@ Nieuw met brdrQ? Lees eerst [Begrippen](concepts.qmd), vooral [relevante afstand
    Klik daarna op een object in de lijst. brdrQ zoomt ernaartoe, laadt de referentie errond en berekent de predictions (de voortgangsbalk staat in stap 4).
 4. **3. Reference & distance**: toont de **referentie** waarop de objecten worden uitgelijnd en de **maximale relevante afstand**. Klik op de referentie (of op **Change...**) om de [instellingen](#instellingen) te openen en een andere referentie of andere uitlijningsinstellingen te kiezen. Sluit het instellingenvenster om ze te gebruiken.
 5. **4. Predictions**: de predictions van het gekozen object verschijnen in de lijst, met de relevante afstand van elke prediction. Bekijk ze op de kaart: klik ze aan in de lijst, of verschuif de schuifbalk of het afstandsvak (**Relevant distance**) om het resultaat voor eender welke afstand te zien.
-6. **5. Save**: zie je het resultaat dat je wil, klik dan op **`Save Geometry`**. De geometrie wordt in je laag geschreven. Heeft de laag een veld `brdrq_state`, dan wordt dat `manual_updated`.
-7. Van gedachten veranderd? Klik op **`Reset Geometry`** (ook in stap 5) om de originele geometrie terug te zetten. Heeft de laag een veld `brdrq_state`, dan wordt dat `to_update`.
+6. **5. Save**: zie je het resultaat dat je wil, klik dan op **`Save geometry`**. brdrQ vraagt "De geometrie bewaren in laag '...'?" (vink **Niet meer vragen** aan, of gebruik de [instelling](settings.md), om die vraag over te slaan). Daarna wordt de geometrie in je laag geschreven en tonen de berichtenbalk en de statusregel `Geometrie bewaard in laag '...'`. Heeft de laag een veld `brdrq_state`, dan wordt dat `manual_updated`.
+7. Van gedachten veranderd? Klik op **`Restore original`** (ook in stap 5) om de originele geometrie terug te zetten (hier wordt niet om bevestiging gevraagd). De originele geometrie komt uit het veld `brdrq_original_wkt` als de laag dat heeft, anders is het de ongewijzigde geometrie van deze sessie. Heeft de laag een veld `brdrq_state`, dan wordt dat `to_update`.
 
 Onder stap 5 toont het paneel een **statusregel** met de laatste melding van brdrQ (bijvoorbeeld hoeveel objecten er in de lijst staan, of waarom iets niet lukte). Een fout staat in het rood. Beweeg de muis over de regel om de volledige melding te lezen. Twee delen onder de statusregel staan standaard ingeklapt, zodat het paneel kort blijft; klik op hun titel om ze te openen of te sluiten (brdrQ onthoudt je keuze in je QGIS-profiel):
 
@@ -153,7 +153,7 @@ Standaard uit. Of de berekende resultaten `brdr_metadata` meekrijgen (zie [Metad
 | Keuze | Effect |
 | :--- | :--- |
 | aan | Als je een geometrie bewaart in een laag met een veld `brdr_metadata` (elke `CORRECTION_`-laag heeft er een), wordt de metadata van het bewaarde resultaat erin geschreven. Zet het aan als je de data later wilt bijwerken met de [GRB Updater](autoupdateborders.md). |
-| uit | Iets sneller. Heeft de laag een veld `brdr_metadata`, dan maakt `Save Geometry` het leeg, omdat de oude waarde de nieuwe geometrie niet meer beschrijft. |
+| uit | Iets sneller. Heeft de laag een veld `brdr_metadata`, dan maakt `Save geometry` het leeg, omdat de oude waarde de nieuwe geometrie niet meer beschrijft. |
 
 ## Beperkingen {#beperkingen}
 

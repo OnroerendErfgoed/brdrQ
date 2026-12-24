@@ -26,6 +26,7 @@ import webbrowser
 
 from brdr.constants import METADATA_FIELD_NAME
 from qgis.PyQt import QtWidgets
+from qgis.PyQt.QtCore import QCoreApplication
 from qgis.core import Qgis
 from qgis.core import edit
 
@@ -208,10 +209,10 @@ class brdrQDockWidgetAligner(object):
             )
             return
         layer.triggerRepaint()
-        self.iface.messageBar().pushMessage(
-            "geometry saved",
-            duration=5,
-        )
+        message = self._tr_aligner("Geometry saved to layer '%s'") % layer.name()
+        self.iface.messageBar().pushMessage(message, duration=5)
+        self._feedback_if_available(message)
+        return True
 
     def _reset_geometry(self, layer):
         if self._check_warn_edit_modus(layer):
@@ -276,7 +277,20 @@ class brdrQDockWidgetAligner(object):
             )
             return
         layer.triggerRepaint()
-        self.iface.messageBar().pushMessage("geometry reset", duration=5)
+        message = self._tr_aligner("Original geometry restored")
+        self.iface.messageBar().pushMessage(message, duration=5)
+        self._feedback_if_available(message)
+        return True
+
+    @staticmethod
+    def _tr_aligner(text):
+        return QCoreApplication.translate("brdrQDockWidget", text)
+
+    def _feedback_if_available(self, message):
+        """Also show a message in the status line (FeatureAligner), when the dock has one."""
+        feedback = getattr(self, "_set_user_feedback", None)
+        if callable(feedback):
+            feedback(message)
 
     def onSliderChange(self, index):
         if self._is_closing:

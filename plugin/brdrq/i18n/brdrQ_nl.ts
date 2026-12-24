@@ -360,6 +360,14 @@
 <context>
     <name>BrdrQSettingsDialog</name>
     <message>
+        <source>Ask for confirmation before saving a geometry in the FeatureAligner</source>
+        <translation>Om bevestiging vragen voor een geometrie wordt bewaard in de FeatureAligner</translation>
+    </message>
+    <message>
+        <source>Saving writes to your layer and cannot be undone with Ctrl+Z. Switch it off to save without asking.</source>
+        <translation>Bewaren schrijft naar je laag en kan niet met Ctrl+Z ongedaan worden gemaakt. Zet het uit om zonder te vragen te bewaren.</translation>
+    </message>
+    <message>
         <location filename="../brdrq_settings_dialog.py" line="1"/>
         <source>Reference sources</source>
         <translation>Referentiebronnen</translation>
@@ -430,6 +438,14 @@
 </context>
 <context>
     <name>brdrQDockWidgetBase</name>
+    <message>
+        <source>Save geometry</source>
+        <translation>Geometrie bewaren</translation>
+    </message>
+    <message>
+        <source>Restore original</source>
+        <translation>Origineel terugzetten</translation>
+    </message>
     <message>
         <location filename="../brdrq_dockwidget_featurealigner.ui" line="17"/>
         <source>brdrQ</source>
@@ -548,6 +564,38 @@ p, li { white-space: pre-wrap; }
 </context>
 <context>
     <name>brdrQDockWidget</name>
+    <message>
+        <source>Save geometry</source>
+        <translation>Geometrie bewaren</translation>
+    </message>
+    <message>
+        <source>Restore original</source>
+        <translation>Origineel terugzetten</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Bewaren</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Terugzetten</translation>
+    </message>
+    <message>
+        <source>Save the geometry to layer '%s'? This changes your layer and cannot be undone with Ctrl+Z.</source>
+        <translation>De geometrie bewaren in laag '%s'? Dit wijzigt je laag en kan niet met Ctrl+Z ongedaan worden gemaakt.</translation>
+    </message>
+    <message>
+        <source>Do not ask again</source>
+        <translation>Niet meer vragen</translation>
+    </message>
+    <message>
+        <source>Geometry saved to layer '%s'</source>
+        <translation>Geometrie bewaard in laag '%s'</translation>
+    </message>
+    <message>
+        <source>Original geometry restored</source>
+        <translation>Originele geometrie teruggezet</translation>
+    </message>
     <message>
         <source>Change...</source>
         <translation>Wijzigen...</translation>
@@ -760,12 +808,12 @@ p, li { white-space: pre-wrap; }
         <translation>Kies de referentiebron en de uitlijningsinstellingen (relevante afstand, strategieën, processor).</translation>
     </message>
     <message>
-        <source>Write the previewed geometry to the feature in the layer. This changes your dataset: the layer is put in edit mode, so you can still undo or discard.</source>
-        <translation>Schrijf de getoonde geometrie naar het object in de laag. Dit wijzigt je dataset: de laag gaat in bewerkingsmodus, zodat je nog ongedaan kunt maken of verwerpen.</translation>
+        <source>Write the previewed geometry to this feature. This changes your layer: the change is saved directly to the data source and cannot be undone with Ctrl+Z. Use Restore original to go back.</source>
+        <translation>Schrijf de getoonde geometrie naar dit object. Dit wijzigt je laag: de wijziging wordt rechtstreeks in de gegevensbron bewaard en kan niet met Ctrl+Z ongedaan worden gemaakt. Gebruik Originele terugzetten om terug te gaan.</translation>
     </message>
     <message>
-        <source>Restore the original geometry of the feature. Only possible within this session.</source>
-        <translation>Zet de originele geometrie van het object terug. Enkel mogelijk binnen deze sessie.</translation>
+        <source>Put back the original geometry of this feature and set its state to to_update. Works for features of this layer; the original is kept in the field brdrq_original_wkt.</source>
+        <translation>Zet de originele geometrie van dit object terug en zet de status op to_update. Werkt voor objecten van deze laag; de originele geometrie wordt bewaard in het veld brdrq_original_wkt.</translation>
     </message>
     <message>
         <source>Show only the features with a given workflow state (brdrq_state) of a CORRECTION layer, for example the ones to review.</source>

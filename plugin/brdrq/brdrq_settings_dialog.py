@@ -65,6 +65,18 @@ class BrdrQSettingsDialog(QDialog):
         )
         note.setWordWrap(True)
         form.addRow(note)
+
+        self.check_confirm_save = QCheckBox(
+            _tr("Ask for confirmation before saving a geometry in the FeatureAligner"),
+            general,
+        )
+        self.check_confirm_save.setToolTip(
+            _tr(
+                "Saving writes to your layer and cannot be undone with Ctrl+Z. "
+                "Switch it off to save without asking."
+            )
+        )
+        form.addRow(self.check_confirm_save)
         self.tabs.addTab(general, _tr("General"))
 
         # Reference sources tab
@@ -86,6 +98,7 @@ class BrdrQSettingsDialog(QDialog):
         index = self.combo_ui_level.findData(config.get_ui_level(self._settings))
         self.combo_ui_level.setCurrentIndex(max(index, 0))
         self.check_grb_tools.setChecked(config.show_grb_tools(self._settings))
+        self.check_confirm_save.setChecked(config.confirm_save(self._settings))
 
     def show_reference_sources(self):
         """Open the Reference sources tab (used by the FeatureAligner settings)."""
@@ -96,6 +109,7 @@ class BrdrQSettingsDialog(QDialog):
         self.reference_tab.save()
         config.set_ui_level(self.combo_ui_level.currentData(), self._settings)
         config.set_show_grb_tools(self.check_grb_tools.isChecked(), self._settings)
+        config.set_confirm_save(self.check_confirm_save.isChecked(), self._settings)
 
     def accept(self):
         self.save()
