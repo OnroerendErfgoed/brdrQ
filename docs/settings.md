@@ -6,7 +6,7 @@ lang: en
 
 # Settings
 
-brdrQ has a small settings window for the options that apply to the whole plugin. Open it with the menu `Vector` → `brdrQ` → **Settings...** (there is no toolbar button). **OK** stores the settings, **Cancel** keeps the old ones.
+brdrQ has a small settings window for the options that apply to the whole plugin. Open it with the menu `Vector` → `brdrQ` → **Settings...** or the **Settings** button on the brdrQ toolbar. **OK** stores the settings, **Cancel** keeps the old ones.
 
 The settings are stored in your QGIS user profile and apply to every project. The settings of a tool (for example the **Settings** of the FeatureAligner panel) are separate.
 

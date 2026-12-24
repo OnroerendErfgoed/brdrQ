@@ -138,6 +138,54 @@ class TestMenuStructure(unittest.TestCase):
         self.assertEqual(self.plugin.actions, [])
 
 
+def _menu_action_names(menu):
+    """objectNames of all actions in a menu, in menu order, submenus flattened."""
+    names = []
+    for action in menu.actions():
+        if action.menu():
+            names.extend(_menu_action_names(action.menu()))
+        elif not action.isSeparator():
+            names.append(action.objectName())
+    return names
+
+
+class TestToolbarParity(unittest.TestCase):
+    """Every brdrQ menu entry has a toolbar button (same QAction), in menu order."""
+
+    setUp = TestMenuStructure.setUp
+    tearDown = TestMenuStructure.tearDown
+
+    def test_every_menu_action_is_on_the_toolbar_in_menu_order(self):
+        menu_names = _menu_action_names(self.plugin.brdrq_menu)
+        toolbar_names = [a.objectName() for a in self.plugin.toolbar.actions()]
+        self.assertEqual(
+            menu_names,
+            [
+                "brdrq_featurealigner",
+                "brdrq_autocorrectborders",
+                "brdrq_copygeometries",
+                "brdrq_autoupdateborders",
+                "brdrq_settings",
+                "brdrq_info",
+            ],
+        )
+        self.assertEqual(toolbar_names, menu_names)
+
+    def test_toolbar_buttons_are_the_menu_qactions(self):
+        menu_actions = {}
+
+        def collect(menu):
+            for action in menu.actions():
+                if action.menu():
+                    collect(action.menu())
+                else:
+                    menu_actions[action.objectName()] = action
+
+        collect(self.plugin.brdrq_menu)
+        for action in self.plugin.toolbar.actions():
+            self.assertIs(action, menu_actions[action.objectName()])
+
+
 class TestGrbToolsSwitch(unittest.TestCase):
     """Settings > Show Flanders (GRB) tools, tested on the plugin object with a temp settings file."""
 
@@ -216,12 +264,17 @@ class TestGrbToolsSwitch(unittest.TestCase):
             )
         )
 
-    def test_settings_menu_entry_not_on_toolbar(self):
-        names = [a.objectName() for a in self.plugin.brdrq_menu.actions() if not a.menu()]
-        self.assertEqual(names, ["brdrq_settings", "brdrq_info"])
-        self.assertNotIn(
-            "brdrq_settings", [a.objectName() for a in self.plugin.toolbar.actions()]
-        )
+    def test_settings_is_on_the_toolbar_with_icon_and_tooltip(self):
+        toolbar = {a.objectName(): a for a in self.plugin.toolbar.actions()}
+        action = toolbar["brdrq_settings"]
+        self.assertFalse(action.icon().isNull())
+        self.assertTrue(action.toolTip())
+
+    def test_copygeometries_is_on_the_toolbar_with_icon_and_tooltip(self):
+        toolbar = {a.objectName(): a for a in self.plugin.toolbar.actions()}
+        action = toolbar["brdrq_copygeometries"]
+        self.assertFalse(action.icon().isNull())
+        self.assertTrue(action.toolTip())
 
     def test_settings_dialog_opens_from_the_plugin(self):
         from unittest import mock

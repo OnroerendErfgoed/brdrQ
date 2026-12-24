@@ -6,7 +6,7 @@ lang: nl
 
 # Instellingen
 
-brdrQ heeft een klein instellingenvenster voor de opties die voor de hele plugin gelden. Open het via het menu `Vector` → `brdrQ` → **Settings...** (er is geen knop in de werkbalk). **OK** bewaart de instellingen, **Cancel** behoudt de oude.
+brdrQ heeft een klein instellingenvenster voor de opties die voor de hele plugin gelden. Open het via het menu `Vector` → `brdrQ` → **Settings...** of de knop **Settings** in de brdrQ-werkbalk. **OK** bewaart de instellingen, **Cancel** behoudt de oude.
 
 De instellingen worden bewaard in je QGIS-gebruikersprofiel en gelden voor elk project. De instellingen van een tool (bv. de **Settings** van het FeatureAligner-paneel) staan los hiervan.
 

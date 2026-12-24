@@ -231,6 +231,10 @@
         <source>GRB Updater: update a layer to the current GRB and list what changed</source>
         <translation>GRB Updater: werk een laag bij naar het huidige GRB en toon wat er wijzigde</translation>
     </message>
+    <message>
+        <source>Settings: general options, reference sources and the Flanders (GRB) tools</source>
+        <translation>Instellingen: algemene opties, referentiebronnen en de Vlaamse (GRB) tools</translation>
+    </message>
 </context>
 <context>
     <name>BrdrQReferenceSourcesTab</name>

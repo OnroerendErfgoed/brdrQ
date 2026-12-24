@@ -147,8 +147,10 @@ class BrdrQPlugin(object):
         self.toolbar.addAction(action_autocorrectborders)
         self.actions.append(action_autocorrectborders)
 
-        # COPY GEOMETRIES (generic; menu only, no toolbar button)
+        # COPY GEOMETRIES (generic)
+        icon_copygeometries = os.path.join(cmd_folder, "icon_copygeometries.svg")
         action_copygeometries = QAction(
+            QIcon(icon_copygeometries),
             self.tr("Copy geometries"),
             self.iface.mainWindow(),
         )
@@ -158,6 +160,7 @@ class BrdrQPlugin(object):
         action_copygeometries.setObjectName("brdrq_copygeometries")
         action_copygeometries.triggered.connect(self.openCopygeometriesscript)
         self.menu_generic.addAction(action_copygeometries)
+        self.toolbar.addAction(action_copygeometries)
         self.actions.append(action_copygeometries)
 
         # AUTOUPDATEBORDERS -GRBUPDATER
@@ -177,14 +180,20 @@ class BrdrQPlugin(object):
         self.actions.append(action_autoupdateborders)
         self.action_autoupdateborders = action_autoupdateborders
 
-        # SETTINGS (menu only, no toolbar button)
+        # SETTINGS
+        icon_settings = os.path.join(cmd_folder, "icon_settings.svg")
         action_settings = QAction(
+            QIcon(icon_settings),
             self.tr("Settings..."),
             self.iface.mainWindow(),
+        )
+        action_settings.setToolTip(
+            self.tr("Settings: general options, reference sources and the Flanders (GRB) tools")
         )
         action_settings.setObjectName("brdrq_settings")
         action_settings.triggered.connect(self.openSettings)
         self.brdrq_menu.addAction(action_settings)
+        self.toolbar.addAction(action_settings)
         self.actions.append(action_settings)
 
         # INFO - VERSION
