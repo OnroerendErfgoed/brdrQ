@@ -148,6 +148,22 @@ p, li { white-space: pre-wrap; }
         <source>Max. relevant distance: -</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>More tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Log</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Plot, Visualize, WKT and partial area</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Technical messages of the last calculation</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>brdrQDockWidget</name>
@@ -169,6 +185,18 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <source>Max. relevant distance:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>More tools</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>partial area active</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Technical messages appear here</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

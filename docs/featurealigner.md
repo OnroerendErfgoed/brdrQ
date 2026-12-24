@@ -33,12 +33,13 @@ New to brdrQ? Read [Concepts](concepts.qmd) first, especially [relevant distance
    Then click a feature in the list. brdrQ zooms to it, loads the reference around it and calculates the predictions (the progress bar is in step 4).
 4. **3. Reference & distance**: shows the **reference** the features are aligned to and the **maximal relevant distance**. Click the reference (or **Change...**) to open the [settings](#settings) and choose another reference or other alignment settings. Close the settings window to use them.
 5. **4. Predictions**: the predictions of the selected feature appear in the list, with the relevant distance of each prediction. Look at them on the map: click them in the list, or move the slider or the distance box (**Relevant distance**) to see the result for any distance.
-   * `Visualize` shows the predictions side by side;
-   * `Plot` shows a graph of the change (m²) against the relevant distance. Flat parts of the graph are the stable results, the predictions.
 6. **5. Save**: when you see the result you want, click **`Save Geometry`**. The geometry is written to your layer. If the layer has a `brdrq_state` field, it becomes `manual_updated`.
 7. Changed your mind? Click **`Reset Geometry`** (also in step 5) to put the original geometry back. If the layer has a `brdrq_state` field, it becomes `to_update`.
 
-The **Log** box at the bottom shows what brdrQ is doing and why something did not work.
+Below step 5 the panel shows a **status line** with the last message of brdrQ (for example how many features are listed, or why something did not work). An error is shown in red. Hover over the line to read the full message. Two sections under the status line are collapsed by default, to keep the panel short; click their title to open or close them (brdrQ remembers your choice in your QGIS profile):
+
+* **More tools**: `Plot` shows a graph of the change (m²) against the relevant distance (flat parts of the graph are the stable results, the predictions), `Visualize` shows the predictions side by side, `WKT` shows the geometry of the selected prediction as text, and `Select partial area on map` limits the alignment to a part of the feature. While a partial area is active, the section opens by itself and its title says *(partial area active)*.
+* **Log**: the technical messages of the last calculation, with more detail than the status line.
 
 <!-- Partial area: hidden while PARTIAL_AREA_ENABLED = False in plugin/brdrq/brdrq_dockwidget_featurealigner.py.
 Restore this section, and this bullet in step 4 of the step-by-step list, when the feature is switched on again:

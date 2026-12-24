@@ -33,12 +33,13 @@ Nieuw met brdrQ? Lees eerst [Begrippen](concepts.qmd), vooral [relevante afstand
    Klik daarna op een object in de lijst. brdrQ zoomt ernaartoe, laadt de referentie errond en berekent de predictions (de voortgangsbalk staat in stap 4).
 4. **3. Reference & distance**: toont de **referentie** waarop de objecten worden uitgelijnd en de **maximale relevante afstand**. Klik op de referentie (of op **Change...**) om de [instellingen](#instellingen) te openen en een andere referentie of andere uitlijningsinstellingen te kiezen. Sluit het instellingenvenster om ze te gebruiken.
 5. **4. Predictions**: de predictions van het gekozen object verschijnen in de lijst, met de relevante afstand van elke prediction. Bekijk ze op de kaart: klik ze aan in de lijst, of verschuif de schuifbalk of het afstandsvak (**Relevant distance**) om het resultaat voor eender welke afstand te zien.
-   * `Visualize` toont de predictions naast elkaar;
-   * `Plot` toont een grafiek van de wijziging (m²) tegenover de relevante afstand. De vlakke delen van de grafiek zijn de stabiele resultaten, de predictions.
 6. **5. Save**: zie je het resultaat dat je wil, klik dan op **`Save Geometry`**. De geometrie wordt in je laag geschreven. Heeft de laag een veld `brdrq_state`, dan wordt dat `manual_updated`.
 7. Van gedachten veranderd? Klik op **`Reset Geometry`** (ook in stap 5) om de originele geometrie terug te zetten. Heeft de laag een veld `brdrq_state`, dan wordt dat `to_update`.
 
-Het vak **Log** onderaan toont wat brdrQ doet en waarom iets niet lukte.
+Onder stap 5 toont het paneel een **statusregel** met de laatste melding van brdrQ (bijvoorbeeld hoeveel objecten er in de lijst staan, of waarom iets niet lukte). Een fout staat in het rood. Beweeg de muis over de regel om de volledige melding te lezen. Twee delen onder de statusregel staan standaard ingeklapt, zodat het paneel kort blijft; klik op hun titel om ze te openen of te sluiten (brdrQ onthoudt je keuze in je QGIS-profiel):
+
+* **More tools**: `Plot` toont een grafiek van de wijziging (m²) tegenover de relevante afstand (de vlakke delen van de grafiek zijn de stabiele resultaten, de predictions), `Visualize` toont de predictions naast elkaar, `WKT` toont de geometrie van de gekozen prediction als tekst en `Select partial area on map` beperkt de uitlijning tot een deel van het object. Zolang een deelgebied actief is, opent dit deel vanzelf en vermeldt de titel *(partial area active)*.
+* **Log**: de technische meldingen van de laatste berekening, met meer detail dan de statusregel.
 
 <!-- Partial area: hidden while PARTIAL_AREA_ENABLED = False in plugin/brdrq/brdrq_dockwidget_featurealigner.py.
 Restore this section, and this bullet in step 4 of the step-by-step list, when the feature is switched on again:

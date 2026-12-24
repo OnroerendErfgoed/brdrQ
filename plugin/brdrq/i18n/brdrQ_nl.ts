@@ -529,6 +529,22 @@ p, li { white-space: pre-wrap; }
         <source>Max. relevant distance: -</source>
         <translation>Max. relevante afstand: -</translation>
     </message>
+    <message>
+        <source>More tools</source>
+        <translation>Meer tools</translation>
+    </message>
+    <message>
+        <source>Log</source>
+        <translation>Log</translation>
+    </message>
+    <message>
+        <source>Plot, Visualize, WKT and partial area</source>
+        <translation>Plot, Visualize, WKT en deelgebied</translation>
+    </message>
+    <message>
+        <source>Technical messages of the last calculation</source>
+        <translation>Technische meldingen van de laatste berekening</translation>
+    </message>
 </context>
 <context>
     <name>brdrQDockWidget</name>
@@ -551,6 +567,18 @@ p, li { white-space: pre-wrap; }
     <message>
         <source>Max. relevant distance:</source>
         <translation>Max. relevante afstand:</translation>
+    </message>
+    <message>
+        <source>More tools</source>
+        <translation>Meer tools</translation>
+    </message>
+    <message>
+        <source>partial area active</source>
+        <translation>deelgebied actief</translation>
+    </message>
+    <message>
+        <source>Technical messages appear here</source>
+        <translation>Technische meldingen verschijnen hier</translation>
     </message>
 </context>
 <context>
